@@ -1,0 +1,97 @@
+import Link from "next/link";
+import type { ComponentProps, ReactNode } from "react";
+
+// Shared building blocks, so buttons and fields look the same everywhere
+
+const buttonStyles = {
+  primary: "bg-accent-500 text-navy-950 hover:bg-accent-600",
+  secondary: "bg-navy-900 text-white hover:bg-navy-800",
+  quiet: "bg-navy-100/70 text-navy-900 hover:bg-navy-100",
+};
+
+type Variant = keyof typeof buttonStyles;
+
+export function buttonClass(variant: Variant = "primary", extra = "") {
+  return `inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${buttonStyles[variant]} ${extra}`;
+}
+
+export function Button({
+  variant = "primary",
+  loading = false,
+  className = "",
+  children,
+  ...props
+}: ComponentProps<"button"> & { variant?: Variant; loading?: boolean }) {
+  return (
+    <button {...props} disabled={props.disabled || loading} className={buttonClass(variant, className)}>
+      {loading && (
+        <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden />
+      )}
+      {children}
+    </button>
+  );
+}
+
+export function ButtonLink({
+  variant = "primary",
+  className = "",
+  ...props
+}: ComponentProps<typeof Link> & { variant?: Variant }) {
+  return <Link {...props} className={buttonClass(variant, className)} />;
+}
+
+export function Field({
+  label,
+  error,
+  hint,
+  id,
+  ...props
+}: ComponentProps<"input"> & { label: string; error?: string; hint?: string; id: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm font-medium text-navy-900">
+        {label}
+      </label>
+      <input
+        id={id}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+        className="h-12 rounded-lg border border-transparent bg-navy-100/70 px-4 text-base text-navy-950 placeholder:text-navy-400 focus:border-accent-500/60 focus:bg-white aria-[invalid=true]:bg-red-50"
+        {...props}
+      />
+      {error ? (
+        <p id={`${id}-error`} className="text-sm text-red-600">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${id}-hint`} className="text-sm text-navy-400">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+export function Alert({ tone = "error", children }: { tone?: "error" | "success" | "info"; children: ReactNode }) {
+  const styles = {
+    error: "bg-red-50 text-red-800",
+    success: "bg-emerald-50 text-emerald-800",
+    info: "bg-navy-100/70 text-navy-800",
+  };
+  return (
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-lg px-4 py-3 text-sm ${styles[tone]}`}>
+      {children}
+    </div>
+  );
+}
+
+export function Logo({ light = false }: { light?: boolean }) {
+  return (
+    <Link href="/" className={`inline-flex items-center text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-navy-900"}`}>
+      Logisti
+      <span className="ml-0.5 inline-grid size-6 place-items-center rounded-md bg-accent-500 text-base leading-none text-navy-900">
+        X
+      </span>
+    </Link>
+  );
+}

@@ -2,7 +2,7 @@
 
 A freight request board for Bosnia and Herzegovina: people who need to ship something post a request (from, to, cargo, date), and carriers browse open requests. I'm building it to learn Python and FastAPI next to the Next.js I use every day. The UI and field names are in Serbian, for the local market.
 
-> **Status:** early prototype. Data lives in memory. No database, auth or deployment yet.
+> **Status:** early prototype. PostgreSQL and sign-in (email, Google, Facebook) work locally; no deployment yet. Product plan: `docs/PLAN.md`.
 
 ## What I'm learning
 - Designing a REST API in FastAPI and modelling data with Pydantic
@@ -10,31 +10,58 @@ A freight request board for Bosnia and Herzegovina: people who need to ship some
 - Next: persistence, migrations and auth in the Python ecosystem
 
 ## Next steps
-- [ ] PostgreSQL with SQLAlchemy and Alembic migrations
-- [ ] Accounts with two roles: shipper and carrier
+- [x] PostgreSQL with SQLAlchemy and Alembic migrations
+- [x] Accounts with two roles: shipper and carrier
 - [ ] Carriers send offers on a request; status goes open → in progress → closed
 - [x] API URL from environment variables instead of hard-coded localhost
 - [ ] Tests: pytest for the API, Vitest for the frontend
 - [ ] docker-compose for API + database, then deploy
 
 ## Run locally
-Backend (Python 3.12+):
+Three terminals, in this order.
+
+**1. Database** (embedded PostgreSQL on port 5434, data in `.pgdata/`):
+```bash
+cd frontend
+npm install
+cp .env.example .env.local   # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
+npm run db
+```
+
+**2. Backend** (Python 3.12+):
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
+cp .env.example .env
 uvicorn app.main:app --reload
 ```
-API: http://127.0.0.1:8000 (interactive docs at `/docs`). Allowed frontend origins come from the `ALLOWED_ORIGINS` environment variable (comma-separated, default `http://localhost:3000`).
+API: http://127.0.0.1:8000 (interactive docs at `/docs`).
 
-Frontend:
+**3. Frontend:**
 ```bash
 cd frontend
-cp .env.example .env.local
-npm install
+npm run auth:migrate          # Better Auth tables (user, session, account, verification, jwks)
+(cd ../backend && .venv/bin/alembic upgrade head)   # LogistiX tables, after the auth tables
 npm run dev
 ```
-Open http://localhost:3000/requests
+Open http://localhost:3000. In development, verification and password-reset emails are printed in the `npm run dev` terminal.
+
+Tests: `cd backend && .venv/bin/python -m pytest -q`
+
+## Auth
+Better Auth (Next.js) handles email/password, Google and Facebook. FastAPI checks the short-lived JWT that Better Auth signs, using the public keys at `/api/auth/jwks`.
+
+**Google:** [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → OAuth consent screen (External) → Credentials → Create OAuth client ID → Web application.
+- Authorized JavaScript origin: `http://localhost:3000`
+- Authorized redirect URI: `http://localhost:3000/api/auth/callback/google`
+- Put the ID and secret in `frontend/.env.local` (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) and restart `npm run dev`.
+
+**Facebook:** [Meta for Developers](https://developers.facebook.com/apps/) → Create app → use case "Authenticate and request data from users with Facebook Login".
+- Permissions: `email` and `public_profile` only (no App Review needed).
+- Valid OAuth Redirect URI: `http://localhost:3000/api/auth/callback/facebook`
+- App settings → Basic: Privacy Policy URL (`/privatnost`), Terms (`/uslovi`), User data deletion → instructions URL (`/brisanje-podataka`). Meta needs public URLs, so the app can go Live only after deploy; in development mode only app roles (admins, testers) can sign in.
+- Put App ID and App Secret in `frontend/.env.local` (`FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`).
 
 ## Stack
-Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Python · FastAPI · Pydantic
+Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Better Auth · Python · FastAPI · SQLAlchemy · Alembic · PostgreSQL

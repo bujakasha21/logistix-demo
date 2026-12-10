@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+  LogistiX brand: navy #102c40, off-white #f7fafc, orange #f05a28.
+  Orange fills carry navy text (white on orange is too weak). Small orange text on navy uses accent-400;
+  never orange text on light backgrounds.
+*/
+@theme {
+  --color-navy-50: #f7fafc;
+  --color-navy-100: #e6eef4;
+  --color-navy-200: #c9d9e5;
+  --color-navy-300: #9db9cd;
+  --color-navy-400: #6a92ad;
+  --color-navy-500: #477491;
+  --color-navy-600: #335c77;
+  --color-navy-700: #254962;
+  --color-navy-800: #1a3a51;
+  --color-navy-900: #102c40;
+  --color-navy-950: #0a1d2b;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-accent-200: #fcd9cc;
+  --color-accent-300: #f8a98d;
+  --color-accent-400: #f47c52;
+  --color-accent-500: #f05a28;
+  --color-accent-600: #d9461a;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-main);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-navy-50);
+  color: var(--color-navy-950);
+}
+
+/*
+  Visual rules: no shadows, no decorative borders.
+  Surfaces are separated by fill (white on off-white, navy blocks).
+  The only line in the UI is a thin orange border, and it means "active / selected / focused".
+*/
+/* Buttons and links get the orange outline; text fields mark focus with their own border only */
+:focus-visible:not(input, textarea, select) {
+  outline: 1.5px solid var(--color-accent-500);
+  outline-offset: 2px;
+}
+
+input,
+textarea,
+select {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Headings in the wide cut of Archivo, like lettering on a truck tarp */
+h1,
+h2,
+h3 {
+  font-stretch: 120%;
+  letter-spacing: -0.015em;
 }
