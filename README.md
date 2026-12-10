@@ -13,7 +13,7 @@ A freight request board for Bosnia and Herzegovina: people who need to ship some
 - [ ] PostgreSQL with SQLAlchemy and Alembic migrations
 - [ ] Accounts with two roles: shipper and carrier
 - [ ] Carriers send offers on a request; status goes open → in progress → closed
-- [ ] API URL from environment variables instead of hard-coded localhost
+- [x] API URL from environment variables instead of hard-coded localhost
 - [ ] Tests: pytest for the API, Vitest for the frontend
 - [ ] docker-compose for API + database, then deploy
 
@@ -22,14 +22,15 @@ Backend (Python 3.12+):
 ```bash
 cd backend
 python -m venv .venv && source .venv/bin/activate
-pip install fastapi uvicorn
+pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
-API: http://127.0.0.1:8000 (interactive docs at `/docs`)
+API: http://127.0.0.1:8000 (interactive docs at `/docs`). Allowed frontend origins come from the `ALLOWED_ORIGINS` environment variable (comma-separated, default `http://localhost:3000`).
 
 Frontend:
 ```bash
 cd frontend
+cp .env.example .env.local
 npm install
 npm run dev
 ```

@@ -1,5 +1,6 @@
 "use client";
 import RequestCard from "@/components/RequestCard";
+import { API_URL } from "@/lib/api";
 import type { Request } from "@/types/request";
 import { useEffect, useState } from "react";
 
@@ -8,7 +9,7 @@ const KorisnikPage = () => {
 
   useEffect(() => {
     const fetchRequests = async () => {
-      const res = await fetch("http://127.0.0.1:8000/requests");
+      const res = await fetch(`${API_URL}/requests`);
       const data = await res.json();
 
       setRequests(data);

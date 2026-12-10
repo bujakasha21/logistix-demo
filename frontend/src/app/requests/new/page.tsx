@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { API_URL } from "@/lib/api";
 import type { Request } from "@/types/request";
 
 const PrevoznikPage = () => {
@@ -35,7 +36,7 @@ const PrevoznikPage = () => {
       return;
     }
 
-    const fetchReq = await fetch("http://127.0.0.1:8000/requests", {
+    const fetchReq = await fetch(`${API_URL}/requests`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
