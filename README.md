@@ -63,5 +63,16 @@ Better Auth (Next.js) handles email/password, Google and Facebook. FastAPI check
 - App settings → Basic: Privacy Policy URL (`/privatnost`), Terms (`/uslovi`), User data deletion → instructions URL (`/brisanje-podataka`). Meta needs public URLs, so the app can go Live only after deploy; in development mode only app roles (admins, testers) can sign in.
 - Put App ID and App Secret in `frontend/.env.local` (`FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`).
 
+### Email (verification and password reset)
+
+Without SMTP keys, mails are printed in the terminal where `npm run dev` runs. To receive them in an inbox through Gmail:
+
+1. Turn on 2-Step Verification on the Google account: myaccount.google.com/security
+2. Create an App Password: myaccount.google.com/apppasswords (any name, e.g. "LogistiX dev"). Google shows a 16-character password once.
+3. In `frontend/.env.local` set `SMTP_USER=your@gmail.com` and `SMTP_PASS=` the 16 characters (no spaces).
+4. Restart `npm run dev`.
+
+Gmail sends about 500 mails a day and shows your Gmail address as the sender. Before go-live, switch to a mail service with the LogistiX domain (Resend, Brevo or similar) by changing `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM`.
+
 ## Stack
 Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Better Auth · Python · FastAPI · SQLAlchemy · Alembic · PostgreSQL
