@@ -1,16 +1,18 @@
 import { Package } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { ButtonLink } from "@/components/ui";
 import { EmptyState, PageHeader } from "@/components/dashboard/PageHeader";
+import { RequestBadge, Route } from "@/components/offers/parts";
+import { getMyRequests } from "@/lib/dashboard";
 import { requireRole } from "@/lib/profile";
-import { CATEGORIES, STATUS, formatDate, type TransportRequest } from "@/lib/requests";
-import { apiFetch } from "@/lib/session";
+import { CATEGORIES, formatRange } from "@/lib/requests";
 
 export const metadata: Metadata = { title: "Moji zahtjevi" };
 
 export default async function Page() {
   await requireRole("customer", "/dashboard/zahtjevi");
-  const requests = await apiFetch<TransportRequest[]>("/requests/mine");
+  const requests = await getMyRequests();
 
   return (
     <>
@@ -28,17 +30,21 @@ export default async function Page() {
       ) : (
         <ul className="grid gap-3">
           {requests.map((request) => (
-            <li key={request.id} className="rounded-lg bg-white p-5">
+            <li key={request.id} className="relative border border-navy-100 p-5 hover:border-navy-300">
+              <Link href={`/dashboard/zahtjevi/${request.id}`} className="absolute inset-0" aria-label={`${request.pickup_city} do ${request.dropoff_city}`} />
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-lg font-semibold text-navy-950">
-                  {request.pickup_city} <span className="text-navy-300">→</span> {request.dropoff_city}
-                </p>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${STATUS[request.status].className}`}>
-                  {STATUS[request.status].label}
+                <Route request={request} className="text-lg font-semibold text-navy-950" />
+                <span className="flex items-center gap-2">
+                  {request.pending_offers > 0 && (
+                    <span className="bg-signal px-2.5 py-1 text-xs font-semibold text-white">
+                      {request.pending_offers} {request.pending_offers === 1 ? "nova ponuda" : "nove ponude"}
+                    </span>
+                  )}
+                  <RequestBadge request={request} />
                 </span>
               </div>
               <p className="mt-1 text-sm text-navy-500">
-                {CATEGORIES[request.category]}, {formatDate(request.transport_date)}
+                {CATEGORIES[request.category]}, {formatRange(request.transport_date, request.transport_date_to)}
               </p>
               <p className="mt-3 line-clamp-2 text-sm text-navy-700">{request.cargo}</p>
             </li>

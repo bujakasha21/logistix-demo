@@ -2,8 +2,8 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
 const buttonStyles = {
-  primary: "bg-accent-500 text-navy-950 hover:bg-accent-600",
-  secondary: "bg-navy-900 text-white hover:bg-navy-800",
+  primary: "bg-accent-500 text-white hover:bg-accent-600",
+  secondary: "bg-brand text-white hover:bg-navy-800 dark:hover:bg-navy-100",
   quiet: "bg-navy-100/70 text-navy-900 hover:bg-navy-100",
 };
 
@@ -76,8 +76,8 @@ export function Field({
   );
 }
 
-/** Thin line across the top of the page; it fills and thickens as the form fills up. */
-export function ProgressLine({ value }: { value: number }) {
+/** Thin line that fills and thickens as the form fills up. Fixed across the top of the page, or inline. */
+export function ProgressLine({ value, inline = false }: { value: number; inline?: boolean }) {
   const v = Math.min(1, Math.max(0, value));
   return (
     <div
@@ -86,9 +86,9 @@ export function ProgressLine({ value }: { value: number }) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(v * 100)}
-      className="fixed inset-x-0 top-0 z-40"
+      className={inline ? "relative h-1.5 w-full" : "fixed inset-x-0 top-0 z-40"}
     >
-      <div className="absolute inset-x-0 top-0 h-px bg-navy-200" />
+      <div className={`absolute inset-x-0 top-0 h-px ${inline ? "bg-white/40" : "bg-navy-200"}`} />
       <div
         className="relative bg-accent-500 transition-[width,height] duration-500 ease-out motion-reduce:transition-none"
         style={{ width: `${v * 100}%`, height: `${1 + v * 5}px` }}
@@ -114,7 +114,7 @@ export function Logo({ light = false }: { light?: boolean }) {
   return (
     <Link href="/" className={`inline-flex items-center text-xl font-extrabold tracking-tight ${light ? "text-white" : "text-navy-900"}`}>
       Logisti
-      <span className="ml-0.5 inline-grid size-6 place-items-center rounded-md bg-accent-500 text-base leading-none text-navy-900">
+      <span className="ml-0.5 inline-grid size-6 place-items-center rounded-md bg-accent-500 text-base leading-none text-white">
         X
       </span>
     </Link>

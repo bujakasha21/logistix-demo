@@ -19,6 +19,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -71,6 +72,13 @@ class RequestStatus(enum.StrEnum):
     EXPIRED = "expired"
 
 
+class OfferStatus(enum.StrEnum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+    WITHDRAWN = "withdrawn"
+
+
 class Profile(Base):
     """Data every user has, regardless of role."""
 
@@ -113,12 +121,17 @@ class Vehicle(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     carrier_id: Mapped[str] = mapped_column(ForeignKey("carrier_profiles.user_id", ondelete="CASCADE"), index=True)
     type: Mapped[VehicleType] = mapped_column(str_enum(VehicleType))
+    # What the carrier calls it, e.g. "Mercedes Sprinter"
+    name: Mapped[str | None] = mapped_column(String(80))
+    image: Mapped[str | None] = mapped_column(String(300))
     payload_kg: Mapped[int] = mapped_column(Integer)
     volume_m3: Mapped[Decimal | None] = mapped_column(Numeric(5, 1))
     length_cm: Mapped[int | None] = mapped_column(Integer)
     width_cm: Mapped[int | None] = mapped_column(Integer)
     height_cm: Mapped[int | None] = mapped_column(Integer)
     has_lift: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Set by the carrier; without it the cost estimate uses a typical value for the type
+    fuel_l_per_100km: Mapped[Decimal | None] = mapped_column(Numeric(4, 1))
 
     carrier: Mapped[CarrierProfile] = relationship(back_populates="vehicles")
 
@@ -134,8 +147,55 @@ class TransportRequest(Base):
     cargo: Mapped[str] = mapped_column(Text)
     pickup_city: Mapped[str] = mapped_column(String(100))
     dropoff_city: Mapped[str] = mapped_column(String(100))
+    # Known towns come with coordinates; a typed-in place has none and is not matched by distance
+    pickup_lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    pickup_lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    dropoff_lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    dropoff_lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     transport_date: Mapped[date] = mapped_column(Date)
+    # Optional end of the window in which the transport can happen
+    transport_date_to: Mapped[date | None] = mapped_column(Date)
     status: Mapped[RequestStatus] = mapped_column(
         str_enum(RequestStatus), default=RequestStatus.OPEN, server_default=RequestStatus.OPEN.value
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Offer(Base):
+    """A carrier's price for a request. The customer accepts one; the others are rejected."""
+
+    __tablename__ = "offers"
+    # One offer per carrier per request; a withdrawn one is reopened, not duplicated
+    __table_args__ = (UniqueConstraint("request_id", "carrier_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"), index=True)
+    carrier_id: Mapped[str] = mapped_column(ForeignKey("carrier_profiles.user_id", ondelete="CASCADE"), index=True)
+    vehicle_id: Mapped[int | None] = mapped_column(ForeignKey("vehicles.id", ondelete="SET NULL"))
+    # Whole convertible marks (KM)
+    price_km: Mapped[int] = mapped_column(Integer)
+    message: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[OfferStatus] = mapped_column(
+        str_enum(OfferStatus), default=OfferStatus.PENDING, server_default=OfferStatus.PENDING.value
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+    request: Mapped[TransportRequest] = relationship()
+    carrier: Mapped[CarrierProfile] = relationship()
+    vehicle: Mapped[Vehicle | None] = relationship()
+
+
+class FuelPrice(Base):
+    """Average fuel price in BiH for one day, copied from a public source (see scripts/fetch_fuel_prices.py)."""
+
+    __tablename__ = "fuel_prices"
+    __table_args__ = (UniqueConstraint("day", "fuel"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    # diesel, petrol95, petrol98, lpg
+    fuel: Mapped[str] = mapped_column(String(20))
+    price_km: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    source_url: Mapped[str] = mapped_column(String(300))
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

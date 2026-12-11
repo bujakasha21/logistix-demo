@@ -27,7 +27,7 @@ export function EmptyState({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg bg-white px-6 py-12 sm:px-10">
+    <div className="flex flex-col items-start gap-3 rounded-lg bg-surface px-6 py-12 sm:px-10">
       <Icon className="size-8 text-navy-900" strokeWidth={1.5} aria-hidden />
       <h2 className="text-xl font-bold text-navy-950">{title}</h2>
       <p className="max-w-md text-navy-500">{text}</p>

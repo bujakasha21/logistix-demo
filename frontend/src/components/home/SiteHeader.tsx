@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { ButtonLink, Logo } from "@/components/ui";
@@ -18,7 +19,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
     : { href: "/prijava", label: "Prijava" };
 
   return (
-    <header className="absolute inset-x-0 top-0 z-30">
+    <header className="on-brand absolute inset-x-0 top-0 z-30">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
         <Logo light />
 
@@ -28,6 +29,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
               {link.label}
             </a>
           ))}
+          <ThemeToggle onDark />
           <Link href={account.href} className="text-sm font-semibold text-white hover:underline">
             {account.label}
           </Link>
@@ -49,7 +51,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
       </div>
 
       {open && (
-        <nav id="mobilni-meni" aria-label="Glavni meni" className="mx-5 rounded-lg bg-white p-2 md:hidden">
+        <nav id="mobilni-meni" aria-label="Glavni meni" className="mx-5 rounded-lg bg-surface p-2 md:hidden">
           {LINKS.map((link) => (
             <a
               key={link.href}

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function Page() {
-  redirect("/pocetak/prevoznik");
+  redirect("/dashboard/profil#prevoznik");
 }

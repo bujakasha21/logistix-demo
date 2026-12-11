@@ -1,0 +1,77 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { Map as LeafletMap } from "leaflet";
+import "leaflet/dist/leaflet.css";
+
+// Hex for Leaflet; the className on each shape (stroke-*, fill-*) wins and follows the theme
+const ACCENT = "#11468f";
+const NAVY = "#13334c";
+
+type Point = [number, number];
+
+export type MapRoute = { path: Point[]; tourStart: number; tourEnd: number };
+
+/**
+ * Pickup (navy) to dropoff (accent) and the carrier's circle when known. With a road route the tour
+ * is a solid line and the drive from and back to the base a dashed gray one; without it a dashed
+ * straight line.
+ */
+export function RouteMap({
+  from,
+  to,
+  base,
+  radiusKm,
+  route,
+}: {
+  from: Point | null;
+  to: Point | null;
+  base?: Point | null;
+  radiusKm?: number | null;
+  route?: MapRoute | null;
+}) {
+  const element = useRef<HTMLDivElement>(null);
+  const map = useRef<LeafletMap | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    import("leaflet").then((L) => {
+      if (cancelled || !element.current || map.current) return;
+      const m = L.map(element.current, { zoomControl: false, scrollWheelZoom: false });
+      map.current = m;
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap", className: "grayscale opacity-80 dark:invert dark:opacity-60" }).addTo(m);
+
+      const bounds = L.latLngBounds([]);
+      if (base && radiusKm) {
+        const circle = L.circle(base, { radius: radiusKm * 1000, color: ACCENT, weight: 1, dashArray: "4 4", fillColor: ACCENT, fillOpacity: 0.04, className: "stroke-signal fill-signal" }).addTo(m);
+        L.circleMarker(base, { radius: 3, weight: 0, fillColor: ACCENT, fillOpacity: 0.6, className: "fill-accent-500" }).bindTooltip("Tvoja baza").addTo(m);
+        if (!from && !to) bounds.extend(circle.getBounds());
+      }
+      if (route) {
+        const empty = { color: "#7b8794", weight: 2, dashArray: "5 6", opacity: 0.9 };
+        if (route.tourStart > 0) L.polyline(route.path.slice(0, route.tourStart + 1), empty).bindTooltip("Do utovara").addTo(m);
+        if (route.tourEnd < route.path.length - 1) L.polyline(route.path.slice(route.tourEnd), empty).bindTooltip("Povratak u bazu").addTo(m);
+        const tour = L.polyline(route.path.slice(route.tourStart, route.tourEnd + 1), { color: NAVY, weight: 3, lineJoin: "round", className: "stroke-navy-900" }).addTo(m);
+        bounds.extend(tour.getBounds());
+      } else if (from && to) L.polyline([from, to], { color: NAVY, weight: 2, dashArray: "6 6", className: "stroke-navy-900" }).addTo(m);
+      if (from) {
+        L.circleMarker(from, { radius: 7, color: "#fff", weight: 2, fillColor: NAVY, fillOpacity: 1, className: "fill-navy-900 stroke-surface" }).bindTooltip("Utovar").addTo(m);
+        bounds.extend(from);
+      }
+      if (to) {
+        L.circleMarker(to, { radius: 7, color: "#fff", weight: 2, fillColor: ACCENT, fillOpacity: 1, className: "fill-accent-500 stroke-surface" }).bindTooltip("Istovar").addTo(m);
+        bounds.extend(to);
+      }
+      if (bounds.isValid()) m.fitBounds(bounds, { padding: [40, 40], maxZoom: 11 });
+      else m.setView([44.17, 17.79], 7);
+    });
+    return () => {
+      cancelled = true;
+      map.current?.remove();
+      map.current = null;
+    };
+    // The map is drawn once per request; the page reloads for another one
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return <div ref={element} className="relative isolate z-0 h-64 w-full bg-navy-50 sm:h-80" aria-hidden />;
+}

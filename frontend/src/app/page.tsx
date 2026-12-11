@@ -14,14 +14,17 @@ import {
   Trash2,
   Truck,
 } from "lucide-react";
-import { ButtonLink, Logo } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { RouteForm } from "@/components/home/RouteForm";
 import { SiteHeader } from "@/components/home/SiteHeader";
+import { SiteFooter } from "@/components/SiteFooter";
 import { getSession } from "@/lib/session";
-import { CITIES as ALL_CITIES } from "@/lib/cities";
+import { MAJOR_CITIES as CITIES } from "@/lib/places";
+import { formatNumber } from "@/lib/format";
 
-const CITIES = ALL_CITIES.slice(0, 14).map((c) => c.name);
+// Free Pexels photo: a truck on a mountain road
+const HERO_PHOTO = "https://images.pexels.com/photos/8994766/pexels-photo-8994766.jpeg?auto=compress&cs=tinysrgb&w=2000";
 
 const API_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -89,17 +92,24 @@ export default async function Home() {
       <SiteHeader signedIn={Boolean(session)} />
 
       <main>
-        {/* Hero: the route form is the one bold element on the page */}
-        <section className="bg-navy-900 pt-32 pb-16 text-white sm:pt-40 sm:pb-24">
+        {/* Hero: a road through the hills, darkened so the text and the route form carry the page */}
+        <section className="relative isolate on-brand overflow-hidden bg-brand pt-36 pb-20 text-white sm:pt-48 sm:pb-28">
+          <div
+            aria-hidden
+            className="absolute inset-0 -z-20 bg-cover bg-[70%_center]"
+            style={{ backgroundImage: `url(${HERO_PHOTO})` }}
+          />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-navy-950/30" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-navy-950/80 to-transparent" />
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h1 className="max-w-4xl text-[2.4rem] leading-[1.02] font-extrabold sm:text-6xl lg:text-7xl">
+            <h1 className="max-w-5xl text-[2.9rem] leading-[1.02] font-light tracking-[-0.03em] sm:text-7xl lg:text-[6.5rem]">
               Prevoz po cijeloj BiH, od jednog kauča do cijele selidbe.
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-navy-200">
+            <p className="mt-8 max-w-xl text-xl leading-relaxed text-navy-100 sm:text-2xl">
               Upiši odakle i dokle. Prevoznici iz tog kraja ti pošalju cijenu, a ti izabereš.
             </p>
 
-            <div className="mt-12 max-w-4xl">
+            <div className="mt-14 max-w-4xl">
               <RouteForm />
             </div>
 
@@ -115,7 +125,7 @@ export default async function Home() {
         {/* How it works */}
         <section id="kako-radi" className="scroll-mt-6 py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="text-3xl font-extrabold text-navy-950 sm:text-5xl">Kako radi</h2>
+            <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Kako radi</h2>
             <div className="mt-10">
               <HowItWorks />
             </div>
@@ -123,9 +133,9 @@ export default async function Home() {
         </section>
 
         {/* Categories */}
-        <section className="bg-white py-20 sm:py-28">
+        <section className="bg-surface py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="text-3xl font-extrabold text-navy-950 sm:text-5xl">Šta prevozimo</h2>
+            <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Šta prevozimo</h2>
             <ul className="mt-12 grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
               {CATEGORIES.map(({ icon: Icon, label, text }) => (
                 <li key={label}>
@@ -147,8 +157,8 @@ export default async function Home() {
         {/* Area: cities strung along a road */}
         <section className="py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="text-3xl font-extrabold text-navy-950 sm:text-5xl">Cijela Bosna i Hercegovina</h2>
-            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-navy-600">
+            <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Cijela Bosna i Hercegovina</h2>
+            <p className="mt-5 max-w-2xl text-xl leading-relaxed text-navy-600">
               Svaki prevoznik označi područje u kojem vozi. Tvoj zahtjev vide oni kojima je polazište ili odredište blizu.
             </p>
             <ul className="mt-10 flex flex-wrap items-center gap-3 text-2xl font-bold text-navy-900 sm:text-3xl">
@@ -163,7 +173,7 @@ export default async function Home() {
         </section>
 
         {stats && (
-          <section className="bg-white py-16">
+          <section className="bg-surface py-16">
             <dl className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-3 sm:px-8">
               {[
                 { label: "prevoznika", value: stats.carriers },
@@ -172,8 +182,8 @@ export default async function Home() {
               ].map((item) => (
                 <div key={item.label} className="flex flex-col-reverse">
                   <dt className="mt-1 text-navy-500">{item.label}</dt>
-                  <dd className="text-5xl font-extrabold text-navy-950">
-                    {item.value.toLocaleString("bs-BA")}
+                  <dd className="text-6xl font-light text-navy-950">
+                    {formatNumber(item.value)}
                   </dd>
                 </div>
               ))}
@@ -182,13 +192,13 @@ export default async function Home() {
         )}
 
         {/* Why */}
-        <section className="bg-white py-20 sm:py-28">
+        <section className="bg-surface py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="text-3xl font-extrabold text-navy-950 sm:text-5xl">Zašto LogistiX</h2>
+            <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Zašto LogistiX</h2>
             <ul className="mt-12 grid gap-x-16 gap-y-12 md:grid-cols-2">
               {REASONS.map(({ icon: Icon, title, text }) => (
                 <li key={title} className="flex gap-5">
-                  <Icon className="mt-1 size-7 shrink-0 text-accent-500" strokeWidth={1.75} aria-hidden />
+                  <Icon className="mt-1 size-7 shrink-0 text-accent-ink" strokeWidth={1.75} aria-hidden />
                   <div>
                     <h3 className="text-xl font-bold text-navy-950">{title}</h3>
                     <p className="mt-2 max-w-md leading-relaxed text-navy-600">{text}</p>
@@ -200,11 +210,11 @@ export default async function Home() {
         </section>
 
         {/* Carriers */}
-        <section id="za-prevoznike" className="scroll-mt-6 bg-navy-900 py-20 text-white sm:py-28">
+        <section id="za-prevoznike" className="on-brand scroll-mt-6 bg-brand py-20 text-white sm:py-28">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
             <div>
-              <h2 className="text-3xl font-extrabold sm:text-5xl">Ti voziš? Ture iz tvog kraja dolaze same.</h2>
-              <p className="mt-5 max-w-xl text-lg leading-relaxed text-navy-200">
+              <h2 className="text-4xl font-light tracking-[-0.03em] sm:text-6xl">Ti voziš? Ture iz tvog kraja dolaze same.</h2>
+              <p className="mt-6 max-w-xl text-xl leading-relaxed text-navy-200">
                 Upiši vozila i područje. Vidiš samo zahtjeve koji ti odgovaraju i šalješ ponudu bez dopisivanja.
                 {stats ? "" : " Budi među prvim prevoznicima na LogistiX-u."}
               </p>
@@ -217,13 +227,13 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* FAQ: closed answers are white blocks, the open one is marked with the orange line */}
+        {/* FAQ: closed answers are white blocks, the open one is marked with the accent line */}
         <section id="pitanja" className="scroll-mt-6 py-20 sm:py-28">
           <div className="mx-auto max-w-3xl px-5 sm:px-8">
-            <h2 className="text-3xl font-extrabold text-navy-950 sm:text-5xl">Česta pitanja</h2>
+            <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Česta pitanja</h2>
             <div className="mt-10 grid gap-2">
               {FAQ.map((item) => (
-                <details key={item.q} className="group rounded-lg border border-transparent bg-white px-5 py-4 open:border-accent-500">
+                <details key={item.q} className="group rounded-lg border border-transparent bg-surface px-5 py-4 open:border-accent-500">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold text-navy-950 [&::-webkit-details-marker]:hidden">
                     {item.q}
                     <ChevronDown className="size-5 shrink-0 text-navy-400 transition-transform group-open:rotate-180" aria-hidden />
@@ -236,32 +246,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <footer className="bg-navy-950 text-navy-300">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 pt-14 pb-8 sm:grid-cols-[1.5fr_1fr_1fr] sm:px-8">
-          <div>
-            <Logo light />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed">Spajamo ljude kojima treba prevoz sa prevoznicima širom Bosne i Hercegovine.</p>
-          </div>
-          <nav aria-label="LogistiX">
-            <p className="text-sm font-semibold text-white">LogistiX</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li><a href="#kako-radi" className="hover:text-white">Kako radi</a></li>
-              <li><a href="#za-prevoznike" className="hover:text-white">Za prevoznike</a></li>
-              <li><Link href="/prijava" className="hover:text-white">Prijava</Link></li>
-              <li><Link href="/registracija" className="hover:text-white">Registracija</Link></li>
-            </ul>
-          </nav>
-          <nav aria-label="Pravno">
-            <p className="text-sm font-semibold text-white">Pravno</p>
-            <ul className="mt-4 space-y-2.5 text-sm">
-              <li><Link href="/privatnost" className="hover:text-white">Politika privatnosti</Link></li>
-              <li><Link href="/uslovi" className="hover:text-white">Uslovi korištenja</Link></li>
-              <li><Link href="/brisanje-podataka" className="hover:text-white">Brisanje podataka</Link></li>
-            </ul>
-          </nav>
-        </div>
-        <p className="mx-auto max-w-6xl px-5 pb-8 text-xs text-navy-400 sm:px-8">© 2026 LogistiX</p>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

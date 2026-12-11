@@ -22,7 +22,7 @@ export function HowItWorks() {
 
   return (
     <div>
-      <div role="tablist" aria-label="Za koga" className="inline-flex gap-1 rounded-lg bg-white p-1">
+      <div role="tablist" aria-label="Za koga" className="inline-flex gap-1 rounded-lg bg-surface p-1">
         {(
           [
             ["customer", "Trebam prevoz"],
@@ -35,7 +35,7 @@ export function HowItWorks() {
             type="button"
             aria-selected={side === value}
             onClick={() => setSide(value)}
-            className="rounded-md border border-transparent px-4 py-2 text-sm font-semibold text-navy-500 transition-colors hover:text-navy-900 aria-selected:border-accent-500 aria-selected:text-navy-950"
+            className="rounded-md border border-transparent px-4 py-2 text-sm font-semibold text-navy-500 transition-colors hover:text-navy-900 aria-selected:border-active aria-selected:text-active-ink dark:aria-selected:bg-active-bg"
           >
             {label}
           </button>
@@ -50,7 +50,7 @@ export function HowItWorks() {
         />
         {STEPS[side].map((step, i) => (
           <li key={step.title} className="relative pl-14 md:pl-0">
-            <span className="absolute top-0 left-0 grid size-8 place-items-center rounded-full bg-navy-900 text-sm font-bold text-white md:relative">
+            <span className="absolute top-0 left-0 grid size-8 place-items-center bg-brand text-sm font-bold text-white md:relative">
               {i + 1}
             </span>
             <h3 className="text-xl font-bold text-navy-950 md:mt-6">{step.title}</h3>

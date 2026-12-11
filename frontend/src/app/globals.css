@@ -1,43 +1,140 @@
 @import "tailwindcss";
 
-/*
-  LogistiX brand: navy #102c40, off-white #f7fafc, orange #f05a28.
-  Orange fills carry navy text (white on orange is too weak). Small orange text on navy uses accent-400;
-  never orange text on light backgrounds.
-*/
-@theme {
-  --color-navy-50: #f7fafc;
-  --color-navy-100: #e6eef4;
-  --color-navy-200: #c9d9e5;
-  --color-navy-300: #9db9cd;
-  --color-navy-400: #6a92ad;
-  --color-navy-500: #477491;
-  --color-navy-600: #335c77;
-  --color-navy-700: #254962;
-  --color-navy-800: #1a3a51;
-  --color-navy-900: #102c40;
-  --color-navy-950: #0a1d2b;
+@custom-variant dark (&:where(.dark, .dark *));
 
-  --color-accent-200: #fcd9cc;
-  --color-accent-300: #f8a98d;
-  --color-accent-400: #f47c52;
-  --color-accent-500: #f05a28;
-  --color-accent-600: #d9461a;
+/*
+  LogistiX palette: #13334C navy, #11468F blue, #DA1212 red, #EEEEEE light gray.
+  Every color is a variable that light and dark mode set differently (below), so components
+  use the same classes in both:
+  - navy-*   neutrals: 50 = panels/hover, 100 = lines, 500 = secondary text, 950 = main text
+  - accent-* the action color: buttons, links, focus (blue in light, red in dark)
+  - active   the current tab/menu item (red in light; blue fill with a white line in dark)
+  - signal   red in both modes: notifications, progress and distance lines
+  - surface  the page background; brand = the dark navy blocks (footer, hero, banners)
+*/
+@theme inline {
+  /* Sharp corners everywhere: every rounded-* size is 0 (rounded-full is kept only for the loader ring) */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-3xl: 0;
+  --radius-4xl: 0;
+
+  --color-navy-50: var(--n-50);
+  --color-navy-100: var(--n-100);
+  --color-navy-200: var(--n-200);
+  --color-navy-300: var(--n-300);
+  --color-navy-400: var(--n-400);
+  --color-navy-500: var(--n-500);
+  --color-navy-600: var(--n-600);
+  --color-navy-700: var(--n-700);
+  --color-navy-800: var(--n-800);
+  --color-navy-900: var(--n-900);
+  --color-navy-950: var(--n-950);
+
+  --color-accent-50: var(--a-50);
+  --color-accent-200: var(--a-200);
+  --color-accent-300: var(--a-300);
+  --color-accent-400: var(--a-400);
+  --color-accent-500: var(--a-500);
+  --color-accent-600: var(--a-600);
+  /* Accent-colored text and icons: readable on the page background in both modes */
+  --color-accent-ink: var(--a-ink);
+
+  --color-surface: var(--surface);
+  --color-brand: var(--brand);
+  --color-active: var(--active);
+  --color-active-bg: var(--active-bg);
+  --color-active-ink: var(--active-ink);
+  --color-signal: var(--signal);
 
   --font-sans: var(--font-main);
 }
 
+/* Light neutrals; also used inside dark brand blocks in dark mode (.on-brand), which stay as they are */
+:root,
+.dark .on-brand {
+  --n-50: #f8f9fa;
+  --n-100: #dde1e6;
+  --n-200: #c4ccd5;
+  --n-300: #9ba9b8;
+  --n-400: #718599;
+  --n-500: #52687e;
+  --n-600: #3d5469;
+  --n-700: #2c445c;
+  --n-800: #1f3a53;
+  --n-900: #13334c;
+  --n-950: #0b2234;
+}
+
+:root {
+  color-scheme: light;
+  --surface: #eeeeee;
+  --brand: #13334c;
+
+  --a-50: #e8eef7;
+  --a-200: #c3d3ea;
+  --a-300: #8eaad6;
+  --a-400: #6b93d0;
+  --a-500: #11468f;
+  --a-600: #0c3570;
+  --a-ink: #11468f;
+
+  --signal: #da1212;
+  --active: #da1212;
+  --active-bg: #fbe8e8;
+  --active-ink: #b80f0f;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface: #13334c;
+  --brand: #0c2436;
+
+  --n-50: #1a3d5a;
+  --n-100: #29506f;
+  --n-200: #355c7c;
+  --n-300: #557793;
+  --n-400: #7894ad;
+  --n-500: #9bb1c5;
+  --n-600: #b6c7d6;
+  --n-700: #cbd8e3;
+  --n-800: #dde6ee;
+  --n-900: #eaf0f5;
+  --n-950: #f6f8fb;
+
+  --a-50: #3a2338;
+  --a-200: #f6c4c4;
+  --a-300: #f08f8f;
+  --a-400: #ea5a5a;
+  --a-500: #da1212;
+  --a-600: #b30e0e;
+  --a-ink: #f58a8a;
+
+  --active: #ffffff;
+  --active-bg: #11468f;
+  --active-ink: #ffffff;
+}
+
+/* Dark brand blocks: accent text needs the light tint in both modes */
+.on-brand {
+  --a-ink: var(--a-300);
+}
+
 body {
-  background: var(--color-navy-50);
+  background: var(--color-surface);
   color: var(--color-navy-950);
 }
 
 /*
   Visual rules: no shadows, no decorative borders.
   Surfaces are separated by fill (white on off-white, navy blocks).
-  The only line in the UI is a thin orange border, and it means "active / selected / focused".
+  The only line in the UI is a thin accent border, and it means "active / selected / focused".
 */
-/* Buttons and links get the orange outline; text fields mark focus with their own border only */
+/* Buttons and links get the accent outline; text fields mark focus with their own border only */
 :focus-visible:not(input, textarea, select) {
   outline: 1.5px solid var(--color-accent-500);
   outline-offset: 2px;
@@ -50,9 +147,9 @@ select {
   box-shadow: none;
 }
 
-/* Inter Display: the optical size for large text, used everywhere */
+/* Manrope Light is the base; labels, buttons and headings set their own weight */
 body {
-  font-variation-settings: "opsz" 32;
+  font-weight: 300;
 }
 
 h1,

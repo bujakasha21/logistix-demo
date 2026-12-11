@@ -1,7 +1,7 @@
 // The hero's main element: a route from A to B. Sends to the new-request form with both cities filled in.
 export function RouteForm() {
   const field =
-    "w-full rounded-lg border border-transparent bg-navy-800 px-4 pt-7 pb-3 text-lg text-white placeholder:text-navy-400 focus:border-accent-500/60";
+    "w-full rounded-lg border border-transparent bg-brand/55 px-4 pt-7 pb-3 text-lg backdrop-blur-sm text-white placeholder:text-navy-400 focus:border-accent-500/60";
   const label = "pointer-events-none absolute top-2.5 left-4 text-xs font-medium text-navy-300";
 
   return (
@@ -27,7 +27,7 @@ export function RouteForm() {
 
       <button
         type="submit"
-        className="mt-2 h-[3.9rem] rounded-lg bg-accent-500 px-7 text-base font-bold whitespace-nowrap text-navy-950 transition-colors hover:bg-accent-600 md:mt-0 md:ml-3"
+        className="mt-2 h-[3.9rem] rounded-lg bg-accent-500 px-7 text-base font-bold whitespace-nowrap text-white transition-colors hover:bg-accent-600 md:mt-0 md:ml-3"
       >
         Traži prevoz
       </button>

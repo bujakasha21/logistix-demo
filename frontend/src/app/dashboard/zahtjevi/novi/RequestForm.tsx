@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
-import { Alert, Button, Field, inputClass, labelClass } from "@/components/ui";
+import { CityInput } from "@/components/form/CityInput";
+import { DateRangeInput } from "@/components/form/DateRangeInput";
+import { Alert, Button, inputClass, labelClass } from "@/components/ui";
 import { CATEGORIES } from "@/lib/requests";
 import { createRequest, type FormState } from "./actions";
 
@@ -9,7 +11,7 @@ export function RequestForm({ today, pickup, dropoff }: { today: string; pickup:
   const [state, action, pending] = useActionState<FormState, FormData>(createRequest, {});
 
   return (
-    <form action={action} className="flex max-w-2xl flex-col gap-8 rounded-lg bg-white p-5 sm:p-8">
+    <form action={action} className="flex max-w-3xl flex-col gap-10">
       {state.error && <Alert>{state.error}</Alert>}
 
       <fieldset className="flex flex-col gap-3">
@@ -43,11 +45,11 @@ export function RequestForm({ today, pickup, dropoff }: { today: string; pickup:
       </div>
 
       <div className="grid gap-8 sm:grid-cols-2">
-        <Field id="pickup_city" name="pickup_city" label="Odakle" required minLength={2} placeholder="Tuzla" defaultValue={pickup} />
-        <Field id="dropoff_city" name="dropoff_city" label="Dokle" required minLength={2} placeholder="Sarajevo" defaultValue={dropoff} />
+        <CityInput name="pickup_city" label="Odakle" placeholder="Tuzla" defaultValue={pickup} />
+        <CityInput name="dropoff_city" label="Dokle" placeholder="Sarajevo" defaultValue={dropoff} />
       </div>
 
-      <Field id="transport_date" name="transport_date" type="date" label="Datum prevoza" required min={today} />
+      <DateRangeInput label="Kad treba" min={today} />
 
       <Button type="submit" loading={pending} className="h-12 sm:self-start">
         Objavi zahtjev

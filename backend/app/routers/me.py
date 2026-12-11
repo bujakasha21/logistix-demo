@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.auth import AuthUser
 from app.db import get_db
-from app.models import CarrierProfile, Profile, Role
-from app.schemas import ProfileOut, ProfileUpdate, RoleIn
+from app.models import CarrierProfile, Profile, RequestStatus, Role, TransportRequest, Vehicle
+from app.schemas import MyStats, ProfileOut, ProfileUpdate, RoleIn
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -43,3 +44,31 @@ def update_profile(data: ProfileUpdate, user: AuthUser, db: Session = Depends(ge
     db.commit()
     db.refresh(profile)
     return profile
+
+
+@router.put("/role", response_model=ProfileOut)
+def change_role(data: RoleIn, user: AuthUser, db: Session = Depends(get_db)):
+    """Switch between customer and carrier. Carrier data is kept, so switching back restores it."""
+    profile = db.get(Profile, user.id)
+    if profile is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Profil još nije napravljen.")
+    profile.role = data.role
+    if data.role == Role.CARRIER and db.get(CarrierProfile, user.id) is None:
+        db.add(CarrierProfile(user_id=user.id))
+    db.commit()
+    db.refresh(profile)
+    return profile
+
+
+@router.get("/stats", response_model=MyStats)
+def my_stats(user: AuthUser, db: Session = Depends(get_db)):
+    done = [RequestStatus.COMPLETED, RequestStatus.RATED]
+    mine = TransportRequest.customer_id == user.id
+    count = lambda *where: db.scalar(select(func.count()).select_from(TransportRequest).where(*where)) or 0
+    return MyStats(
+        requests_total=count(mine),
+        requests_open=count(mine, TransportRequest.status.in_([RequestStatus.OPEN, RequestStatus.HAS_OFFERS])),
+        # Carrier jobs come with offers; until then only the customer's own finished requests count
+        completed_jobs=count(mine, TransportRequest.status.in_(done)),
+        vehicles=db.scalar(select(func.count()).select_from(Vehicle).where(Vehicle.carrier_id == user.id)) or 0,
+    )

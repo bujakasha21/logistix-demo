@@ -9,3 +9,6 @@ __pycache__/
 
 # Local database
 .pgdata/
+
+# User uploads (avatars)
+frontend/uploads/

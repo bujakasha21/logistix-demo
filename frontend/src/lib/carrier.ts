@@ -19,9 +19,18 @@ export type CarrierProfile = {
 export type Vehicle = {
   id: number;
   type: string;
+  name: string | null;
+  image: string | null;
   payload_kg: number;
+  volume_m3: string | number | null;
+  length_cm: number | null;
+  width_cm: number | null;
+  height_cm: number | null;
   has_lift: boolean;
+  fuel_l_per_100km: string | number | null;
 };
+
+export type VehicleInput = Omit<Vehicle, "id">;
 
 /** null while the backend routes from docs/zadatak-backend.md do not exist yet. */
 export async function getCarrierProfile() {

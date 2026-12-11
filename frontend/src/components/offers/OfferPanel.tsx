@@ -1,0 +1,220 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useTransition } from "react";
+import { CircleCheck, Clock, XCircle } from "lucide-react";
+import { sendOffer, withdrawOffer } from "@/app/dashboard/offer-actions";
+import { Alert, Button, inputClass, labelClass } from "@/components/ui";
+import type { Vehicle } from "@/lib/carrier";
+import { formatNumber } from "@/lib/format";
+import { formatKm, type Offer } from "@/lib/offers";
+import { ContactCard, VehicleLine } from "./parts";
+
+const box = "flex flex-col gap-5 border border-navy-100 p-5 sm:p-6";
+
+/** Whole marks; "1.250" is a thousand two hundred fifty */
+function parsePrice(raw: string) {
+  const text = raw.trim().replace(/\s/g, "").replace(/km$/i, "");
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(text)) return null;
+  const value = Number(text.replaceAll(".", ""));
+  return value > 0 && value <= 100000 ? value : null;
+}
+
+/**
+ * The carrier's side of a request: send a price, change or withdraw it while the customer decides,
+ * and see the customer's contact once it is accepted.
+ */
+export function OfferPanel({
+  requestId,
+  open,
+  offer,
+  vehicles,
+  customerName,
+}: {
+  requestId: number;
+  /** The request still takes offers */
+  open: boolean;
+  offer: Offer | null;
+  vehicles: Vehicle[];
+  customerName: string;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [price, setPrice] = useState(offer ? formatNumber(offer.price_km) : "");
+  const [vehicleId, setVehicleId] = useState<number | null>(offer?.vehicle?.id ?? vehicles[0]?.id ?? null);
+  const [message, setMessage] = useState(offer?.message ?? "");
+  const [priceError, setPriceError] = useState("");
+  const [error, setError] = useState("");
+  const [pending, start] = useTransition();
+
+  if (offer?.status === "accepted") {
+    return (
+      <div className={box}>
+        <p className="flex items-center gap-2 text-lg font-semibold text-navy-950">
+          <CircleCheck className="size-5 text-emerald-600" aria-hidden />
+          Posao je tvoj
+        </p>
+        <p className="text-navy-600">
+          {customerName} je prihvatio tvoju ponudu od <strong className="text-navy-950">{formatKm(offer.price_km)}</strong>. Javi se da dogovorite detalje.
+        </p>
+        {offer.contact && <ContactCard title="Kontakt korisnika" contact={offer.contact} />}
+      </div>
+    );
+  }
+
+  if (offer?.status === "rejected") {
+    return (
+      <div className={box}>
+        <p className="flex items-center gap-2 text-lg font-semibold text-navy-950">
+          <XCircle className="size-5 text-navy-400" aria-hidden />
+          Korisnik je izabrao drugu ponudu
+        </p>
+        <p className="text-navy-600">Tvoja ponuda je bila {formatKm(offer.price_km)}. Pogledaj druge ture u svom krugu.</p>
+        <Link href="/dashboard/ture" className="self-start text-sm font-medium text-navy-700 underline decoration-navy-200 underline-offset-4 hover:text-navy-950">
+          Nazad na ture
+        </Link>
+      </div>
+    );
+  }
+
+  const withdraw = () =>
+    start(async () => {
+      const result = await withdrawOffer(offer!.id);
+      setError(result.error ?? "");
+    });
+
+  if (offer?.status === "pending" && !editing) {
+    return (
+      <div className={box}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className={labelClass}>Tvoja ponuda</p>
+            <p className="mt-1 text-3xl font-semibold text-navy-950 tabular-nums">{formatKm(offer.price_km)}</p>
+          </div>
+          <span className="flex items-center gap-1.5 text-sm font-medium text-navy-500">
+            <Clock className="size-4 text-accent-ink" aria-hidden />
+            Čeka odgovor
+          </span>
+        </div>
+        {offer.vehicle && <VehicleLine vehicle={offer.vehicle} />}
+        {offer.message && <p className="border-l-2 border-navy-100 pl-3 text-sm whitespace-pre-line text-navy-700">{offer.message}</p>}
+        {error && <Alert>{error}</Alert>}
+        <div className="flex flex-wrap items-center gap-5">
+          <Button type="button" variant="quiet" onClick={() => setEditing(true)} disabled={!open || pending}>
+            Izmijeni ponudu
+          </Button>
+          <button type="button" onClick={withdraw} disabled={pending} className="text-sm font-medium text-navy-500 hover:text-red-600 disabled:opacity-50">
+            Povuci ponudu
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!open) {
+    return (
+      <div className={box}>
+        <p className="font-semibold text-navy-950">Ovaj zahtjev više ne prima ponude.</p>
+      </div>
+    );
+  }
+
+  const submit = () => {
+    const value = parsePrice(price);
+    if (!value) {
+      setPriceError("Upiši cijenu u KM, cijeli broj, npr. 250.");
+      document.getElementById("offer-price")?.focus();
+      return;
+    }
+    setError("");
+    start(async () => {
+      const result = await sendOffer(requestId, { price_km: value, vehicle_id: vehicleId, message });
+      if (result.error) return setError(result.error);
+      setEditing(false);
+    });
+  };
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+      className={box}
+    >
+      <div>
+        <h2 className="text-xl font-semibold text-navy-950">{offer?.status === "pending" ? "Izmijeni ponudu" : "Pošalji ponudu"}</h2>
+        <p className="mt-1 text-sm text-navy-500">Cijena za cijeli prevoz. {customerName} bira između ponuda i tek onda vidite kontakte jedno drugog.</p>
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="offer-price" className={labelClass}>
+          Cijena
+        </label>
+        <div className="relative">
+          <input
+            id="offer-price"
+            inputMode="numeric"
+            placeholder="250"
+            value={price}
+            aria-invalid={Boolean(priceError)}
+            onChange={(e) => {
+              setPrice(e.target.value);
+              setPriceError("");
+            }}
+            className={`${inputClass} pr-10 text-2xl font-semibold`}
+          />
+          <span className="pointer-events-none absolute right-0 bottom-3 text-sm font-medium text-navy-400">KM</span>
+        </div>
+        {priceError && <p className="text-sm text-red-600">{priceError}</p>}
+      </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className={`${labelClass} mb-2`}>Vozilo</legend>
+        {vehicles.length ? (
+          vehicles.map((v) => (
+            <label key={v.id} className="flex cursor-pointer items-center gap-3 border border-navy-100 p-2.5 pr-4 hover:border-navy-300 has-[:checked]:border-accent-500">
+              <input type="radio" name="vehicle" className="sr-only" checked={vehicleId === v.id} onChange={() => setVehicleId(v.id)} />
+              <VehicleLine vehicle={v} />
+            </label>
+          ))
+        ) : (
+          <p className="text-sm text-navy-500">
+            Nemaš dodato vozilo.{" "}
+            <Link href="/dashboard/vozila" className="font-medium text-navy-800 underline underline-offset-4">
+              Dodaj vozilo
+            </Link>
+          </p>
+        )}
+      </fieldset>
+
+      <div className="flex flex-col gap-1">
+        <label htmlFor="offer-message" className={labelClass}>
+          Poruka <span className="font-normal text-navy-400">(nije obavezno)</span>
+        </label>
+        <textarea
+          id="offer-message"
+          rows={3}
+          maxLength={1000}
+          placeholder="Kada možeš doći, da li je uključen utovar i nošenje…"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          className={`${inputClass} resize-none text-base`}
+        />
+      </div>
+
+      {error && <Alert>{error}</Alert>}
+
+      <div className="flex flex-wrap items-center gap-5">
+        <Button type="submit" loading={pending} className="h-12 px-7">
+          {offer?.status === "pending" ? "Sačuvaj izmjene" : "Pošalji ponudu"}
+        </Button>
+        {editing && (
+          <button type="button" onClick={() => setEditing(false)} className="text-sm font-medium text-navy-500 hover:text-navy-950">
+            Odustani
+          </button>
+        )}
+      </div>
+    </form>
+  );
+}

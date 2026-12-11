@@ -1,5 +1,7 @@
 # Zadatak za tebe: rute za prevoznika (Python)
 
+> **Urađeno 11.12.2026** na tvoj zahtjev: `app/routers/carrier.py` i `tests/test_carrier.py`. Prođi kroz kod uz ovaj opis i javi šta nije jasno.
+
 Čarobnjak „Postavke profila“ treba dvije grupe ruta. Pišeš ih ti, a ja pregledam. Sve potrebno već postoji, samo treba spojiti.
 
 ## Šta već postoji (pogledaj kao uzor)

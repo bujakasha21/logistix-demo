@@ -1,10 +1,10 @@
 import type { LucideIcon } from "lucide-react";
-import { CircleCheck, FileText, Gauge, LayoutGrid, Map as MapIcon, MessageSquare, Plus, Star, Truck, UserRound } from "lucide-react";
+import { FileText, LayoutGrid, Map as MapIcon, MessageSquare, Plus, Star, Truck, UserRound } from "lucide-react";
 import type { Role } from "@/lib/profile";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon; mobile?: boolean };
+export type NavItem = { href: string; label: string; icon: LucideIcon; mobile?: boolean; bottom?: boolean };
 
-// `mobile: true` items go to the bottom bar (max 5); the rest are reachable from Profil
+// Desktop side menu shows everything (`bottom`: at its foot, above sign-out); `mobile`: bottom bar (max 5), the rest is reachable from Profil
 export const NAV: Record<Role, NavItem[]> = {
   customer: [
     { href: "/dashboard", label: "Pregled", icon: LayoutGrid, mobile: true },
@@ -12,17 +12,15 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/dashboard/zahtjevi/novi", label: "Novi zahtjev", icon: Plus, mobile: true },
     { href: "/dashboard/ponude", label: "Ponude", icon: MessageSquare, mobile: true },
     { href: "/dashboard/ocjene", label: "Ocjene", icon: Star },
-    { href: "/dashboard/profil", label: "Profil", icon: UserRound, mobile: true },
+    { href: "/dashboard/profil", label: "Profil", icon: UserRound, mobile: true, bottom: true },
   ],
   carrier: [
     { href: "/dashboard", label: "Pregled", icon: LayoutGrid, mobile: true },
-    { href: "/dashboard/ture", label: "Ture u mom području", icon: MapIcon, mobile: true },
-    { href: "/dashboard/ponude", label: "Moje ponude", icon: MessageSquare, mobile: true },
-    { href: "/dashboard/poslovi", label: "Dogovoreni poslovi", icon: CircleCheck, mobile: true },
-    { href: "/dashboard/vozila", label: "Vozila", icon: Truck },
-    { href: "/pocetak/prevoznik", label: "Profil prevoznika", icon: Gauge },
+    // Tours in the area, sent offers and agreed jobs, all in one place
+    { href: "/dashboard/ture", label: "Ture", icon: MapIcon, mobile: true },
+    { href: "/dashboard/vozila", label: "Vozila", icon: Truck, mobile: true },
     { href: "/dashboard/ocjene", label: "Ocjene", icon: Star },
-    { href: "/dashboard/profil", label: "Profil", icon: UserRound, mobile: true },
+    { href: "/dashboard/profil", label: "Profil", icon: UserRound, mobile: true, bottom: true },
   ],
 };
 

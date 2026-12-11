@@ -1,0 +1,46 @@
+import "server-only";
+import { notFound } from "next/navigation";
+import { ApiError, apiFetch } from "./session";
+import type { CarrierStats, FuelPrices } from "./analytics";
+import type { Offer, OfferStatus, RequestDetail } from "./offers";
+import type { TransportRequest } from "./requests";
+
+export type CarrierCard = {
+  user_id: string;
+  display_name: string;
+  type: "individual" | "company";
+  company_verified: boolean;
+  base_city: string | null;
+  radius_km: number | null;
+  services: string[];
+  vehicles: string[];
+  max_payload_kg: number | null;
+  avatar_url: string | null;
+};
+
+export type MyStats = { requests_total: number; requests_open: number; completed_jobs: number; vehicles: number };
+
+export type NearbyRequest = TransportRequest & { distance_km: number; my_offer_status: OfferStatus | null };
+export type MyRequest = TransportRequest & { pending_offers: number };
+
+export const getNearbyRequests = () => apiFetch<NearbyRequest[]>("/requests/nearby");
+export const getOpenRequests = () => apiFetch<TransportRequest[]>("/requests/open?limit=20");
+export const getCarriers = () => apiFetch<CarrierCard[]>("/carriers?limit=20");
+export const getMyStats = () => apiFetch<MyStats>("/me/stats");
+export const getMyRequests = () => apiFetch<MyRequest[]>("/requests/mine");
+export const getMyOffers = () => apiFetch<Offer[]>("/me/offers");
+/** A request page; a missing or closed request is a 404 page, not an error */
+export async function getRequestDetail(id: number) {
+  if (!Number.isInteger(id) || id <= 0) notFound();
+  try {
+    return await apiFetch<RequestDetail>(`/requests/${id}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+}
+export const getRequestOffers = (id: number) => apiFetch<Offer[]>(`/requests/${id}/offers`);
+export const getCarrierStats = () => apiFetch<CarrierStats>("/me/carrier-stats");
+export const getFuelPrices = () => apiFetch<FuelPrices | null>("/fuel-prices/latest");
+export type ReturnTrip = TransportRequest & { from_dropoff_km: number; to_base_km: number };
+export const getReturnTrips = (id: number) => apiFetch<ReturnTrip[]>(`/requests/${id}/return-trips`);

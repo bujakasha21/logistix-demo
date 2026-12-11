@@ -36,5 +36,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     const body = await res.json().catch(() => ({}));
     throw new ApiError(res.status, typeof body.detail === "string" ? body.detail : "Greška na serveru.");
   }
+  // 204 No Content (e.g. DELETE) has no body to parse
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
 }

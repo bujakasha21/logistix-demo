@@ -1,0 +1,107 @@
+from datetime import date, timedelta
+
+from tests.test_carrier import PROFILE, new_user
+
+REQUEST = {
+    "category": "moving",
+    "cargo": "Dvosoban stan",
+    "pickup_city": "Tuzla",
+    "dropoff_city": "Sarajevo",
+    "pickup_lat": 44.5384,
+    "pickup_lng": 18.6671,
+    "dropoff_lat": 43.8563,
+    "dropoff_lng": 18.4131,
+    "transport_date": (date.today() + timedelta(days=5)).isoformat(),
+}
+
+
+def carrier(client, db) -> dict:
+    headers = new_user(db)
+    client.post("/me/role", json={"role": "carrier"}, headers=headers)
+    client.patch("/me/carrier-profile", json=PROFILE, headers=headers)
+    client.patch("/me/profile", json={"phone": "061 111 222"}, headers=headers)
+    return headers
+
+
+def customer_with_request(client, db) -> tuple[dict, int]:
+    headers = new_user(db)
+    client.post("/me/role", json={"role": "customer"}, headers=headers)
+    client.patch("/me/profile", json={"phone": "062 333 444"}, headers=headers)
+    return headers, client.post("/requests", json=REQUEST, headers=headers).json()["id"]
+
+
+def test_offer_flow_accept(client, db):
+    customer, request_id = customer_with_request(client, db)
+    first, second = carrier(client, db), carrier(client, db)
+    vehicle = client.post("/me/vehicles", json={"type": "van", "name": "Mercedes Sprinter", "payload_kg": 1200}, headers=first).json()
+
+    sent = client.post(f"/requests/{request_id}/offers", json={"price_km": 250, "vehicle_id": vehicle["id"], "message": "Može ujutro"}, headers=first)
+    assert sent.status_code == 201
+    assert sent.json()["vehicle"]["name"] == "Mercedes Sprinter"
+    assert sent.json()["contact"] is None
+    other = client.post(f"/requests/{request_id}/offers", json={"price_km": 300}, headers=second).json()
+
+    detail = client.get(f"/requests/{request_id}", headers=first).json()
+    assert detail["status"] == "has_offers" and detail["my_offer"]["price_km"] == 250 and detail["distance_km"] is not None
+    assert [r["pending_offers"] for r in client.get("/requests/mine", headers=customer).json()] == [2]
+    # Cheapest first for the customer
+    assert [o["price_km"] for o in client.get(f"/requests/{request_id}/offers", headers=customer).json()] == [250, 300]
+
+    accepted = client.post(f"/offers/{sent.json()['id']}/accept", headers=customer).json()
+    assert accepted["status"] == "accepted"
+    assert accepted["contact"]["phone"] == "061 111 222"
+
+    # The carrier now sees the customer's contact, the other offer is rejected, the request is agreed
+    mine = client.get("/me/offers", headers=first).json()
+    assert mine[0]["contact"]["phone"] == "062 333 444" and mine[0]["request"]["status"] == "agreed"
+    assert client.get("/me/offers", headers=second).json()[0]["status"] == "rejected"
+    assert client.post(f"/offers/{other['id']}/accept", headers=customer).status_code == 409
+    assert client.post(f"/requests/{request_id}/offers", json={"price_km": 200}, headers=second).status_code == 409
+
+
+def test_reject_and_withdraw_update_request_status(client, db):
+    customer, request_id = customer_with_request(client, db)
+    first, second = carrier(client, db), carrier(client, db)
+    a = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=first).json()
+    b = client.post(f"/requests/{request_id}/offers", json={"price_km": 120}, headers=second).json()
+
+    assert client.post(f"/offers/{a['id']}/reject", headers=customer).json()["status"] == "rejected"
+    assert client.get(f"/requests/{request_id}", headers=customer).json()["status"] == "has_offers"
+    assert client.post(f"/offers/{b['id']}/withdraw", headers=second).json()["status"] == "withdrawn"
+    assert client.get(f"/requests/{request_id}", headers=customer).json()["status"] == "open"
+
+    # Sending again after withdrawing reopens the same offer with the new price
+    again = client.post(f"/requests/{request_id}/offers", json={"price_km": 110}, headers=second).json()
+    assert again["id"] == b["id"] and again["status"] == "pending" and again["price_km"] == 110
+    # A rejected carrier cannot try again
+    assert client.post(f"/requests/{request_id}/offers", json={"price_km": 90}, headers=first).status_code == 409
+
+
+def test_only_the_right_side_can_act(client, db):
+    customer, request_id = customer_with_request(client, db)
+    stranger, _ = customer_with_request(client, db)
+    first, second = carrier(client, db), carrier(client, db)
+    offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=first).json()
+
+    assert client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=customer).status_code == 403
+    assert client.post(f"/offers/{offer['id']}/accept", headers=stranger).status_code == 404
+    assert client.post(f"/offers/{offer['id']}/accept", headers=second).status_code == 404
+    assert client.post(f"/offers/{offer['id']}/withdraw", headers=second).status_code == 404
+    assert client.get(f"/requests/{request_id}/offers", headers=stranger).status_code == 404
+    someone_elses = client.post("/me/vehicles", json={"type": "van", "payload_kg": 900}, headers=second).json()
+    assert client.post(f"/requests/{request_id}/offers", json={"price_km": 100, "vehicle_id": someone_elses["id"]}, headers=first).status_code == 404
+
+
+def test_unfinished_carrier_cannot_offer(client, db):
+    _, request_id = customer_with_request(client, db)
+    headers = new_user(db)
+    client.post("/me/role", json={"role": "carrier"}, headers=headers)
+    assert client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=headers).status_code == 403
+
+
+def test_nearby_shows_my_offer_status(client, db):
+    _, request_id = customer_with_request(client, db)
+    headers = carrier(client, db)
+    client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=headers)
+    found = {r["id"]: r for r in client.get("/requests/nearby", headers=headers).json()}
+    assert found[request_id]["my_offer_status"] == "pending"

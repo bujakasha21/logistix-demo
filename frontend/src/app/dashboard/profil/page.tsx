@@ -1,48 +1,125 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHeader } from "@/components/dashboard/PageHeader";
+import { Check } from "lucide-react";
+import { Stat } from "@/components/dashboard/Lists";
 import { SignOutButton } from "@/components/dashboard/SignOutButton";
 import { NAV, ROLE_LABEL } from "@/components/dashboard/nav";
+import { getCarrierProfile, getVehicles } from "@/lib/carrier";
+import { getMyStats } from "@/lib/dashboard";
 import { requireProfile } from "@/lib/profile";
+import { formatDate } from "@/lib/requests";
+import { AvatarUpload } from "@/components/AvatarUpload";
+import { CarrierSummary } from "./CarrierSummary";
 import { ProfileForm } from "./ProfileForm";
+import { RoleSwitch } from "./RoleSwitch";
 
 export const metadata: Metadata = { title: "Profil" };
 
 export default async function Page() {
   const { user, profile } = await requireProfile("/dashboard/profil");
-  // On mobile these pages are not in the bottom bar, so they are linked here
+  const carrierView = profile.role === "carrier";
+  const [stats, carrier, vehicles] = await Promise.all([
+    getMyStats(),
+    carrierView ? getCarrierProfile() : null,
+    carrierView ? getVehicles() : [],
+  ]);
+  const carrierReady = carrier !== null && carrier.setup_step >= 4;
   const more = NAV[profile.role].filter((item) => !item.mobile);
 
+  const checklist = [
+    { label: "Profilna slika", done: Boolean(user.image), hint: "Ljudi radije biraju profil sa slikom." },
+    { label: "Telefon", done: Boolean(profile.phone), hint: "Potreban kad dogovoriš posao." },
+    { label: "Grad", done: Boolean(profile.city) },
+    ...(carrierView
+      ? [{ label: "Profil prevoznika", done: carrierReady, href: "/pocetak/prevoznik" }]
+      : []),
+  ];
+  const done = checklist.filter((c) => c.done).length;
+  const percent = Math.round((done / checklist.length) * 100);
+
   return (
-    <>
-      <PageHeader title="Profil" />
-      <div className="grid gap-6">
-        <section className="rounded-lg bg-white p-5 sm:p-8">
-          <div className="mb-6 flex items-center gap-4">
-            <div className="grid size-14 place-items-center rounded-full bg-navy-900 text-xl font-bold text-white" aria-hidden>
-              {user.name.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <p className="text-lg font-semibold text-navy-950">{user.name}</p>
-              <p className="text-sm text-navy-500">
-                {user.email} · {ROLE_LABEL[profile.role]}
-              </p>
-            </div>
+    <div className="grid gap-14 lg:grid-cols-[1fr_22rem] lg:gap-16">
+      <div className="flex flex-col gap-14">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
+          <AvatarUpload name={user.name} image={user.image ?? null} />
+          <div>
+            <h1 className="text-3xl font-bold text-navy-950 sm:text-4xl">{user.name}</h1>
+            <p className="mt-1 text-navy-500">
+              {ROLE_LABEL[profile.role]}, član od {formatDate(profile.created_at)}
+            </p>
+            <p className="text-sm text-navy-400">{user.email}</p>
           </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Stat label="zahtjeva ukupno" value={stats.requests_total} />
+          <Stat label="završenih poslova" value={stats.completed_jobs} />
+          {carrierView ? <Stat label="vozila" value={stats.vehicles} /> : <Stat label="aktivnih zahtjeva" value={stats.requests_open} />}
+        </div>
+
+        <section>
+          <h2 className="mb-6 text-xl font-bold text-navy-950">Podaci</h2>
           <ProfileForm phone={profile.phone} city={profile.city} />
         </section>
 
-        <section className="rounded-lg bg-white p-2 lg:hidden">
+        {carrier && carrierReady && <CarrierSummary carrier={carrier} vehicles={vehicles} phone={profile.phone} />}
+
+        <section>
+          <h2 className="mb-4 text-xl font-bold text-navy-950">Uloga</h2>
+          <RoleSwitch role={profile.role} />
+        </section>
+      </div>
+
+      <aside className="flex flex-col gap-10">
+        <section className="rounded-lg bg-navy-50 p-6">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-semibold text-navy-950">Popunjenost profila</h2>
+            <span className="text-2xl font-bold text-navy-950 tabular-nums">{percent}%</span>
+          </div>
+          <div className="mt-4 h-px bg-navy-200">
+            <div className="bg-signal" style={{ width: `${percent}%`, height: `${1 + (percent / 100) * 3}px` }} />
+          </div>
+          <ul className="mt-6 flex flex-col gap-4">
+            {checklist.map((item) => (
+              <li key={item.label} className="flex gap-3">
+                <span
+                  className={`mt-0.5 grid size-5 shrink-0 place-items-center ${item.done ? "bg-signal text-white" : "bg-surface text-transparent"}`}
+                  aria-hidden
+                >
+                  <Check className="size-3" strokeWidth={3} />
+                </span>
+                <span className="text-sm">
+                  {"href" in item && item.href && !item.done ? (
+                    <Link href={item.href} className="font-medium text-navy-950 underline decoration-signal underline-offset-4">
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <span className={item.done ? "text-navy-500" : "font-medium text-navy-950"}>{item.label}</span>
+                  )}
+                  {!item.done && "hint" in item && item.hint && (
+                    <span className="mt-0.5 block text-navy-500">
+                      {item.label === "Profilna slika" && <span className="mr-1 font-semibold text-accent-ink">Preporučeno.</span>}
+                      {item.hint}
+                    </span>
+                  )}
+                  <span className="sr-only">{item.done ? " (urađeno)" : " (nije urađeno)"}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <nav aria-label="Ostalo" className="flex flex-col lg:hidden">
           {more.map((item) => (
-            <Link key={item.href} href={item.href} className="flex items-center gap-3 rounded-md px-4 py-3 text-navy-800 hover:bg-navy-50">
-              <item.icon className="size-[18px] text-navy-500" strokeWidth={1.75} aria-hidden />
+            <Link key={item.href} href={item.href} className="flex items-center gap-3 rounded-lg px-1 py-3 text-navy-800 hover:text-navy-950">
+              <item.icon className="size-[18px] text-navy-400" strokeWidth={1.75} aria-hidden />
               {item.label}
             </Link>
           ))}
-        </section>
+        </nav>
 
-        <SignOutButton className="self-start rounded-lg px-4 py-2 text-sm font-semibold text-red-600 hover:bg-red-50" />
-      </div>
-    </>
+        <SignOutButton className="self-start text-sm font-semibold text-navy-500 hover:text-red-600" />
+      </aside>
+    </div>
   );
 }

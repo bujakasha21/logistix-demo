@@ -1,0 +1,116 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Building2, Package, Pencil, UserRound } from "lucide-react";
+import { ButtonLink } from "@/components/ui";
+import type { CarrierProfile, Vehicle } from "@/lib/carrier";
+import { formatNumber } from "@/lib/format";
+import { CATEGORIES, CATEGORY_ICONS } from "@/lib/requests";
+import { VEHICLES, VEHICLE_ICONS } from "@/lib/vehicles";
+
+// The widest circle the area step allows; the bar shows the radius against it
+const MAX_RADIUS_KM = 300;
+
+const edit = (step: number) => `/pocetak/prevoznik?korak=${step}`;
+
+function Row({ title, step, children }: { title: string; step: number; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 border-t border-navy-100 py-5 sm:flex-row sm:gap-8">
+      <h3 className="w-36 shrink-0 text-sm font-medium text-navy-500">{title}</h3>
+      <div className="min-w-0 flex-1 text-navy-950">{children}</div>
+      <Link
+        href={edit(step)}
+        className="flex shrink-0 items-center gap-1.5 self-start text-sm font-medium text-navy-500 underline decoration-navy-200 underline-offset-4 hover:text-navy-950"
+      >
+        Izmijeni<span className="sr-only"> {title.toLowerCase()}</span>
+      </Link>
+    </div>
+  );
+}
+
+/** What the carrier chose in the setup steps; each part opens its step again */
+export function CarrierSummary({ carrier, vehicles, phone }: { carrier: CarrierProfile; vehicles: Vehicle[]; phone: string | null }) {
+  const company = carrier.type === "company";
+  const TypeIcon = company ? Building2 : UserRound;
+
+  return (
+    <section id="prevoznik" className="scroll-mt-28" aria-labelledby="prevoznik-naslov">
+      <div className="mb-2 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="prevoznik-naslov" className="text-xl font-bold text-navy-950">
+            Profil prevoznika
+          </h2>
+          <p className="mt-1 text-sm text-navy-500">Ovako te vide naručioci kad im pošalješ ponudu.</p>
+        </div>
+        <ButtonLink href={edit(5)} variant="quiet" className="h-10 px-4">
+          <Pencil className="size-4" aria-hidden />
+          Izmijeni profil
+        </ButtonLink>
+      </div>
+
+      <Row title="Ko si" step={0}>
+        <p className="flex items-center gap-2 font-semibold">
+          <TypeIcon className="size-4 text-navy-400" aria-hidden />
+          {carrier.display_name}
+        </p>
+        <p className="mt-0.5 text-sm text-navy-500">
+          {company ? `Firma${carrier.company_id_number ? `, ID ${carrier.company_id_number}` : ""}` : "Fizičko lice"}
+          {phone && `, ${phone}`}
+        </p>
+      </Row>
+
+      <Row title="Vozila" step={2}>
+        {vehicles.length ? (
+          <ul className="flex flex-col gap-2">
+            {vehicles.map((v) => {
+              const Icon = VEHICLE_ICONS[v.type] ?? Package;
+              return (
+                <li key={v.id} className="flex items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center overflow-hidden bg-navy-50 text-navy-400">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- uploaded photos are data URLs */}
+                    {v.image ? <img src={v.image} alt="" className="size-10 object-cover" /> : <Icon className="size-5" aria-hidden />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{v.name || VEHICLES[v.type]}</span>
+                    <span className="block text-xs text-navy-500">
+                      {VEHICLES[v.type]}, {formatNumber(v.payload_kg)} kg
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="text-sm text-navy-500">Još nema vozila.</p>
+        )}
+      </Row>
+
+      <Row title="Područje" step={3}>
+        <p className="font-semibold">
+          {carrier.base_city}, {carrier.radius_km} km okolo
+        </p>
+        {carrier.radius_km && (
+          <div className="mt-3 flex items-center gap-3">
+            <div className="h-px flex-1 bg-navy-200">
+              <div className="h-[3px] -translate-y-px bg-signal" style={{ width: `${Math.min(100, (carrier.radius_km / MAX_RADIUS_KM) * 100)}%` }} />
+            </div>
+            <span className="text-xs text-navy-500 tabular-nums">do {MAX_RADIUS_KM} km</span>
+          </div>
+        )}
+      </Row>
+
+      <Row title="Vrste tura" step={4}>
+        <ul className="flex flex-wrap gap-2">
+          {carrier.services.map((s) => {
+            const Icon = CATEGORY_ICONS[s] ?? Package;
+            return (
+              <li key={s} className="flex items-center gap-1.5 bg-navy-50 px-2.5 py-1 text-sm">
+                <Icon className="size-3.5 text-navy-400" aria-hidden />
+                {CATEGORIES[s] ?? s}
+              </li>
+            );
+          })}
+        </ul>
+      </Row>
+    </section>
+  );
+}
