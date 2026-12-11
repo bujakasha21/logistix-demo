@@ -1,8 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-// Shared building blocks, so buttons and fields look the same everywhere
-
 const buttonStyles = {
   primary: "bg-accent-500 text-navy-950 hover:bg-accent-600",
   secondary: "bg-navy-900 text-white hover:bg-navy-800",
@@ -40,23 +38,29 @@ export function ButtonLink({
   return <Link {...props} className={buttonClass(variant, className)} />;
 }
 
+export const inputClass =
+  "w-full rounded-none border-0 border-b border-navy-200 bg-transparent px-0 py-2.5 text-lg text-navy-950 placeholder:text-navy-300 focus:border-accent-500 aria-[invalid=true]:border-red-500";
+
+export const labelClass = "text-sm font-medium text-navy-500";
+
 export function Field({
   label,
   error,
   hint,
   id,
+  className = "",
   ...props
 }: ComponentProps<"input"> & { label: string; error?: string; hint?: string; id: string }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-navy-900">
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className={labelClass}>
         {label}
       </label>
       <input
         id={id}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
-        className="h-12 rounded-lg border border-transparent bg-navy-100/70 px-4 text-base text-navy-950 placeholder:text-navy-400 focus:border-accent-500/60 focus:bg-white aria-[invalid=true]:bg-red-50"
+        className={`${inputClass} ${className}`}
         {...props}
       />
       {error ? (
@@ -68,6 +72,27 @@ export function Field({
           {hint}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+/** Thin line across the top of the page; it fills and thickens as the form fills up. */
+export function ProgressLine({ value }: { value: number }) {
+  const v = Math.min(1, Math.max(0, value));
+  return (
+    <div
+      role="progressbar"
+      aria-label="Popunjeno"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(v * 100)}
+      className="fixed inset-x-0 top-0 z-40"
+    >
+      <div className="absolute inset-x-0 top-0 h-px bg-navy-200" />
+      <div
+        className="relative bg-accent-500 transition-[width,height] duration-500 ease-out motion-reduce:transition-none"
+        style={{ width: `${v * 100}%`, height: `${1 + v * 5}px` }}
+      />
     </div>
   );
 }

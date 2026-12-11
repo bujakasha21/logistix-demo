@@ -12,7 +12,7 @@ function Card({ href, title, value, text }: { href: string; title: string; value
   return (
     <Link href={href} className="rounded-lg border border-transparent bg-white p-5 hover:border-accent-500">
       <p className="text-sm font-medium text-navy-500">{title}</p>
-      <p className="mt-2 text-4xl font-extrabold text-navy-950" style={{ fontStretch: "120%" }}>{value}</p>
+      <p className="mt-2 text-4xl font-extrabold text-navy-950">{value}</p>
       <p className="mt-1 text-sm text-navy-400">{text}</p>
     </Link>
   );
@@ -33,7 +33,7 @@ export default async function Page() {
               Dodaj vozila i područje u kojem voziš, pa ćeš dobijati ture koje ti odgovaraju.
             </p>
           </div>
-          <ButtonLink href="/dashboard/postavke" className="shrink-0">
+          <ButtonLink href="/pocetak/prevoznik" className="shrink-0">
             Nastavi postavke
           </ButtonLink>
         </div>

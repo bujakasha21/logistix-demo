@@ -11,5 +11,5 @@ export async function chooseRole(role: Role) {
     // 409 = role was already picked (e.g. double click); just continue
     if (!(error instanceof ApiError && error.status === 409)) throw error;
   }
-  redirect(role === "carrier" ? "/dashboard/postavke" : "/dashboard");
+  redirect(role === "carrier" ? "/pocetak/prevoznik" : "/dashboard");
 }

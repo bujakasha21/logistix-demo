@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Archivo } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 
-// One family, two widths: wide for headings, normal for text
-const mainFont = Archivo({
+const mainFont = Inter({
   variable: "--font-main",
   subsets: ["latin", "latin-ext"],
-  axes: ["wdth"],
+  axes: ["opsz"],
 });
 
 export const metadata: Metadata = {

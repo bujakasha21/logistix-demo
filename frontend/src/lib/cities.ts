@@ -1,0 +1,33 @@
+// BiH cities with coordinates for the carrier's base on the map
+export type City = { name: string; lat: number; lng: number };
+
+export const CITIES: City[] = [
+  { name: "Sarajevo", lat: 43.8563, lng: 18.4131 },
+  { name: "Banja Luka", lat: 44.7722, lng: 17.191 },
+  { name: "Tuzla", lat: 44.5384, lng: 18.6671 },
+  { name: "Zenica", lat: 44.2034, lng: 17.9077 },
+  { name: "Mostar", lat: 43.3438, lng: 17.8078 },
+  { name: "Bijeljina", lat: 44.757, lng: 19.215 },
+  { name: "Brčko", lat: 44.8726, lng: 18.8098 },
+  { name: "Doboj", lat: 44.7349, lng: 18.0843 },
+  { name: "Bihać", lat: 44.8169, lng: 15.8708 },
+  { name: "Trebinje", lat: 42.711, lng: 18.3436 },
+  { name: "Prijedor", lat: 44.9799, lng: 16.7135 },
+  { name: "Travnik", lat: 44.2264, lng: 17.6658 },
+  { name: "Goražde", lat: 43.667, lng: 18.976 },
+  { name: "Livno", lat: 43.8269, lng: 17.0075 },
+  { name: "Bugojno", lat: 44.057, lng: 17.451 },
+  { name: "Cazin", lat: 44.9669, lng: 15.9431 },
+  { name: "Foča", lat: 43.506, lng: 18.777 },
+  { name: "Gradačac", lat: 44.8796, lng: 18.4268 },
+  { name: "Gradiška", lat: 45.145, lng: 17.255 },
+  { name: "Gračanica", lat: 44.7031, lng: 18.3083 },
+  { name: "Kakanj", lat: 44.129, lng: 18.118 },
+  { name: "Konjic", lat: 43.6519, lng: 17.9611 },
+  { name: "Lukavac", lat: 44.539, lng: 18.53 },
+  { name: "Sanski Most", lat: 44.766, lng: 16.665 },
+  { name: "Široki Brijeg", lat: 43.3829, lng: 17.594 },
+  { name: "Visoko", lat: 43.989, lng: 18.1781 },
+  { name: "Zvornik", lat: 44.3865, lng: 19.1022 },
+  { name: "Živinice", lat: 44.449, lng: 18.6497 },
+];

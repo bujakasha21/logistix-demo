@@ -11,7 +11,7 @@ export default async function Page() {
   return (
     <>
       <PageHeader title="Vozila" />
-      <EmptyState icon={Truck} title="Još nema vozila" text="Dodaj vozila u postavkama profila: tip, nosivost i dimenzije tovarnog prostora." action={{ href: "/dashboard/postavke", label: "Otvori postavke" }} />
+      <EmptyState icon={Truck} title="Još nema vozila" text="Dodaj vozilo da bi vidio ture koje mu odgovaraju." action={{ href: "/pocetak/prevoznik", label: "Dodaj vozilo" }} />
     </>
   );
 }

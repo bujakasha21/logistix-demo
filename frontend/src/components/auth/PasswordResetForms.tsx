@@ -23,7 +23,7 @@ export function RequestResetForm() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-navy-950">Zaboravljena lozinka</h1>
+        <h1 className="text-3xl font-bold text-navy-950">Zaboravljena lozinka</h1>
         <p className="mt-1 text-navy-500">Upiši email i poslaćemo ti link za novu lozinku.</p>
       </div>
       {sent ? (
@@ -73,7 +73,7 @@ export function NewPasswordForm({ token, linkError }: { token?: string; linkErro
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-bold text-navy-950">Nova lozinka</h1>
+      <h1 className="text-3xl font-bold text-navy-950">Nova lozinka</h1>
       {error && <Alert>{error}</Alert>}
       {token ? (
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">

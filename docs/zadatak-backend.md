@@ -41,4 +41,11 @@ python -m pytest -q
 
 Pa otvori `http://127.0.0.1:8000/docs`, gdje FastAPI sam pravi dokumentaciju za nove rute.
 
-Kad završiš, javi mi. Pregledam kod, a onda pravim frontend čarobnjak (4 koraka sa mapom) koji koristi tvoje rute.
+## Frontend je već spreman
+
+Tok `/pocetak/prevoznik` (4 koraka sa mapom) na kraju šalje:
+
+- `PATCH /me/carrier-profile` sa `type`, `display_name`, `company_id_number`, `base_city`, `base_lat`, `base_lng`, `radius_km`, `services`, `setup_step: 4`
+- `POST /me/vehicles` sa `type`, `payload_kg`, `has_lift`
+
+Dok rute ne postoje, „Završi“ pokazuje poruku da backend još nema rute. Kad ih napišeš, tok proradi bez izmjena na frontendu. Javi mi pa pregledam kod.

@@ -1,50 +1,44 @@
 "use client";
 
-import { useTransition, useState } from "react";
+import { useState, useTransition } from "react";
 import { Package, Truck, type LucideIcon } from "lucide-react";
+import { ProgressLine } from "@/components/ui";
 import type { Role } from "@/lib/profile";
 import { chooseRole } from "./actions";
 
 const OPTIONS: { role: Role; icon: LucideIcon; title: string; text: string }[] = [
-  {
-    role: "customer",
-    icon: Package,
-    title: "Trebam prevoz",
-    text: "Selim se ili šaljem nešto veće. Objavljujem zahtjev i biram najbolju ponudu.",
-  },
-  {
-    role: "carrier",
-    icon: Truck,
-    title: "Ja sam prevoznik",
-    text: "Imam vozilo i nudim prevoz. Tražim ture u svom području i šaljem ponude.",
-  },
+  { role: "customer", icon: Package, title: "Trebam prevoz", text: "Objavljujem šta treba prevesti i biram ponudu." },
+  { role: "carrier", icon: Truck, title: "Ja sam prevoznik", text: "Imam vozilo i šaljem ponude za ture u svom kraju." },
 ];
 
-export function RoleChoice() {
+export function RoleChoice({ name }: { name: string }) {
   const [pending, startTransition] = useTransition();
   const [picked, setPicked] = useState<Role | null>(null);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {OPTIONS.map((option) => (
-        <button
-          key={option.role}
-          type="button"
-          disabled={pending}
-          onClick={() => {
-            setPicked(option.role);
-            startTransition(() => chooseRole(option.role));
-          }}
-          className="group flex flex-col items-start gap-3 rounded-lg border border-transparent bg-white p-6 text-left transition-colors hover:border-accent-500 disabled:opacity-60"
-        >
-          <option.icon className="size-8 text-navy-900" strokeWidth={1.5} aria-hidden />
-          <span className="text-xl font-bold text-navy-950" style={{ fontStretch: "120%" }}>{option.title}</span>
-          <span className="text-sm leading-relaxed text-navy-500">{option.text}</span>
-          <span className="mt-auto pt-2 text-sm font-semibold text-navy-900">
-            {pending && picked === option.role ? "Spremam…" : "Izaberi"}
-          </span>
-        </button>
-      ))}
+    <div className="flex flex-col gap-10">
+      <ProgressLine value={picked === "customer" ? 1 : picked === "carrier" ? 0.4 : 0.3} />
+      <h1 className="text-3xl font-bold text-navy-950 sm:text-4xl">{name}, kako ćeš koristiti LogistiX?</h1>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {OPTIONS.map(({ role, icon: Icon, title, text }) => (
+          <button
+            key={role}
+            type="button"
+            disabled={pending}
+            aria-pressed={picked === role}
+            onClick={() => {
+              setPicked(role);
+              startTransition(() => chooseRole(role));
+            }}
+            className="flex flex-col items-start gap-3 rounded-lg border border-transparent bg-navy-50 p-6 text-left transition-colors hover:border-accent-500/60 disabled:opacity-60 aria-pressed:border-accent-500"
+          >
+            <Icon className="size-7 text-navy-900" strokeWidth={1.5} aria-hidden />
+            <span className="text-xl font-bold text-navy-950">{title}</span>
+            <span className="text-navy-500">{text}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

@@ -20,7 +20,7 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: "/dashboard/ponude", label: "Moje ponude", icon: MessageSquare, mobile: true },
     { href: "/dashboard/poslovi", label: "Dogovoreni poslovi", icon: CircleCheck, mobile: true },
     { href: "/dashboard/vozila", label: "Vozila", icon: Truck },
-    { href: "/dashboard/postavke", label: "Postavke profila", icon: Gauge },
+    { href: "/pocetak/prevoznik", label: "Profil prevoznika", icon: Gauge },
     { href: "/dashboard/ocjene", label: "Ocjene", icon: Star },
     { href: "/dashboard/profil", label: "Profil", icon: UserRound, mobile: true },
   ],

@@ -19,6 +19,9 @@ import { HowItWorks } from "@/components/home/HowItWorks";
 import { RouteForm } from "@/components/home/RouteForm";
 import { SiteHeader } from "@/components/home/SiteHeader";
 import { getSession } from "@/lib/session";
+import { CITIES as ALL_CITIES } from "@/lib/cities";
+
+const CITIES = ALL_CITIES.slice(0, 14).map((c) => c.name);
 
 const API_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -47,7 +50,6 @@ const CATEGORIES = [
   { icon: Package, label: "Ostalo", text: "Opiši šta ti treba" },
 ];
 
-const CITIES = ["Sarajevo", "Banja Luka", "Tuzla", "Zenica", "Mostar", "Bijeljina", "Brčko", "Doboj", "Bihać", "Trebinje", "Prijedor", "Travnik", "Goražde", "Livno"];
 
 const REASONS = [
   { icon: HandCoins, title: "Besplatno", text: "Objava zahtjeva i slanje ponuda ne koštaju ništa." },
@@ -149,7 +151,7 @@ export default async function Home() {
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-navy-600">
               Svaki prevoznik označi područje u kojem vozi. Tvoj zahtjev vide oni kojima je polazište ili odredište blizu.
             </p>
-            <ul className="mt-10 flex flex-wrap items-center gap-3 text-2xl font-bold text-navy-900 sm:text-3xl" style={{ fontStretch: "120%" }}>
+            <ul className="mt-10 flex flex-wrap items-center gap-3 text-2xl font-bold text-navy-900 sm:text-3xl">
               {CITIES.map((city, i) => (
                 <li key={city} className="flex items-center gap-3">
                   {city}
@@ -170,7 +172,7 @@ export default async function Home() {
               ].map((item) => (
                 <div key={item.label} className="flex flex-col-reverse">
                   <dt className="mt-1 text-navy-500">{item.label}</dt>
-                  <dd className="text-5xl font-extrabold text-navy-950" style={{ fontStretch: "120%" }}>
+                  <dd className="text-5xl font-extrabold text-navy-950">
                     {item.value.toLocaleString("bs-BA")}
                   </dd>
                 </div>

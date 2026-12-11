@@ -50,10 +50,23 @@ select {
   box-shadow: none;
 }
 
-/* Headings in the wide cut of Archivo, like lettering on a truck tarp */
+/* Inter Display: the optical size for large text, used everywhere */
+body {
+  font-variation-settings: "opsz" 32;
+}
+
 h1,
 h2,
 h3 {
-  font-stretch: 120%;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  appearance: textfield;
 }
