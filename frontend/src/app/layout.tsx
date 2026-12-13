@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 
 const mainFont = Manrope({
@@ -16,15 +17,11 @@ export const metadata: Metadata = {
     "Jednostavan način da pronađete prevoz ili ponudite svoje usluge prevoza u Bosni i Hercegovini.",
 };
 
-// Runs before the page paints, so a saved dark theme never flashes light first
-const themeScript = `try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}`;
-
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // The theme toggle stores its choice in a cookie, so the server renders the right theme and nothing flashes
+  const dark = (await cookies()).get("theme")?.value === "dark";
   return (
-    <html lang="sr" className={`${mainFont.variable} h-full antialiased`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="sr" className={`${mainFont.variable} h-full antialiased${dark ? " dark" : ""}`}>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

@@ -18,34 +18,24 @@ A freight request board for Bosnia and Herzegovina: people who need to ship some
 - [ ] docker-compose for API + database, then deploy
 
 ## Run locally
-Three terminals, in this order.
-
-**1. Database** (embedded PostgreSQL on port 5434, data in `.pgdata/`):
+**One-time setup:**
 ```bash
-cd frontend
-npm install
-cp .env.example .env.local   # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
-npm run db
+cd frontend && npm install && cp .env.example .env.local   # then set BETTER_AUTH_SECRET (openssl rand -base64 32)
+cd ../backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && cp .env.example .env
+cd ../frontend && npm run db        # first start creates the database; stop it with Ctrl+C when it says "running"
+npm run auth:migrate                # Better Auth tables (in a second terminal while the database runs)
 ```
 
-**2. Backend** (Python 3.12+):
+**Every day, from the project root:**
 ```bash
-cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-cp .env.example .env
-uvicorn app.main:app --reload
-```
-API: http://127.0.0.1:8000 (interactive docs at `/docs`).
-
-**3. Frontend:**
-```bash
-cd frontend
-npm run auth:migrate          # Better Auth tables (user, session, account, verification, jwks)
-(cd ../backend && .venv/bin/alembic upgrade head)   # LogistiX tables, after the auth tables
 npm run dev
 ```
-Open http://localhost:3000. In development, verification and password-reset emails are printed in the `npm run dev` terminal.
+It starts the database (embedded PostgreSQL on 5434, data in `.pgdata/`), applies migrations, fetches
+today's fuel prices, then the API (http://127.0.0.1:8000/docs) and the web app (http://localhost:3000).
+Output is prefixed `[db]`, `[api]`, `[web]`; Ctrl+C stops all three, the database last.
+Without the database and the API every page fails, so start them together this way rather than `npm run dev` in `frontend/` alone.
+
+In development, verification and password-reset emails are printed in the `[web]` output.
 
 Tests: `cd backend && .venv/bin/python -m pytest -q`
 
