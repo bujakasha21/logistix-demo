@@ -17,44 +17,52 @@ const STEPS = {
 
 type Side = keyof typeof STEPS;
 
+/** Two columns: the heading and the audience switch on the left, the steps on a vertical line on the right */
 export function HowItWorks() {
   const [side, setSide] = useState<Side>("customer");
 
   return (
-    <div>
-      <div role="tablist" aria-label="Za koga" className="inline-flex gap-1 rounded-lg bg-surface p-1">
-        {(
-          [
-            ["customer", "Trebam prevoz"],
-            ["carrier", "Ja sam prevoznik"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            role="tab"
-            type="button"
-            aria-selected={side === value}
-            onClick={() => setSide(value)}
-            className="rounded-md border border-transparent px-4 py-2 text-sm font-semibold text-navy-500 transition-colors hover:text-navy-900 aria-selected:border-active aria-selected:text-active-ink dark:aria-selected:bg-active-bg"
-          >
-            {label}
-          </button>
-        ))}
+    <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
+      <div className="flex flex-col items-start gap-8 lg:sticky lg:top-24 lg:self-start">
+        <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Kako radi</h2>
+        <p className="max-w-md text-lg leading-relaxed text-navy-600">
+          Tri koraka od zahtjeva do završenog prevoza, za onoga ko traži prevoz i za onoga ko vozi.
+        </p>
+        <div role="tablist" aria-label="Za koga" className="inline-flex gap-1 bg-surface p-1">
+          {(
+            [
+              ["customer", "Trebam prevoz"],
+              ["carrier", "Ja sam prevoznik"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              role="tab"
+              type="button"
+              aria-selected={side === value}
+              onClick={() => setSide(value)}
+              className="border border-transparent px-4 py-2 text-sm font-semibold text-navy-500 transition-colors hover:text-navy-900 aria-selected:border-active aria-selected:text-active-ink dark:aria-selected:bg-active-bg"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* A real sequence, so the steps sit on one route line with numbered stops */}
-      <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-        <span
-          className="absolute top-4 bottom-4 left-4 border-l-2 border-dashed border-navy-200 md:top-4 md:right-8 md:bottom-auto md:left-4 md:border-t-2 md:border-l-0"
-          aria-hidden
-        />
-        {STEPS[side].map((step, i) => (
-          <li key={step.title} className="relative pl-14 md:pl-0">
-            <span className="absolute top-0 left-0 grid size-8 place-items-center bg-brand text-sm font-bold text-white md:relative">
-              {i + 1}
-            </span>
-            <h3 className="text-xl font-bold text-navy-950 md:mt-6">{step.title}</h3>
-            <p className="mt-2 max-w-xs leading-relaxed text-navy-600">{step.text}</p>
+      {/* A real sequence: a dot per step, joined by a vertical line that runs from the first dot to the last */}
+      <ol className="flex flex-col gap-12 pl-10 sm:gap-16 sm:pl-12">
+        {STEPS[side].map((step, i, all) => (
+          <li key={step.title} className="relative">
+            {i < all.length - 1 && (
+              <span aria-hidden className="absolute top-3 -bottom-15 -left-8 w-0.5 -translate-x-1/2 bg-navy-200 sm:-bottom-19 sm:-left-10" />
+            )}
+            <span
+              aria-hidden
+              className="absolute top-1 -left-8 size-4 -translate-x-1/2 rounded-full border-2 border-accent-500 bg-surface sm:-left-10"
+            />
+            <p className="text-sm font-semibold text-navy-400">Korak {i + 1}</p>
+            <h3 className="mt-1 text-2xl font-semibold text-navy-950">{step.title}</h3>
+            <p className="mt-2 max-w-md text-lg leading-relaxed text-navy-600">{step.text}</p>
           </li>
         ))}
       </ol>

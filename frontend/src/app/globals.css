@@ -3,15 +3,30 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  LogistiX palette: #13334C navy, #11468F blue, #DA1212 red, #EEEEEE light gray.
+  LogistiX palette: #11468F blue, #DA1212 red, #EEEEEE light gray, on cool graphite neutrals
+  (blue only where something can be clicked or is active).
   Every color is a variable that light and dark mode set differently (below), so components
   use the same classes in both:
-  - navy-*   neutrals: 50 = panels/hover, 100 = lines, 500 = secondary text, 950 = main text
+  - navy-*   neutrals (cool grays; the name stays from the first palette): 50 = panels/hover, 100 = lines, 500 = secondary text, 950 = main text
   - accent-* the action color: buttons, links, focus (blue in light, red in dark)
   - active   the current tab/menu item (red in light; blue fill with a white line in dark)
   - signal   red in both modes: notifications, progress and distance lines
-  - surface  the page background; brand = the dark navy blocks (footer, hero, banners)
+  - surface  the page background; brand = the dark graphite blocks (footer, hero, banners)
 */
+/* City dots on the home page map: a soft blink, each dot with its own duration and delay */
+@theme {
+  --animate-blink: blink 3s ease-in-out infinite;
+  @keyframes blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+}
+
 @theme inline {
   /* Sharp corners everywhere: every rounded-* size is 0 (rounded-full is kept only for the loader ring) */
   --radius-xs: 0;
@@ -52,28 +67,29 @@
   --color-signal: var(--signal);
 
   --font-sans: var(--font-main);
+  --font-mono: var(--font-code);
 }
 
 /* Light neutrals; also used inside dark brand blocks in dark mode (.on-brand), which stay as they are */
 :root,
 .dark .on-brand {
-  --n-50: #f8f9fa;
-  --n-100: #dde1e6;
-  --n-200: #c4ccd5;
-  --n-300: #9ba9b8;
-  --n-400: #718599;
-  --n-500: #52687e;
-  --n-600: #3d5469;
-  --n-700: #2c445c;
-  --n-800: #1f3a53;
-  --n-900: #13334c;
-  --n-950: #0b2234;
+  --n-50: #f7f8f9;
+  --n-100: #e1e4e8;
+  --n-200: #c9ced4;
+  --n-300: #a3abb4;
+  --n-400: #7b858f;
+  --n-500: #5c6670;
+  --n-600: #47505a;
+  --n-700: #353d46;
+  --n-800: #262d35;
+  --n-900: #1a2027;
+  --n-950: #11161b;
 }
 
 :root {
   color-scheme: light;
   --surface: #eeeeee;
-  --brand: #13334c;
+  --brand: #161c22;
 
   --a-50: #e8eef7;
   --a-200: #c3d3ea;
@@ -91,22 +107,22 @@
 
 .dark {
   color-scheme: dark;
-  --surface: #13334c;
-  --brand: #0c2436;
+  --surface: #0c1015;
+  --brand: #07090c;
 
-  --n-50: #1a3d5a;
-  --n-100: #29506f;
-  --n-200: #355c7c;
-  --n-300: #557793;
-  --n-400: #7894ad;
-  --n-500: #9bb1c5;
-  --n-600: #b6c7d6;
-  --n-700: #cbd8e3;
-  --n-800: #dde6ee;
-  --n-900: #eaf0f5;
-  --n-950: #f6f8fb;
+  --n-50: #151b22;
+  --n-100: #222a33;
+  --n-200: #2e3741;
+  --n-300: #46515c;
+  --n-400: #6b7681;
+  --n-500: #8f99a3;
+  --n-600: #adb5bd;
+  --n-700: #c5cbd1;
+  --n-800: #d9dde2;
+  --n-900: #e8ebee;
+  --n-950: #f5f6f7;
 
-  --a-50: #3a2338;
+  --a-50: #2a1416;
   --a-200: #f6c4c4;
   --a-300: #f08f8f;
   --a-400: #ea5a5a;

@@ -1,12 +1,12 @@
-// The hero's main element: a route from A to B. Sends to the new-request form with both cities filled in.
+// A route from A to B. Sends to the new-request form with both cities filled in.
 export function RouteForm() {
   const field =
-    "w-full rounded-lg border border-transparent bg-brand/55 px-4 pt-7 pb-3 text-lg backdrop-blur-sm text-white placeholder:text-navy-400 focus:border-accent-500/60";
-  const label = "pointer-events-none absolute top-2.5 left-4 text-xs font-medium text-navy-300";
+    "w-full border-b border-navy-200 bg-transparent pt-1 pb-3 text-2xl font-medium text-navy-950 placeholder:font-light placeholder:text-navy-300 focus:border-accent-500 sm:text-3xl";
+  const label = "text-sm font-medium text-navy-500";
 
   return (
-    <form action="/dashboard/zahtjevi/novi" className="grid gap-3 md:grid-cols-[1fr_4.5rem_1fr_auto] md:items-center md:gap-0">
-      <div className="relative">
+    <form action="/dashboard/zahtjevi/novi" className="grid gap-6 md:grid-cols-[1fr_4rem_1fr_auto] md:items-end md:gap-0">
+      <div className="flex flex-col gap-2">
         <label htmlFor="route-od" className={label}>
           Odakle
         </label>
@@ -14,11 +14,11 @@ export function RouteForm() {
       </div>
 
       {/* Road between the two cities: vertical on mobile, horizontal on desktop */}
-      <div className="flex h-6 items-center justify-start pl-7 md:h-auto md:justify-center md:pl-0" aria-hidden>
-        <span className="h-full w-0 border-l-2 border-dashed border-navy-500 md:h-0 md:w-full md:border-t-2 md:border-l-0" />
+      <div className="hidden h-full items-end justify-center pb-6 md:flex" aria-hidden>
+        <span className="w-10 border-t-2 border-dashed border-navy-300" />
       </div>
 
-      <div className="relative">
+      <div className="flex flex-col gap-2">
         <label htmlFor="route-do" className={label}>
           Dokle
         </label>
@@ -27,7 +27,7 @@ export function RouteForm() {
 
       <button
         type="submit"
-        className="mt-2 h-[3.9rem] rounded-lg bg-accent-500 px-7 text-base font-bold whitespace-nowrap text-white transition-colors hover:bg-accent-600 md:mt-0 md:ml-3"
+        className="h-14 bg-accent-500 px-8 text-base font-semibold whitespace-nowrap text-white transition-colors hover:bg-accent-600 md:ml-8"
       >
         Traži prevoz
       </button>

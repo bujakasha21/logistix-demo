@@ -15,16 +15,14 @@ import {
   Truck,
 } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
+import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { RouteForm } from "@/components/home/RouteForm";
 import { SiteHeader } from "@/components/home/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getSession } from "@/lib/session";
-import { MAJOR_CITIES as CITIES } from "@/lib/places";
+import { BihMap } from "@/components/home/BihMap";
 import { formatNumber } from "@/lib/format";
-
-// Free Pexels photo: a truck on a mountain road
-const HERO_PHOTO = "https://images.pexels.com/photos/8994766/pexels-photo-8994766.jpeg?auto=compress&cs=tinysrgb&w=2000";
 
 const API_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
@@ -92,30 +90,21 @@ export default async function Home() {
       <SiteHeader signedIn={Boolean(session)} />
 
       <main>
-        {/* Hero: a road through the hills, darkened so the text and the route form carry the page */}
-        <section className="relative isolate on-brand overflow-hidden bg-brand pt-36 pb-20 text-white sm:pt-48 sm:pb-28">
-          <div
-            aria-hidden
-            className="absolute inset-0 -z-20 bg-cover bg-[70%_center]"
-            style={{ backgroundImage: `url(${HERO_PHOTO})` }}
-          />
-          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-navy-950/95 via-navy-950/75 to-navy-950/30" />
-          <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-navy-950/80 to-transparent" />
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h1 className="max-w-5xl text-[2.9rem] leading-[1.02] font-light tracking-[-0.03em] sm:text-7xl lg:text-[6.5rem]">
-              Prevoz po cijeloj BiH, od jednog kauča do cijele selidbe.
-            </h1>
-            <p className="mt-8 max-w-xl text-xl leading-relaxed text-navy-100 sm:text-2xl">
-              Upiši odakle i dokle. Prevoznici iz tog kraja ti pošalju cijenu, a ti izabereš.
-            </p>
+        <Hero target="ruta" />
 
-            <div className="mt-14 max-w-4xl">
+        {/* Route: where from, where to; the hero button lands here */}
+        <section id="ruta" className="scroll-mt-0 border-b border-navy-100 py-20 sm:py-28">
+          <div className="mx-auto max-w-6xl px-5 sm:px-8">
+            <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Odakle i dokle?</h2>
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-navy-600">
+              Upiši dva mjesta. Prevoznici iz tog kraja ti pošalju cijenu, a ti izabereš.
+            </p>
+            <div className="mt-12">
               <RouteForm />
             </div>
-
-            <p className="mt-6 text-navy-300">
+            <p className="mt-10 text-navy-500">
               Voziš kombi ili kamion?{" "}
-              <Link href="/registracija" className="font-semibold text-white underline decoration-accent-500 decoration-2 underline-offset-4">
+              <Link href="/registracija" className="font-semibold text-navy-950 underline decoration-accent-500 decoration-2 underline-offset-4">
                 Registruj se kao prevoznik
               </Link>
             </p>
@@ -125,10 +114,7 @@ export default async function Home() {
         {/* How it works */}
         <section id="kako-radi" className="scroll-mt-6 py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Kako radi</h2>
-            <div className="mt-10">
-              <HowItWorks />
-            </div>
+            <HowItWorks />
           </div>
         </section>
 
@@ -154,21 +140,17 @@ export default async function Home() {
           </div>
         </section>
 
-        {/* Area: cities strung along a road */}
-        <section className="py-20 sm:py-28">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8">
-            <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Cijela Bosna i Hercegovina</h2>
-            <p className="mt-5 max-w-2xl text-xl leading-relaxed text-navy-600">
-              Svaki prevoznik označi područje u kojem vozi. Tvoj zahtjev vide oni kojima je polazište ili odredište blizu.
-            </p>
-            <ul className="mt-10 flex flex-wrap items-center gap-3 text-2xl font-bold text-navy-900 sm:text-3xl">
-              {CITIES.map((city, i) => (
-                <li key={city} className="flex items-center gap-3">
-                  {city}
-                  {i < CITIES.length - 1 && <span className="h-0.5 w-6 bg-accent-500" aria-hidden />}
-                </li>
-              ))}
-            </ul>
+        {/* Area: BiH with its cities and the lines between them */}
+        <section className="overflow-hidden py-20 sm:py-28">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+            <div className="flex flex-col gap-5">
+              <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Cijela Bosna i Hercegovina</h2>
+              <p className="max-w-md text-base font-medium leading-relaxed text-navy-800">
+                Od Banje Luke, Prijedora, Doboja, Bijeljine i Trebinja do Sarajeva, Tuzle, Zenice, Mostara i Bihaća: prevoz naručuješ i
+                nudiš svugdje, u Republici Srpskoj, Federaciji BiH i Brčko distriktu.
+              </p>
+            </div>
+            <BihMap className="w-full max-w-2xl justify-self-center" />
           </div>
         </section>
 

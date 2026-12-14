@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
-import { Manrope } from "next/font/google";
+import { IBM_Plex_Mono, Manrope } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 
 const mainFont = Manrope({
   variable: "--font-main",
+  subsets: ["latin", "latin-ext"],
+});
+
+// Small technical labels in the home hero
+const monoFont = IBM_Plex_Mono({
+  variable: "--font-code",
+  weight: ["400", "500"],
   subsets: ["latin", "latin-ext"],
 });
 
@@ -21,7 +28,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // The theme toggle stores its choice in a cookie, so the server renders the right theme and nothing flashes
   const dark = (await cookies()).get("theme")?.value === "dark";
   return (
-    <html lang="sr" className={`${mainFont.variable} h-full antialiased${dark ? " dark" : ""}`}>
+    <html lang="sr" data-scroll-behavior="smooth" className={`motion-safe:scroll-smooth ${mainFont.variable} ${monoFont.variable} h-full antialiased${dark ? " dark" : ""}`}>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

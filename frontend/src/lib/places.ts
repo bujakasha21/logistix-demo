@@ -176,12 +176,6 @@ export const PLACES: Place[] = [
   { name: "Živinice", lat: 44.4516, lng: 18.6501 },
 ];
 
-/** The largest cities, for lists on the home page */
-export const MAJOR_CITIES = [
-  "Sarajevo", "Banja Luka", "Tuzla", "Zenica", "Mostar", "Bijeljina", "Brčko",
-  "Doboj", "Bihać", "Trebinje", "Prijedor", "Istočno Sarajevo", "Travnik", "Goražde",
-];
-
 /** "Šiškovići" and "siskovici" match: users often type without č, ć, š, ž, đ. */
 export function plain(text: string) {
   return text.toLowerCase().replace(/đ/g, "dj").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
