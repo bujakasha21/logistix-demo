@@ -1,5 +1,12 @@
 from datetime import date, timedelta
 
+import pytest
+from sqlalchemy import event, update
+from sqlalchemy.exc import IntegrityError
+
+from app.db import engine
+from app.models import Offer, OfferStatus
+
 from tests.test_carrier import PROFILE, new_user
 
 REQUEST = {
@@ -105,3 +112,35 @@ def test_nearby_shows_my_offer_status(client, db):
     client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=headers)
     found = {r["id"]: r for r in client.get("/requests/nearby", headers=headers).json()}
     assert found[request_id]["my_offer_status"] == "pending"
+
+
+def test_database_allows_one_accepted_offer_per_request(client, db):
+    """Last line of defence: even if two accepts slip through, the second cannot be stored."""
+    customer, request_id = customer_with_request(client, db)
+    a = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=carrier(client, db)).json()
+    b = client.post(f"/requests/{request_id}/offers", json={"price_km": 120}, headers=carrier(client, db)).json()
+
+    db.execute(update(Offer).where(Offer.id == a["id"]).values(status=OfferStatus.ACCEPTED))
+    with pytest.raises(IntegrityError), db.begin_nested():
+        db.execute(update(Offer).where(Offer.id == b["id"]).values(status=OfferStatus.ACCEPTED))
+
+
+@pytest.mark.parametrize("action", ["accept", "send"])
+def test_accept_and_send_lock_the_request(client, db, action):
+    """Accepting and sending lock the request row, so two clicks at once run one after the other."""
+    customer, request_id = customer_with_request(client, db)
+    first = carrier(client, db)
+    offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=first).json()
+
+    statements: list[str] = []
+    listener = lambda conn, cursor, statement, *args: statements.append(statement)  # noqa: E731
+    event.listen(engine, "before_cursor_execute", listener)
+    try:
+        if action == "accept":
+            assert client.post(f"/offers/{offer['id']}/accept", headers=customer).status_code == 200
+        else:
+            assert client.post(f"/requests/{request_id}/offers", json={"price_km": 90}, headers=first).status_code == 201
+    finally:
+        event.remove(engine, "before_cursor_execute", listener)
+
+    assert any("FROM requests" in s and "FOR UPDATE" in s for s in statements)

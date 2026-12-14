@@ -80,8 +80,9 @@ def load_offers():
     return select(Offer).options(selectinload(Offer.request), selectinload(Offer.carrier), selectinload(Offer.vehicle))
 
 
-def get_request(db: Session, request_id: int) -> TransportRequest:
-    request = db.get(TransportRequest, request_id)
+def get_request(db: Session, request_id: int, lock: bool = False) -> TransportRequest:
+    """`lock`: hold the row until commit, so a second accept or offer on it waits and then sees the new status."""
+    request = db.get(TransportRequest, request_id, with_for_update=lock, populate_existing=lock)
     if request is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Zahtjev ne postoji.")
     return request
@@ -168,7 +169,7 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
     if carrier.setup_step < 4:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Završi profil prevoznika prije slanja ponude.")
 
-    request = get_request(db, request_id)
+    request = get_request(db, request_id, lock=True)
     if request.customer_id == user.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Ne možeš poslati ponudu na svoj zahtjev.")
     if not is_still_open(request):
@@ -208,6 +209,8 @@ def accept_offer(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
     offer = get_offer(db, offer_id)
     if offer.request.customer_id != user.id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ponuda ne postoji.")
+    get_request(db, offer.request_id, lock=True)
+    db.refresh(offer)
     if offer.status != OfferStatus.PENDING or offer.request.status not in OPEN:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ova ponuda se više ne može prihvatiti.")
     offer.status = OfferStatus.ACCEPTED

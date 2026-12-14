@@ -15,12 +15,14 @@ from sqlalchemy import (
     DateTime,
     Enum,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -165,8 +167,12 @@ class Offer(Base):
     """A carrier's price for a request. The customer accepts one; the others are rejected."""
 
     __tablename__ = "offers"
-    # One offer per carrier per request; a withdrawn one is reopened, not duplicated
-    __table_args__ = (UniqueConstraint("request_id", "carrier_id"),)
+    __table_args__ = (
+        # One offer per carrier per request; a withdrawn one is reopened, not duplicated
+        UniqueConstraint("request_id", "carrier_id"),
+        # At most one accepted offer per request, even if two accepts run at the same moment
+        Index("uq_offers_one_accepted", "request_id", unique=True, postgresql_where=text("status = 'accepted'")),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     request_id: Mapped[int] = mapped_column(ForeignKey("requests.id", ondelete="CASCADE"), index=True)
