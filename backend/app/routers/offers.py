@@ -14,14 +14,11 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import AuthUser
 from app.db import get_db
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest, Vehicle
-from app.routers.requests import distance_km
+from app.routers.requests import OPEN, distance_km, expire_overdue
 from app.schemas import Contact, OfferCarrier, OfferIn, OfferOut, RequestDetail, RequestOut, VehicleOut
 from app.users import auth_users
 
 router = APIRouter(tags=["offers"])
-
-OPEN = (RequestStatus.OPEN, RequestStatus.HAS_OFFERS)
-
 
 def is_still_open(request: TransportRequest) -> bool:
     return request.status in OPEN and (request.transport_date_to or request.transport_date) >= date.today()
@@ -98,6 +95,7 @@ def get_offer(db: Session, offer_id: int) -> Offer:
 @router.get("/requests/{request_id}", response_model=RequestDetail)
 def request_detail(request_id: int, user: AuthUser, db: Session = Depends(get_db)):
     """A request as its owner sees it, or as a carrier sees it (with their own offer)."""
+    expire_overdue(db)
     request = get_request(db, request_id)
     is_mine = request.customer_id == user.id
     mine = db.scalar(load_offers().where(Offer.request_id == request.id, Offer.carrier_id == user.id))
@@ -211,7 +209,7 @@ def accept_offer(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ponuda ne postoji.")
     get_request(db, offer.request_id, lock=True)
     db.refresh(offer)
-    if offer.status != OfferStatus.PENDING or offer.request.status not in OPEN:
+    if offer.status != OfferStatus.PENDING or not is_still_open(offer.request):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ova ponuda se više ne može prihvatiti.")
     offer.status = OfferStatus.ACCEPTED
     for other in db.scalars(select(Offer).where(Offer.request_id == offer.request_id, Offer.id != offer.id, Offer.status == OfferStatus.PENDING)):
@@ -253,6 +251,7 @@ def my_offers(user: AuthUser, db: Session = Depends(get_db)):
     profile = db.get(Profile, user.id)
     if profile is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Profil još nije napravljen.")
+    expire_overdue(db)
     query = load_offers().where(Offer.status != OfferStatus.WITHDRAWN).order_by(Offer.updated_at.desc())
     if profile.role == Role.CARRIER:
         query = query.where(Offer.carrier_id == user.id)

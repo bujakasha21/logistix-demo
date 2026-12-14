@@ -33,3 +33,8 @@ export async function acceptOffer(offerId: number) {
 export async function rejectOffer(offerId: number) {
   return run(`/offers/${offerId}/reject`);
 }
+
+/** Customer: cancel a request before agreeing on a carrier; waiting offers are rejected */
+export async function cancelRequest(requestId: number) {
+  return run(`/requests/${requestId}/cancel`);
+}

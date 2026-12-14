@@ -7,6 +7,7 @@ import { RouteMap } from "@/components/offers/RouteMap";
 import { RequestBadge, RequestFacts, RequestHeader } from "@/components/offers/parts";
 import { getRequestDetail, getRequestOffers } from "@/lib/dashboard";
 import { requireRole } from "@/lib/profile";
+import { RequestActions } from "./RequestActions";
 
 export const metadata: Metadata = { title: "Zahtjev" };
 
@@ -28,6 +29,7 @@ export default async function Page({ params }: PageProps<"/dashboard/zahtjevi/[i
         <div className="flex flex-col gap-8 lg:sticky lg:top-24">
           <RouteMap from={point(request.pickup_lat, request.pickup_lng)} to={point(request.dropoff_lat, request.dropoff_lng)} />
           <RequestFacts request={request} />
+          <RequestActions id={request.id} status={request.status} pendingOffers={request.pending_offers} />
         </div>
         <section className="flex flex-col gap-4">
           <h2 className="text-xl font-semibold text-navy-950">
@@ -43,7 +45,11 @@ export default async function Page({ params }: PageProps<"/dashboard/zahtjevi/[i
             <EmptyState
               icon={MessageSquare}
               title="Još nema ponuda"
-              text="Prevoznici čiji krug obuhvata utovar ili istovar vide tvoj zahtjev. Kad pošalju cijenu, pojaviće se ovdje."
+              text={
+                canDecide
+                  ? "Prevoznici čiji krug obuhvata utovar ili istovar vide tvoj zahtjev. Kad pošalju cijenu, pojaviće se ovdje."
+                  : `Zahtjev je ${request.status === "expired" ? "istekao" : "otkazan"} prije nego što je stigla ponuda.`
+              }
             />
           )}
         </section>

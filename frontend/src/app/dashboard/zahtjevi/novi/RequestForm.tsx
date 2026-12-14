@@ -4,11 +4,12 @@ import { useActionState } from "react";
 import { CityInput } from "@/components/form/CityInput";
 import { DateRangeInput } from "@/components/form/DateRangeInput";
 import { Alert, Button, inputClass, labelClass } from "@/components/ui";
-import { CATEGORIES } from "@/lib/requests";
-import { createRequest, type FormState } from "./actions";
+import { CATEGORIES, type TransportRequest } from "@/lib/requests";
+import { createRequest, updateRequest, type FormState } from "./actions";
 
-export function RequestForm({ today, pickup, dropoff }: { today: string; pickup: string; dropoff: string }) {
-  const [state, action, pending] = useActionState<FormState, FormData>(createRequest, {});
+/** New request, or (with `request`) changing one that has no offers yet */
+export function RequestForm({ today, pickup = "", dropoff = "", request }: { today: string; pickup?: string; dropoff?: string; request?: TransportRequest }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(request ? updateRequest.bind(null, request.id) : createRequest, {});
 
   return (
     <form action={action} className="flex max-w-3xl flex-col gap-10">
@@ -22,7 +23,7 @@ export function RequestForm({ today, pickup, dropoff }: { today: string; pickup:
               key={value}
               className="cursor-pointer rounded-lg border border-transparent bg-navy-50 px-3 py-3 text-sm font-medium text-navy-700 hover:text-navy-950 has-[:checked]:border-accent-500 has-[:checked]:text-navy-950 has-[:focus-visible]:border-accent-500"
             >
-              <input type="radio" name="category" value={value} defaultChecked={i === 0} className="sr-only" />
+              <input type="radio" name="category" value={value} defaultChecked={request ? value === request.category : i === 0} className="sr-only" />
               {label}
             </label>
           ))}
@@ -40,19 +41,24 @@ export function RequestForm({ today, pickup, dropoff }: { today: string; pickup:
           minLength={2}
           rows={2}
           placeholder="dvosoban stan, 3. sprat bez lifta"
+          defaultValue={request?.cargo}
           className={`${inputClass} resize-none`}
         />
       </div>
 
       <div className="grid gap-8 sm:grid-cols-2">
-        <CityInput name="pickup_city" label="Odakle" placeholder="Tuzla" defaultValue={pickup} />
-        <CityInput name="dropoff_city" label="Dokle" placeholder="Sarajevo" defaultValue={dropoff} />
+        <CityInput name="pickup_city" label="Odakle" placeholder="Tuzla" defaultValue={request?.pickup_city ?? pickup} />
+        <CityInput name="dropoff_city" label="Dokle" placeholder="Sarajevo" defaultValue={request?.dropoff_city ?? dropoff} />
       </div>
 
-      <DateRangeInput label="Kad treba" min={today} />
+      <DateRangeInput
+        label="Kad treba"
+        min={today}
+        defaultValue={request && { from: request.transport_date, to: request.transport_date_to }}
+      />
 
       <Button type="submit" loading={pending} className="h-12 sm:self-start">
-        Objavi zahtjev
+        {request ? "Sačuvaj izmjene" : "Objavi zahtjev"}
       </Button>
     </form>
   );

@@ -45,6 +45,8 @@ class RequestCreate(BaseModel):
 
     @model_validator(mode="after")
     def check_range(self):
+        if self.transport_date < date.today():
+            raise ValueError("Datum prevoza ne može biti u prošlosti.")
         if self.transport_date_to and self.transport_date_to < self.transport_date:
             raise ValueError("Datum 'do' ne može biti prije datuma 'od'.")
         return self

@@ -30,14 +30,14 @@ function monthDays(year: number, month: number) {
 
 type Range = { from: string; to: string | null };
 
-export function DateRangeInput({ label, min }: { label: string; min: string }) {
+export function DateRangeInput({ label, min, defaultValue }: { label: string; min: string; defaultValue?: Range }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [range, setRange] = useState<Range | null>(null);
+  const [range, setRange] = useState<Range | null>(defaultValue ?? null);
   const [hover, setHover] = useState<string | null>(null);
   const [view, setView] = useState(() => {
-    const d = parse(min);
+    const d = parse(defaultValue?.from ?? min);
     return { year: d.getFullYear(), month: d.getMonth() };
   });
 

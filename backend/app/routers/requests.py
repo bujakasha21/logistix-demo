@@ -2,7 +2,7 @@ from datetime import date
 from math import asin, cos, radians, sin, sqrt
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.auth import AuthUser
@@ -11,6 +11,42 @@ from app.models import CarrierProfile, Offer, OfferStatus, Profile, RequestStatu
 from app.schemas import MyRequestOut, NearbyRequestOut, RequestCreate, RequestOut
 
 router = APIRouter(prefix="/requests", tags=["requests"])
+
+# Statuses in which a request still takes offers and can be changed or cancelled
+OPEN = (RequestStatus.OPEN, RequestStatus.HAS_OFFERS)
+
+
+def last_day():
+    return func.coalesce(TransportRequest.transport_date_to, TransportRequest.transport_date)
+
+
+def expire_overdue(db: Session) -> None:
+    """Requests nobody agreed on by their last day become expired; their waiting offers are rejected.
+
+    Runs before the lists that show statuses, so no scheduled job is needed.
+    """
+    overdue = select(TransportRequest.id).where(TransportRequest.status.in_(OPEN), last_day() < date.today())
+    db.execute(
+        update(Offer)
+        .where(Offer.request_id.in_(overdue), Offer.status == OfferStatus.PENDING)
+        .values(status=OfferStatus.REJECTED)
+        .execution_options(synchronize_session="fetch")
+    )
+    db.execute(
+        update(TransportRequest)
+        .where(TransportRequest.id.in_(overdue))
+        .values(status=RequestStatus.EXPIRED)
+        .execution_options(synchronize_session="fetch")
+    )
+    db.commit()
+
+
+def own_request(db: Session, request_id: int, user_id: str) -> TransportRequest:
+    """The customer's own request, locked until commit (an accept on it at the same moment waits)."""
+    request = db.get(TransportRequest, request_id, with_for_update=True, populate_existing=True)
+    if request is None or request.customer_id != user_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Zahtjev ne postoji.")
+    return request
 
 
 def require_customer(user: AuthUser, db: Session) -> Profile:
@@ -22,6 +58,7 @@ def require_customer(user: AuthUser, db: Session) -> Profile:
 
 @router.get("/mine", response_model=list[MyRequestOut])
 def my_requests(user: AuthUser, db: Session = Depends(get_db)):
+    expire_overdue(db)
     pending = (
         select(func.count())
         .where(Offer.request_id == TransportRequest.id, Offer.status == OfferStatus.PENDING)
@@ -42,10 +79,7 @@ def still_open():
     """Open requests that can still happen."""
     return (
         select(TransportRequest)
-        .where(
-            TransportRequest.status.in_([RequestStatus.OPEN, RequestStatus.HAS_OFFERS]),
-            func.coalesce(TransportRequest.transport_date_to, TransportRequest.transport_date) >= date.today(),
-        )
+        .where(TransportRequest.status.in_(OPEN), last_day() >= date.today())
         .order_by(TransportRequest.transport_date)
     )
 
@@ -95,4 +129,33 @@ def create_request(data: RequestCreate, user: AuthUser, db: Session = Depends(ge
     db.add(request)
     db.commit()
     db.refresh(request)
+    return request
+
+
+@router.patch("/{request_id}", response_model=RequestOut)
+def edit_request(request_id: int, data: RequestCreate, user: AuthUser, db: Session = Depends(get_db)):
+    """Change a request while no carrier has priced it; after that the description stays as offered on."""
+    request = own_request(db, request_id, user.id)
+    if request.status != RequestStatus.OPEN:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Zahtjev sa ponudama se ne može mijenjati. Otkaži ga i objavi novi.")
+    for field, value in data.model_dump().items():
+        setattr(request, field, value)
+    db.commit()
+    return request
+
+
+@router.post("/{request_id}/cancel", response_model=RequestOut)
+def cancel_request(request_id: int, user: AuthUser, db: Session = Depends(get_db)):
+    """Cancel before agreeing on a carrier; waiting offers are rejected."""
+    request = own_request(db, request_id, user.id)
+    if request.status not in OPEN:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ovaj zahtjev se više ne može otkazati.")
+    request.status = RequestStatus.CANCELLED
+    db.execute(
+        update(Offer)
+        .where(Offer.request_id == request.id, Offer.status == OfferStatus.PENDING)
+        .values(status=OfferStatus.REJECTED)
+        .execution_options(synchronize_session="fetch")
+    )
+    db.commit()
     return request

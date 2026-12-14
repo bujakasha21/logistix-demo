@@ -6,7 +6,8 @@ import { ApiError, apiFetch } from "@/lib/session";
 
 export type FormState = { error?: string };
 
-export async function createRequest(_: FormState, formData: FormData): Promise<FormState> {
+/** The form's fields as the API expects them; towns from the list carry coordinates, so carriers within range can find the request */
+function requestBody(formData: FormData) {
   const body = {
     category: formData.get("category"),
     cargo: String(formData.get("cargo") ?? "").trim(),
@@ -15,22 +16,39 @@ export async function createRequest(_: FormState, formData: FormData): Promise<F
     transport_date: String(formData.get("transport_date") ?? ""),
     transport_date_to: String(formData.get("transport_date_to") ?? "") || null,
   };
-  // Towns from the list carry coordinates, so carriers within range can find the request
   const pickup = findPlace(body.pickup_city);
   const dropoff = findPlace(body.dropoff_city);
-  const coords = {
+  return {
+    ...body,
     pickup_lat: pickup?.lat ?? null,
     pickup_lng: pickup?.lng ?? null,
     dropoff_lat: dropoff?.lat ?? null,
     dropoff_lng: dropoff?.lng ?? null,
   };
+}
+
+async function save(path: string, method: "POST" | "PATCH", formData: FormData): Promise<FormState> {
+  const body = requestBody(formData);
   if (!body.transport_date) return { error: "Izaberi kad treba prevoz." };
   try {
-    await apiFetch("/requests", { method: "POST", body: JSON.stringify({ ...body, ...coords }) });
+    await apiFetch(path, { method, body: JSON.stringify(body) });
   } catch (error) {
     if (error instanceof ApiError && error.status === 422) return { error: "Provjeri polja i pokušaj ponovo." };
     if (error instanceof ApiError) return { error: error.message };
     throw error;
   }
+  return {};
+}
+
+export async function createRequest(_: FormState, formData: FormData): Promise<FormState> {
+  const result = await save("/requests", "POST", formData);
+  if (result.error) return result;
   redirect("/dashboard/zahtjevi");
+}
+
+/** Only while no carrier has sent an offer; the API says so otherwise */
+export async function updateRequest(id: number, _: FormState, formData: FormData): Promise<FormState> {
+  const result = await save(`/requests/${id}`, "PATCH", formData);
+  if (result.error) return result;
+  redirect(`/dashboard/zahtjevi/${id}`);
 }
