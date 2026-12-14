@@ -65,9 +65,9 @@ export function Conversation({ initial }: { initial: Thread }) {
           <ArrowLeft className="size-4" aria-hidden />
           Poruke
         </Link>
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-navy-100 pb-5">
+        <div className="card flex flex-wrap items-end justify-between gap-3 p-5">
           <div>
-            <h1 className="text-3xl font-extrabold text-navy-950">{thread.other_name}</h1>
+            <h1 className="text-2xl font-bold text-navy-950">{thread.other_name}</h1>
             <Link href={requestHref} className="mt-1 inline-flex text-navy-500 hover:text-navy-950">
               <Route request={offer.request} />
             </Link>
@@ -173,7 +173,7 @@ function MessageItem({
 
   return (
     <li className={`flex max-w-[85%] flex-col gap-1 ${m.mine ? "items-end self-end" : "items-start self-start"}`}>
-      <p className={`px-4 py-2.5 whitespace-pre-line ${m.mine ? "bg-accent-500 text-white" : "bg-navy-100 text-navy-950"}`}>{m.body}</p>
+      <p className={`rounded-2xl px-4 py-2.5 whitespace-pre-line ${m.mine ? "rounded-br-md bg-accent-500 text-white" : "rounded-bl-md bg-navy-100 text-navy-950"}`}>{m.body}</p>
       <span className="text-xs text-navy-400 tabular-nums">{messageTime(m.created_at)}</span>
     </li>
   );
@@ -204,7 +204,7 @@ function ProposalForm({ thread, busy, onSubmit }: { thread: Thread; busy: boolea
 
   if (!open) {
     return (
-      <div className="flex flex-col gap-3 bg-navy-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl bg-accent-50 p-5 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-navy-700">Dogovorili ste se? Izaberi dan i cijenu, a {thread.other_name} potvrdi jednim klikom.</p>
         <Button type="button" onClick={() => setOpen(true)} className="shrink-0">
           <Handshake className="size-4" aria-hidden />
@@ -216,7 +216,7 @@ function ProposalForm({ thread, busy, onSubmit }: { thread: Thread; busy: boolea
 
   return (
     <form
-      className="flex flex-col gap-6 border border-accent-500 p-5"
+      className="flex flex-col gap-6 rounded-2xl border border-accent-300 bg-card p-5"
       onSubmit={(e) => {
         e.preventDefault();
         const value = parsePrice(price);
@@ -234,7 +234,7 @@ function ProposalForm({ thread, busy, onSubmit }: { thread: Thread; busy: boolea
             return (
               <label
                 key={d}
-                className="flex min-w-16 cursor-pointer flex-col items-center border border-navy-100 px-3 py-2 text-navy-700 hover:border-navy-300 has-[:checked]:border-accent-500 has-[:checked]:bg-accent-500 has-[:checked]:text-white has-[:focus-visible]:outline-2"
+                className="flex min-w-16 cursor-pointer flex-col items-center rounded-xl border border-navy-100 px-3 py-2 text-navy-700 hover:border-navy-300 has-[:checked]:border-accent-500 has-[:checked]:bg-accent-500 has-[:checked]:text-white has-[:focus-visible]:outline-2"
               >
                 <input type="radio" name="proposal-day" value={d} checked={day === d} onChange={() => setDay(d)} className="sr-only" />
                 <span className="text-xs">{WEEKDAYS[date.getDay()]}</span>
@@ -276,7 +276,7 @@ function Composer({ busy, onSend }: { busy: boolean; onSend: (body: string, done
   };
   return (
     <form
-      className="sticky bottom-20 flex items-end gap-3 border-t border-navy-100 bg-surface pt-4 lg:bottom-4"
+      className="sticky bottom-20 flex items-end gap-3 rounded-2xl border border-navy-100 bg-card p-3 lg:bottom-4"
       onSubmit={(e) => {
         e.preventDefault();
         send();

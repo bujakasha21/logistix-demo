@@ -25,16 +25,18 @@ export default async function Page({ params }: PageProps<"/dashboard/zahtjevi/[i
   return (
     <>
       <RequestHeader request={request} back={{ href: "/dashboard/zahtjevi", label: "Moji zahtjevi" }} badge={<RequestBadge request={request} />} />
-      <div className="grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-start">
-        <div className="flex flex-col gap-8 lg:sticky lg:top-24">
-          <RouteMap from={point(request.pickup_lat, request.pickup_lng)} to={point(request.dropoff_lat, request.dropoff_lng)} />
+      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+        <div className="flex flex-col gap-6 lg:sticky lg:top-24">
+          <div className="card p-3">
+            <RouteMap from={point(request.pickup_lat, request.pickup_lng)} to={point(request.dropoff_lat, request.dropoff_lng)} />
+          </div>
           <RequestFacts request={request} />
           <RequestActions id={request.id} status={request.status} pendingOffers={request.pending_offers} />
         </div>
         <section className="flex flex-col gap-4">
-          <h2 className="text-xl font-semibold text-navy-950">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-navy-950">
             {accepted ? "Izabrani prevoznik" : "Ponude"}
-            {!accepted && <span className="ml-2 font-medium text-navy-300 tabular-nums">{offers.length}</span>}
+            {!accepted && <span className="bg-card px-2.5 py-0.5 text-xs font-semibold text-navy-600 tabular-nums">{offers.length}</span>}
           </h2>
           {offers.length ? (
             // After agreeing, the chosen offer comes first

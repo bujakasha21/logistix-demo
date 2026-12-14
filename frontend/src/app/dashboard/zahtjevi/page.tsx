@@ -30,7 +30,7 @@ export default async function Page() {
       ) : (
         <ul className="grid gap-3">
           {requests.map((request) => (
-            <li key={request.id} className="relative border border-navy-100 p-5 hover:border-navy-300">
+            <li key={request.id} className="card relative p-5 hover:border-accent-300">
               <Link href={`/dashboard/zahtjevi/${request.id}`} className="absolute inset-0" aria-label={`${request.pickup_city} do ${request.dropoff_city}`} />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Route request={request} className="text-lg font-semibold text-navy-950" />

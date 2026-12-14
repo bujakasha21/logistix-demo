@@ -22,11 +22,11 @@ export default async function Page() {
     <>
       <PageHeader title="Ponude" text={offers.length ? `${waiting} ${waiting === 1 ? "čeka" : "čekaju"} tvoj odgovor.` : undefined} />
       {offers.length ? (
-        <ul>
+        <ul className="card flex flex-col divide-y divide-navy-100 p-2 sm:p-3">
           {[...offers]
             .sort((a, b) => Number(a.status !== "pending") - Number(b.status !== "pending"))
             .map((o) => (
-              <li key={o.id} className="relative flex items-center gap-4 border-b border-navy-100 py-4 last:border-b-0 hover:bg-navy-50/60">
+              <li key={o.id} className="relative flex items-center gap-4 rounded-xl px-3 py-4 hover:bg-navy-50">
                 <Link href={`/dashboard/zahtjevi/${o.request.id}`} className="absolute inset-0" aria-label={`Ponuda od ${o.carrier.display_name}`} />
                 <Avatar name={o.carrier.display_name} image={o.carrier.avatar_url} size={44} />
                 <div className="min-w-0 flex-1">

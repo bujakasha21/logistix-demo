@@ -50,7 +50,7 @@ export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, m
   const left = priceKm !== null && fuelKm !== null ? priceKm - fuelKm : null;
 
   return (
-    <section className="flex flex-col gap-6" aria-labelledby="racunica">
+    <section className="card flex flex-col gap-6 p-5 sm:p-6" aria-labelledby="racunica">
       <h2 id="racunica" className="text-xl font-bold text-navy-950">
         Računica
       </h2>
@@ -79,7 +79,7 @@ export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, m
         </div>
       </dl>
 
-      <div className="flex flex-col gap-5 bg-navy-50 p-5 sm:p-6">
+      <div className="flex flex-col gap-5 rounded-xl bg-navy-50 p-5 sm:p-6">
         {vehicles.length > 1 && (
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-sm text-navy-500">Vozilo</legend>

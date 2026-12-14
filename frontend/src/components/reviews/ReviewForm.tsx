@@ -29,7 +29,7 @@ export function ReviewForm({ offer, otherName, aboutCarrier }: { offer: Offer; o
   };
 
   return (
-    <article className="flex flex-col gap-5 border border-accent-500 p-5 sm:p-6">
+    <article className="card flex flex-col gap-5 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <Route request={offer.request} className="text-lg font-semibold text-navy-950" />
@@ -48,7 +48,7 @@ export function ReviewForm({ offer, otherName, aboutCarrier }: { offer: Offer; o
           ].map(([value, label]) => (
             <label
               key={String(value)}
-              className="cursor-pointer border border-navy-100 px-4 py-2.5 text-sm font-medium text-navy-700 hover:border-navy-300 has-[:checked]:border-accent-500 has-[:checked]:text-navy-950 has-[:focus-visible]:outline-2"
+              className="cursor-pointer rounded-lg border border-navy-100 px-4 py-2.5 text-sm font-medium text-navy-700 hover:border-navy-300 has-[:checked]:border-accent-500 has-[:checked]:text-navy-950 has-[:focus-visible]:outline-2"
             >
               <input type="radio" name={`happened-${offer.id}`} className="sr-only" checked={happened === value} onChange={() => setHappened(value as boolean)} />
               {label as string}

@@ -11,6 +11,7 @@ const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp
 export const UPLOADS = {
   avatars: { route: "/api/avatars", maxMb: 2 },
   vehicles: { route: "/api/vehicle-photos", maxMb: 5 },
+  requests: { route: "/api/request-photos", maxMb: 5 },
 } as const;
 type Folder = keyof typeof UPLOADS;
 

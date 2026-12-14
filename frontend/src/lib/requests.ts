@@ -16,7 +16,40 @@ export type TransportRequest = {
   dropoff_lng: string | null;
   status: RequestStatus;
   created_at: string;
+  size: RequestSize | null;
+  weight_kg: number | null;
+  budget_km: number | null;
+  /** 0 = ground floor */
+  pickup_floor: number | null;
+  /** null = not said */
+  pickup_elevator: boolean | null;
+  dropoff_floor: number | null;
+  dropoff_elevator: boolean | null;
+  needs_help: boolean;
+  photos: string[];
 };
+
+export type RequestSize = keyof typeof SIZES;
+
+export const SIZES = {
+  one_item: "Jedan komad",
+  few_items: "Nekoliko komada",
+  studio: "Garsonjera",
+  one_bedroom: "Jednosoban stan",
+  two_bedroom: "Dvosoban stan",
+  three_plus: "Trosoban ili veći",
+  house: "Kuća",
+} as const;
+
+export const MAX_PHOTOS = 5;
+
+/** "Prizemlje", "3. sprat, bez lifta" */
+export function floorText(floor: number | null, elevator: boolean | null) {
+  if (floor === null) return null;
+  const where = floor === 0 ? "Prizemlje" : `${floor}. sprat`;
+  if (floor === 0 || elevator === null) return where;
+  return `${where}, ${elevator ? "ima lift" : "bez lifta"}`;
+}
 
 export const CATEGORIES: Record<string, string> = {
   moving: "Selidba",
@@ -41,8 +74,8 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 export const STATUS: Record<RequestStatus, { label: string; className: string }> = {
-  open: { label: "Otvoren", className: "bg-navy-50 text-navy-700" },
-  has_offers: { label: "Ima ponuda", className: "bg-accent-300/40 text-navy-900" },
+  open: { label: "Otvoren", className: "bg-accent-50 text-accent-ink" },
+  has_offers: { label: "Ima ponuda", className: "bg-hot-50 text-hot-ink" },
   agreed: { label: "Dogovoren", className: "bg-emerald-50 text-emerald-700" },
   completed: { label: "Završen", className: "bg-emerald-100 text-emerald-800" },
   rated: { label: "Ocijenjen", className: "bg-emerald-100 text-emerald-800" },

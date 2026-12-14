@@ -6,6 +6,23 @@ import { ApiError, apiFetch } from "@/lib/session";
 
 export type FormState = { error?: string };
 
+/** "1.200" or "1200 kg" → 1200; empty or not a number → null */
+function whole(value: FormDataEntryValue | null) {
+  const digits = String(value ?? "").replace(/\D/g, "");
+  return digits ? Number(digits) : null;
+}
+
+/** Floor select: "" = not said; lift only matters above the ground floor */
+function floor(formData: FormData, end: "pickup" | "dropoff") {
+  const raw = String(formData.get(`${end}_floor`) ?? "");
+  const value = raw === "" ? null : Number(raw);
+  const elevator = formData.get(`${end}_elevator`);
+  return {
+    [`${end}_floor`]: value,
+    [`${end}_elevator`]: value && elevator ? elevator === "yes" : null,
+  };
+}
+
 /** The form's fields as the API expects them; towns from the list carry coordinates, so carriers within range can find the request */
 function requestBody(formData: FormData) {
   const body = {
@@ -15,6 +32,13 @@ function requestBody(formData: FormData) {
     dropoff_city: String(formData.get("dropoff_city") ?? "").trim(),
     transport_date: String(formData.get("transport_date") ?? ""),
     transport_date_to: String(formData.get("transport_date_to") ?? "") || null,
+    size: formData.get("size") || null,
+    weight_kg: whole(formData.get("weight_kg")),
+    budget_km: whole(formData.get("budget_km")),
+    ...floor(formData, "pickup"),
+    ...floor(formData, "dropoff"),
+    needs_help: formData.get("needs_help") === "on",
+    photos: formData.getAll("photos").map(String),
   };
   const pickup = findPlace(body.pickup_city);
   const dropoff = findPlace(body.dropoff_city);

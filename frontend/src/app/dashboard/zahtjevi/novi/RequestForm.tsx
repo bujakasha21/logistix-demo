@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { CityInput } from "@/components/form/CityInput";
 import { DateRangeInput } from "@/components/form/DateRangeInput";
+import { RequestDetails } from "@/components/form/RequestDetails";
 import { Alert, Button, inputClass, labelClass } from "@/components/ui";
 import { CATEGORIES, type TransportRequest } from "@/lib/requests";
 import { createRequest, updateRequest, type FormState } from "./actions";
@@ -12,7 +13,7 @@ export function RequestForm({ today, pickup = "", dropoff = "", request }: { tod
   const [state, action, pending] = useActionState<FormState, FormData>(request ? updateRequest.bind(null, request.id) : createRequest, {});
 
   return (
-    <form action={action} className="flex max-w-3xl flex-col gap-10">
+    <form action={action} className="card flex max-w-3xl flex-col gap-10 p-5 sm:p-8">
       {state.error && <Alert>{state.error}</Alert>}
 
       <fieldset className="flex flex-col gap-3">
@@ -40,7 +41,7 @@ export function RequestForm({ today, pickup = "", dropoff = "", request }: { tod
           required
           minLength={2}
           rows={2}
-          placeholder="dvosoban stan, 3. sprat bez lifta"
+          placeholder="npr. ugaona garnitura, ormar i 10 kutija"
           defaultValue={request?.cargo}
           className={`${inputClass} resize-none`}
         />
@@ -57,6 +58,8 @@ export function RequestForm({ today, pickup = "", dropoff = "", request }: { tod
         min={today}
         defaultValue={request && { from: request.transport_date, to: request.transport_date_to }}
       />
+
+      <RequestDetails request={request} />
 
       <Button type="submit" loading={pending} className="h-12 sm:self-start">
         {request ? "Sačuvaj izmjene" : "Objavi zahtjev"}

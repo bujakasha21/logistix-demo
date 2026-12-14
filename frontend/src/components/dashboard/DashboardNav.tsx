@@ -33,7 +33,7 @@ export type NavSummary = {
 function UnreadCount({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[11px] font-bold text-white tabular-nums">
+    <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[11px] font-bold text-on-hot tabular-nums">
       {count > 9 ? "9+" : count}
       <span className="sr-only"> nepročitanih</span>
     </span>
@@ -79,7 +79,7 @@ function ProfileMenu({ role, name, image }: { role: Role; name: string; image: s
         <ChevronDown className={`hidden size-4 text-navy-400 transition-transform sm:block ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
       {open && (
-        <div role="menu" className="absolute top-full right-0 z-40 mt-2 w-56 border border-navy-100 bg-surface py-2" onClick={() => setOpen(false)}>
+        <div role="menu" className="card absolute top-full right-0 z-40 mt-2 w-56 overflow-hidden py-2" onClick={() => setOpen(false)}>
           <Link role="menuitem" href="/dashboard/profil" className={item}>
             <UserRound className="size-4 text-navy-400" aria-hidden />
             Profil
@@ -115,14 +115,17 @@ export function TopNav({ role, name, image, summary }: { role: Role; name: strin
       : { href: "/dashboard/ponude", label: `${summary.waiting} ponuda čeka tvoj odgovor`, count: summary.waiting };
 
   return (
-    <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur">
-      <div className="flex h-[4.5rem] items-center gap-6 px-5 sm:px-8 lg:px-7">
-        <Logo />
+    <header className="sticky top-0 z-30 bg-card/95 backdrop-blur">
+      <div className="flex h-[4.5rem] items-center gap-6 px-5 sm:px-8">
+        {/* On desktop the logo is at the top of the side menu */}
+        <span className="lg:hidden">
+          <Logo />
+        </span>
         {carrier && summary.area && (
           <Link
             href="/pocetak/prevoznik?korak=3"
             title="Promijeni područje"
-            className="hidden items-center gap-2 border-l border-navy-100 pl-6 text-sm text-navy-600 hover:text-navy-950 md:flex"
+            className="hidden items-center gap-2 border-l border-navy-100 pl-6 text-sm text-navy-600 hover:text-navy-950 md:flex lg:border-l-0 lg:pl-0"
           >
             <MapPin className="size-4 text-accent-ink" aria-hidden />
             <span>
@@ -148,10 +151,10 @@ export function TopNav({ role, name, image, summary }: { role: Role; name: strin
             </span>
           )}
           <ThemeToggle />
-          <Link href={alerts.href} aria-label={alerts.label} title={alerts.label} className="relative grid size-10 place-items-center text-navy-500 hover:text-navy-950">
+          <Link href={alerts.href} aria-label={alerts.label} title={alerts.label} className="relative grid size-10 place-items-center border border-navy-100 text-navy-500 hover:text-navy-950">
             <Bell className="size-5" strokeWidth={1.75} aria-hidden />
             {alerts.count > 0 && (
-              <span className="absolute top-1 right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[11px] font-bold text-white tabular-nums">
+              <span className="absolute -top-1 -right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[11px] font-bold text-on-hot tabular-nums">
                 {alerts.count > 9 ? "9+" : alerts.count}
               </span>
             )}
@@ -167,33 +170,35 @@ export function TopNav({ role, name, image, summary }: { role: Role; name: strin
 export function SideNav({ role, unread }: { role: Role; unread: number }) {
   const pathname = usePathname();
   return (
-    <aside className="sticky top-[4.5rem] hidden h-[calc(100vh-4.5rem)] w-64 shrink-0 flex-col border-r border-navy-100 bg-white px-4 py-8 lg:flex dark:bg-surface">
-      <p className="px-3 text-xs font-medium text-navy-400">{ROLE_LABEL[role]}</p>
-      <nav aria-label="Glavni meni" className="mt-3 flex flex-1 flex-col gap-1">
+    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-deep px-4 pb-6 lg:flex">
+      <div className="-mx-4 mb-6 flex h-[4.5rem] shrink-0 items-center border-b border-white/10 px-7">
+        <Logo light />
+      </div>
+      <nav aria-label="Glavni meni" className="flex flex-1 flex-col gap-1">
         {NAV[role].filter((item) => !item.bottom).map((item) => (
           <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} unread={item.unread ? unread : 0} />
         ))}
-        <div className="mt-auto flex flex-col gap-1 border-t border-navy-100 pt-4">
+        <div className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-4">
           {NAV[role].filter((item) => item.bottom).map((item) => (
             <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} />
           ))}
         </div>
       </nav>
-      <SignOutButton className="mt-3 self-start px-3 text-sm font-medium text-navy-400 hover:text-red-600" />
+      <SignOutButton className="mt-3 self-start px-3 text-sm font-medium text-white/50 hover:text-hot" />
     </aside>
   );
 }
 
-/** Active: white with a red outline and a light red wash from the left; in dark mode a blue fill with a white outline */
+/** On the deep navy menu: white text, the active item filled safety orange */
 function SideLink({ item, active, unread = 0 }: { item: NavItem; active: boolean; unread?: number }) {
   return (
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className="group flex items-center gap-3 border border-transparent px-3 py-2.5 text-sm font-medium text-navy-500 transition-colors hover:bg-navy-50 hover:text-navy-950 aria-[current=page]:border-active aria-[current=page]:bg-linear-to-r aria-[current=page]:from-active/12 aria-[current=page]:to-transparent aria-[current=page]:font-semibold aria-[current=page]:text-active-ink dark:aria-[current=page]:bg-none dark:aria-[current=page]:bg-active-bg"
+      className="group flex items-center gap-3 px-3 py-2.5 text-[15px] font-medium text-white/70 transition-colors hover:bg-white/8 hover:text-white aria-[current=page]:bg-hot aria-[current=page]:font-semibold aria-[current=page]:text-on-hot"
     >
       <item.icon
-        className="size-[18px] text-navy-300 transition-colors group-hover:text-navy-500 group-aria-[current=page]:text-active-ink"
+        className="size-[18px] text-white/50 transition-colors group-hover:text-white group-aria-[current=page]:text-on-hot"
         strokeWidth={1.75}
         aria-hidden
       />
@@ -211,7 +216,7 @@ export function BottomNav({ role, unread }: { role: Role; unread: number }) {
   return (
     <nav
       aria-label="Glavni meni"
-      className="fixed inset-x-0 bottom-0 z-20 grid bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 grid bg-card px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] lg:hidden"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
       <span className="absolute inset-x-0 top-0 h-px bg-navy-100" aria-hidden />
@@ -220,7 +225,7 @@ export function BottomNav({ role, unread }: { role: Role; unread: number }) {
           key={item.href}
           href={item.href}
           aria-current={isActive(pathname, item.href) ? "page" : undefined}
-          className="flex flex-col items-center gap-0.5 border-t-2 border-transparent pt-2 pb-2 text-[11px] font-medium text-navy-400 aria-[current=page]:border-active aria-[current=page]:bg-active-bg aria-[current=page]:text-active-ink"
+          className="flex flex-col items-center gap-0.5 border-t-2 border-transparent py-1.5 text-[11px] font-medium text-navy-500 aria-[current=page]:border-hot aria-[current=page]:bg-hot-50 aria-[current=page]:font-semibold aria-[current=page]:text-hot-ink"
         >
           <span className="relative">
             <item.icon className="size-5" strokeWidth={1.75} aria-hidden />

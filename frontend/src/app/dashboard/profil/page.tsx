@@ -39,7 +39,7 @@ export default async function Page() {
 
   return (
     <div className="grid gap-14 lg:grid-cols-[1fr_22rem] lg:gap-16">
-      <div className="flex flex-col gap-14">
+      <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
           <AvatarUpload name={user.name} image={user.image ?? null} />
           <div>
@@ -57,33 +57,33 @@ export default async function Page() {
           {carrierView ? <Stat label="vozila" value={stats.vehicles} /> : <Stat label="aktivnih zahtjeva" value={stats.requests_open} />}
         </div>
 
-        <section>
-          <h2 className="mb-6 text-xl font-bold text-navy-950">Podaci</h2>
+        <section className="card p-5 sm:p-6">
+          <h2 className="mb-6 text-lg font-semibold text-navy-950">Podaci</h2>
           <ProfileForm phone={profile.phone} city={profile.city} />
         </section>
 
         {carrier && carrierReady && <CarrierSummary carrier={carrier} vehicles={vehicles} phone={profile.phone} />}
 
-        <section>
-          <h2 className="mb-4 text-xl font-bold text-navy-950">Uloga</h2>
+        <section className="card p-5 sm:p-6">
+          <h2 className="mb-4 text-lg font-semibold text-navy-950">Uloga</h2>
           <RoleSwitch role={profile.role} />
         </section>
       </div>
 
       <aside className="flex flex-col gap-10">
-        <section className="rounded-lg bg-navy-50 p-6">
+        <section className="card p-6">
           <div className="flex items-baseline justify-between">
             <h2 className="font-semibold text-navy-950">Popunjenost profila</h2>
             <span className="text-2xl font-bold text-navy-950 tabular-nums">{percent}%</span>
           </div>
           <div className="mt-4 h-px bg-navy-200">
-            <div className="bg-signal" style={{ width: `${percent}%`, height: `${1 + (percent / 100) * 3}px` }} />
+            <div className="bg-hot" style={{ width: `${percent}%`, height: `${1 + (percent / 100) * 3}px` }} />
           </div>
           <ul className="mt-6 flex flex-col gap-4">
             {checklist.map((item) => (
               <li key={item.label} className="flex gap-3">
                 <span
-                  className={`mt-0.5 grid size-5 shrink-0 place-items-center ${item.done ? "bg-signal text-white" : "bg-surface text-transparent"}`}
+                  className={`mt-0.5 grid size-5 shrink-0 place-items-center ${item.done ? "bg-hot text-on-hot" : "bg-navy-50 text-transparent"}`}
                   aria-hidden
                 >
                   <Check className="size-3" strokeWidth={3} />

@@ -64,6 +64,18 @@ class RequestCategory(enum.StrEnum):
     OTHER = "other"
 
 
+class RequestSize(enum.StrEnum):
+    """How much there is to move, in words people use"""
+
+    ONE_ITEM = "one_item"
+    FEW_ITEMS = "few_items"
+    STUDIO = "studio"
+    ONE_BEDROOM = "one_bedroom"
+    TWO_BEDROOM = "two_bedroom"
+    THREE_PLUS = "three_plus"
+    HOUSE = "house"
+
+
 class RequestStatus(enum.StrEnum):
     OPEN = "open"
     HAS_OFFERS = "has_offers"
@@ -173,6 +185,19 @@ class TransportRequest(Base):
     transport_date: Mapped[date] = mapped_column(Date)
     # Optional end of the window in which the transport can happen
     transport_date_to: Mapped[date | None] = mapped_column(Date)
+    # Optional details that help carriers price it
+    size: Mapped[RequestSize | None] = mapped_column(str_enum(RequestSize))
+    weight_kg: Mapped[int | None] = mapped_column(Integer)
+    budget_km: Mapped[int | None] = mapped_column(Integer)
+    # 0 = ground floor; elevator None = not said
+    pickup_floor: Mapped[int | None] = mapped_column(Integer)
+    pickup_elevator: Mapped[bool | None] = mapped_column(Boolean)
+    dropoff_floor: Mapped[int | None] = mapped_column(Integer)
+    dropoff_elevator: Mapped[bool | None] = mapped_column(Boolean)
+    # The customer wants the carrier to carry and load, not just drive
+    needs_help: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # URLs of our own uploads (/api/request-photos/...), at most MAX_PHOTOS
+    photos: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
     status: Mapped[RequestStatus] = mapped_column(
         str_enum(RequestStatus), default=RequestStatus.OPEN, server_default=RequestStatus.OPEN.value
     )

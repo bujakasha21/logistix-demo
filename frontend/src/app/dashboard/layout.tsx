@@ -10,14 +10,17 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
   const [summary, due] = await Promise.all([navSummary(profile.role), getDueReviews().catch(() => [] as DueReview[])]);
 
   return (
-    <div className="flex min-h-screen flex-col bg-surface">
-      <TopNav role={profile.role} name={user.name} image={user.image ?? null} summary={{ ...summary, reviews: due.length }} />
+    <div className="app flex min-h-screen flex-col bg-app">
+      {/* Desktop: the menu runs the full height with the logo on top; the top bar sits to its right */}
       <div className="flex flex-1">
         <SideNav role={profile.role} unread={summary.unread} />
-        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-5 pt-10 pb-28 sm:px-8 lg:px-12 lg:pb-20">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopNav role={profile.role} name={user.name} image={user.image ?? null} summary={{ ...summary, reviews: due.length }} />
+          <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">
           <DueReviewsBanner due={due} />
           {children}
-        </main>
+          </main>
+        </div>
       </div>
       <div className="on-brand bg-brand pb-16 lg:pb-0">
         <SiteFooter />

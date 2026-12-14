@@ -27,8 +27,10 @@
   }
 }
 
-@theme inline {
-  /* Sharp corners everywhere: every rounded-* size is 0 (rounded-full is kept only for the loader ring) */
+/*
+  Sharp corners everywhere: every rounded-* size is 0 (rounded-full stays for avatars and counters).
+*/
+@theme {
   --radius-xs: 0;
   --radius-sm: 0;
   --radius-md: 0;
@@ -37,6 +39,9 @@
   --radius-2xl: 0;
   --radius-3xl: 0;
   --radius-4xl: 0;
+}
+
+@theme inline {
 
   --color-navy-50: var(--n-50);
   --color-navy-100: var(--n-100);
@@ -60,11 +65,20 @@
   --color-accent-ink: var(--a-ink);
 
   --color-surface: var(--surface);
+  /* The app: a light gray page with white cards on it */
+  --color-app: var(--app-bg);
+  --color-card: var(--card);
   --color-brand: var(--brand);
   --color-active: var(--active);
   --color-active-bg: var(--active-bg);
   --color-active-ink: var(--active-ink);
   --color-signal: var(--signal);
+  /* App palette: deep navy (menu, featured blocks), blue (actions), safety orange (life: active item, icons, alerts) */
+  --color-deep: var(--deep);
+  --color-hot: var(--hot);
+  --color-hot-50: var(--hot-50);
+  --color-hot-ink: var(--hot-ink);
+  --color-on-hot: var(--on-hot);
 
   --font-sans: var(--font-main);
   --font-mono: var(--font-code);
@@ -88,7 +102,14 @@
 
 :root {
   color-scheme: light;
-  --surface: #eeeeee;
+  --surface: #ffffff;
+  --app-bg: #f4f6f9;
+  --card: #ffffff;
+  --deep: #0e2240;
+  --hot: #ff7a1a;
+  --hot-50: #fff0e3;
+  --hot-ink: #b04a00;
+  --on-hot: #1f0e00;
   --brand: #161c22;
 
   --a-50: #e8eef7;
@@ -108,6 +129,13 @@
 .dark {
   color-scheme: dark;
   --surface: #0c1015;
+  --app-bg: #0c1015;
+  --card: #151b22;
+  --deep: #0a1626;
+  --hot: #ff8a33;
+  --hot-50: #3a2010;
+  --hot-ink: #ffa866;
+  --on-hot: #1f0e00;
   --brand: #07090c;
 
   --n-50: #151b22;
@@ -146,9 +174,9 @@ body {
 }
 
 /*
-  Visual rules: no shadows, no decorative borders.
-  Surfaces are separated by fill (white on off-white, navy blocks).
-  The only line in the UI is a thin accent border, and it means "active / selected / focused".
+  Visual rules: no shadows. Public site: surfaces separated by fill, sharp corners.
+  App: white cards with a hairline border on a light gray page.
+  An accent border means "active / selected / focused".
 */
 /* Buttons and links get the accent outline; text fields mark focus with their own border only */
 :focus-visible:not(input, textarea, select) {
@@ -182,4 +210,17 @@ input[type="number"]::-webkit-outer-spin-button {
 
 input[type="number"] {
   appearance: textfield;
+}
+
+/* Inside the app (dashboard): sharp corners like the site, a regular text weight, orange alerts */
+.app {
+  --signal: var(--hot);
+  font-weight: 400;
+}
+
+/* A white block on the app's gray page: every list, figure and form sits in one */
+@utility card {
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--color-navy-100);
+  background: var(--color-card);
 }

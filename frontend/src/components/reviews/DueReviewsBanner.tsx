@@ -11,10 +11,10 @@ export function DueReviewsBanner({ due }: { due: DueReview[] }) {
   return (
     <Link
       href="/dashboard/ocjene"
-      className="mb-8 flex flex-col gap-3 border border-accent-500 bg-accent-50 px-5 py-4 text-navy-900 hover:bg-accent-50/70 sm:flex-row sm:items-center sm:justify-between"
+      className="mb-6 flex flex-col gap-3 border border-hot bg-hot-50 px-5 py-4 text-navy-900 hover:bg-hot-50/70 sm:flex-row sm:items-center sm:justify-between"
     >
       <span className="flex items-start gap-3">
-        <Star className="mt-0.5 size-5 shrink-0 fill-accent-500 text-accent-500" aria-hidden />
+        <Star className="mt-0.5 size-5 shrink-0 fill-hot text-hot" aria-hidden />
         <span>
           <span className="font-semibold">
             Posao {route}
@@ -24,7 +24,7 @@ export function DueReviewsBanner({ due }: { due: DueReview[] }) {
           {due.length > 1 && ` Čeka još ${due.length - 1}.`}
         </span>
       </span>
-      <span className="shrink-0 text-sm font-semibold text-accent-ink underline underline-offset-4">Ocijeni</span>
+      <span className="shrink-0 text-sm font-semibold text-hot-ink underline underline-offset-4">Ocijeni</span>
     </Link>
   );
 }

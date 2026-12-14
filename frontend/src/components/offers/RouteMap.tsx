@@ -73,5 +73,5 @@ export function RouteMap({
     // The map is drawn once per request; the page reloads for another one
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div ref={element} className="relative isolate z-0 h-64 w-full bg-navy-50 sm:h-80" aria-hidden />;
+  return <div ref={element} className="relative isolate z-0 h-64 w-full overflow-hidden rounded-xl bg-navy-50 sm:h-80" aria-hidden />;
 }

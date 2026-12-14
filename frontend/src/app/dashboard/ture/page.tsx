@@ -16,7 +16,7 @@ type View = (typeof VIEWS)[number];
 
 function Row({ request, lead, aside }: { request: TransportRequest; lead: string; aside: React.ReactNode }) {
   return (
-    <li className="relative flex items-center gap-4 border-b border-navy-100 py-4 last:border-b-0 hover:bg-navy-50/60">
+    <li className="relative flex items-center gap-4 rounded-xl px-3 py-4 hover:bg-navy-50">
       <Link href={`/dashboard/ture/${request.id}`} className="absolute inset-0" aria-label={`${request.pickup_city} do ${request.dropoff_city}`} />
       <div className="min-w-0 flex-1 pl-1">
         <Route request={request} className="text-lg font-semibold text-navy-950" />
@@ -63,23 +63,23 @@ export default async function Page({ searchParams }: PageProps<"/dashboard/ture"
         }
       />
 
-      <nav aria-label="Prikaz" className="mb-2 flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0] shadow-navy-100 [scrollbar-width:none]">
+      <nav aria-label="Prikaz" className="mb-4 flex w-fit max-w-full gap-1 overflow-x-auto border border-navy-100 bg-card p-1 [scrollbar-width:none]">
         {tabs.map((tab) => (
           <Link
             key={tab.id}
             href={tab.id === "nove" ? "/dashboard/ture" : `/dashboard/ture?prikaz=${tab.id}`}
             aria-current={view === tab.id ? "page" : undefined}
-            className="flex shrink-0 items-center gap-2 border-b-2 border-transparent px-3 pt-2 pb-3 text-sm font-medium text-navy-500 hover:text-navy-950 aria-[current=page]:border-active aria-[current=page]:text-active-ink dark:aria-[current=page]:bg-active-bg"
+            className="group flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-navy-600 hover:text-navy-950 aria-[current=page]:bg-deep aria-[current=page]:text-white"
           >
             {tab.label}
-            <span className="min-w-6 bg-navy-50 px-1.5 py-0.5 text-center text-xs font-semibold text-navy-600 tabular-nums">{tab.count}</span>
+            <span className="min-w-6 bg-navy-50 px-1.5 py-0.5 text-center text-xs font-semibold text-navy-600 tabular-nums group-aria-[current=page]:bg-white/20 group-aria-[current=page]:text-white">{tab.count}</span>
           </Link>
         ))}
       </nav>
 
       {view === "nove" &&
         (fresh.length ? (
-          <ul>
+          <ul className="card flex flex-col divide-y divide-navy-100 p-2 sm:p-3">
             {fresh.map((r) => (
               <Row key={r.id} request={r} lead={`${r.distance_km} km od tebe, `} aside={<p className="font-medium text-navy-800">{CATEGORIES[r.category]}</p>} />
             ))}
@@ -95,7 +95,7 @@ export default async function Page({ searchParams }: PageProps<"/dashboard/ture"
 
       {view === "ponude" &&
         (sent.length ? (
-          <ul>
+          <ul className="card flex flex-col divide-y divide-navy-100 p-2 sm:p-3">
             {sent.map((o) => (
               <Row
                 key={o.id}
@@ -116,7 +116,7 @@ export default async function Page({ searchParams }: PageProps<"/dashboard/ture"
 
       {view === "dogovoreno" &&
         (agreed.length ? (
-          <ul>
+          <ul className="card flex flex-col divide-y divide-navy-100 p-2 sm:p-3">
             {agreed.map((o) => (
               <Row
                 key={o.id}

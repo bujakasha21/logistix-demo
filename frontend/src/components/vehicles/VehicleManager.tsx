@@ -270,7 +270,7 @@ export function VehicleManager({
   const editor = (
     <div
       onKeyDown={onKeyDown}
-      className="flex flex-col gap-7 border border-navy-200 p-5 sm:p-6"
+      className="card flex flex-col gap-7 p-5 sm:p-6"
     >
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
         <button

@@ -22,7 +22,7 @@ function Change({ now, before }: { now: string; before?: string }) {
 export function FuelCard({ fuel }: { fuel: FuelPrices | null }) {
   if (!fuel) {
     return (
-      <section className="flex flex-col gap-2 bg-navy-50 p-6">
+      <section className="card flex flex-col gap-2 p-6">
         <h2 className="flex items-center gap-2 font-semibold text-navy-950">
           <Fuel className="size-4 text-accent-ink" aria-hidden />
           Cijene goriva
@@ -35,7 +35,7 @@ export function FuelCard({ fuel }: { fuel: FuelPrices | null }) {
   const host = new URL(fuel.source_url).hostname.replace(/^www\./, "");
 
   return (
-    <section className="flex flex-col gap-5 bg-navy-50 p-6">
+    <section className="card flex flex-col gap-5 p-6">
       <h2 className="flex items-center gap-2 font-semibold text-navy-950">
         <Fuel className="size-4 text-accent-ink" aria-hidden />
         Gorivo u BiH danas

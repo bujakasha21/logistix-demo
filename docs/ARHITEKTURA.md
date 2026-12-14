@@ -29,8 +29,8 @@ Pravila iz `PLAN.md` ostaju: samo BiH, besplatno na startu, prevoznik može biti
 
 | Uloga | Šta radi | Stanje |
 |---|---|---|
-| **Korisnik** (customer) | objavljuje zahtjeve, poredi i prihvata ponude, ocjenjuje | radi (bez ocjena i završetka) |
-| **Prevoznik** (carrier) | čarobnjak (ko si, vozila, područje, usluge), ture u području, šalje ponude | radi (bez završetka i ocjena) |
+| **Korisnik** (customer) | objavljuje zahtjeve, dopisuje se, potvrđuje dogovor, ocjenjuje | radi |
+| **Prevoznik** (carrier) | čarobnjak (ko si, vozila, područje, usluge), ture u području, ponude, dogovor u razgovoru, ocjenjuje | radi |
 | **Admin** | blokira naloge, potvrđuje firme (JIB), rješava prijave | **ne postoji** |
 
 Jedan nalog ima jednu ulogu u isto vrijeme, a uloga se može promijeniti na profilu (`PUT /me/role`).
@@ -73,12 +73,12 @@ Odluke koje se razlikuju od ChatGPT prijedloga, i zašto:
 | `profiles` | user_id, role, phone, city | ✅ |
 | `carrier_profiles` | tip, naziv, JIB, `company_verified`, baza + radijus, usluge, korak čarobnjaka | ✅ |
 | `vehicles` | tip, naziv, slika, nosivost, zapremina, dimenzije, lift, potrošnja | ✅ |
-| `requests` | kategorija, opis tereta, odakle/dokle + koordinate, datum (od–do), status | ✅, fale polja ispod |
-| `offers` | request, carrier, vozilo, cijena KM, poruka, status; jedna ponuda po prevozniku po zahtjevu | ✅ |
+| `requests` | kategorija, opis, odakle/dokle + koordinate, period od–do, veličina, težina, budžet, sprat + lift, pomoć oko nošenja, fotografije (`photos`, do 5), status | ✅ |
+| `offers` | request, carrier, vozilo, cijena KM, poruka, status, `agreed_date`, pročitano do; jedna ponuda po prevozniku po zahtjevu, jedna prihvaćena po zahtjevu | ✅ |
+| `messages` | ponuda, pošiljalac, vrsta (tekst / sistem / prijedlog), cijena + dan za prijedlog, status prijedloga | ✅ |
 | `fuel_prices` | dnevne cijene goriva (dashboard prevoznika) | ✅ |
-| `reviews` | request, ko ocjenjuje, koga, 1–5, komentar, `published_at` | ❌ |
+| `reviews` | ponuda, autor, o kome, da li je obavljeno, 1–5, komentar; objava računata (obje strane ili 14 dana) | ✅ |
 | `notifications` | user, tip, tekst, link, `read_at` | ❌ |
-| `request_photos` | request, putanja fajla | ❌ |
 
 Polja koja fale na `requests`: `description` (detalji: sprat, lift), `size` (garsonjera / dvosoban / nekoliko komada…), `weight_kg`, `budget_km` (opciono), `completed_at`, `cancelled_at`.
 
@@ -98,6 +98,8 @@ Javno       GET /stats/public
 Testovi: 31 pytest test prolazi (auth, profil, prevoznik, ponude, analitika).
 
 ## 6. Šta fali (po važnosti)
+
+> **Stanje 14.12.2026.:** A1–A3, B4–B6 i C7 su gotovi. Završetak posla ne ide preko dugmeta „Prevoz obavljen“, nego preko ocjene: dan poslije dogovorenog dana obje strane odgovore „da li je prevoz obavljen?“ i ocijene jedna drugu. Dogovor se ne prihvata automatski: ponuda postaje dogovor tek kad jedna strana u razgovoru predloži cijenu i dan, a druga potvrdi.
 
 ### A. Rupe u postojećem toku (bug ili rizik)
 1. **Prihvatanje ponude nije zaključano.** Dva istovremena „Prihvati“ na isti zahtjev mogu proći oba. Treba `SELECT … FOR UPDATE` na zahtjevu + test.
@@ -133,11 +135,10 @@ Poruke između korisnika i prevoznika, povratne ture u UI-ju (API već postoji),
 
 | # | Grana | Šta | Gotovo kad |
 |---|---|---|---|
-| 1 | `fix/accept-lock` | zaključavanje pri prihvatanju (A1) | test sa dva prihvatanja: drugi dobije 409 |
-| 2 | `feature/request-lifecycle` | otkazivanje, izmjena dok nema ponuda, `expired` (A2, A3) | dugmad u „Moji zahtjevi“, testovi pravila |
-| 3 | `feature/job-completion` | završetak posla (B4) | prevoznik označi, korisnik potvrdi, status `completed` |
-| 4 | `feature/reviews` | ocjene + prosjek na profilu (B5, B6) | slijepa objava radi, stranica „Ocjene“ puna |
-| 5 | `feature/request-details` | nova polja + fotografije (C7) | forma u 3 koraka i dalje ispod 60 s |
+| 1 | `fix/accept-lock` ✅ | zaključavanje pri prihvatanju (A1) | test sa dva prihvatanja: drugi dobije 409 |
+| 2 | `feature/request-lifecycle` ✅ | otkazivanje, izmjena dok nema ponuda, `expired` (A2, A3) | dugmad u „Moji zahtjevi“, testovi pravila |
+| 3+4 | `feature/messages-agreement` ✅ | poruke, dogovor cijene i dana, ocjene dan poslije (B4–B6) | obje strane potvrde dogovor, slijepe ocjene, prosjek na ponudi |
+| 5 | `feature/request-details` ✅ | nova polja + fotografije (C7) | sva nova polja su neobavezna, forma ostaje brza |
 | 6 | `feature/carrier-public-profile` | javni profil + privatni zahtjev (C8, C9) | |
 | 7 | `feature/notifications` | zvonce + mail (D10, D11) | |
 | 8 | `feature/admin` | admin (E12) | |

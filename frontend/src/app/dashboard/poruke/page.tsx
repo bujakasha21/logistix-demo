@@ -29,11 +29,11 @@ export default async function Page() {
           action={profile.role === "carrier" ? { href: "/dashboard/ture", label: "Pronađi ture" } : undefined}
         />
       ) : (
-        <ul className="flex flex-col border-t border-navy-100">
+        <ul className="card flex flex-col divide-y divide-navy-100 p-2 sm:p-3">
           {conversations.map(({ offer, other_name, last_message, unread }) => (
             <li key={offer.id} className={`relative border-b border-navy-100 ${offer.status === "rejected" || offer.status === "withdrawn" ? "opacity-60" : ""}`}>
               <Link href={`/dashboard/poruke/${offer.id}`} className="absolute inset-0" aria-label={`Razgovor sa ${other_name}`} />
-              <div className="flex items-start gap-4 px-2 py-4 hover:bg-navy-50 sm:px-4">
+              <div className="flex items-start gap-4 rounded-xl px-3 py-4 hover:bg-navy-50">
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className={`text-navy-950 ${unread ? "font-bold" : "font-semibold"}`}>{other_name}</span>
@@ -50,7 +50,7 @@ export default async function Page() {
                   <span className="text-xs text-navy-400 tabular-nums">{last_message && messageTime(last_message.created_at)}</span>
                   <span className="flex items-center gap-2">
                     {unread > 0 && (
-                      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 text-xs font-bold text-white tabular-nums">{unread}</span>
+                      <span className="grid h-5 min-w-5 place-items-center rounded-full bg-signal px-1.5 text-xs font-bold text-on-hot tabular-nums">{unread}</span>
                     )}
                     {offer.status === "pending" ? (
                       <span className="text-sm font-semibold text-navy-950 tabular-nums">{formatKm(offer.price_km)}</span>

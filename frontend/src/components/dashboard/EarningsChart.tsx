@@ -61,7 +61,7 @@ export function EarningsChart({ months }: { months: MonthStats[] }) {
                       <span className="mb-1 text-xs font-semibold text-navy-950 tabular-nums">{formatNumber(m.earned_km)}</span>
                     )}
                     <span
-                      className={`w-6 max-w-[60%] transition-colors ${active === null || active === i ? "bg-accent-500" : "bg-accent-500/35"}`}
+                      className={`w-6 max-w-[60%] rounded-t-md transition-colors ${active === null || active === i ? "bg-accent-500" : "bg-accent-500/35"}`}
                       style={{ height: Math.max(h, m.earned_km ? 2 : 0) }}
                     />
                   </button>

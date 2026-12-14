@@ -11,7 +11,7 @@ import { formatKm, parsePrice, type Offer } from "@/lib/offers";
 import { formatDate } from "@/lib/requests";
 import { ContactCard, VehicleLine } from "./parts";
 
-const box = "flex flex-col gap-5 border border-navy-100 p-5 sm:p-6";
+const box = "card flex flex-col gap-5 p-5 sm:p-6";
 
 /**
  * The carrier's side of a request: send a price, change or withdraw it while the customer decides,

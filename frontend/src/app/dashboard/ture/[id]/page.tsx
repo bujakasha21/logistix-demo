@@ -44,10 +44,10 @@ export default async function Page({ params }: PageProps<"/dashboard/ture/[id]">
         back={{ href: request.my_offer ? "/dashboard/ture?prikaz=ponude" : "/dashboard/ture", label: "Sve ture" }}
         badge={request.my_offer && request.my_offer.status !== "withdrawn" && <OfferBadge status={request.my_offer.status} />}
       />
-      <div className="grid gap-10 lg:grid-cols-[1fr_400px] lg:items-start">
-        <div className="flex flex-col gap-8">
+      <div className="grid gap-6 lg:grid-cols-[1fr_400px] lg:items-start">
+        <div className="flex flex-col gap-6">
           {request.clashing_jobs > 0 && open && (
-            <p className="flex items-start gap-3 border-l-2 border-accent-500 bg-accent-50 px-4 py-3 text-sm text-navy-800">
+            <p className="flex items-start gap-3 rounded-xl border border-accent-200 bg-accent-50 px-4 py-3 text-sm text-navy-800">
               <CalendarX2 className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden />
               <span>
                 Ovih dana već imaš {request.clashing_jobs} {plural(request.clashing_jobs, "dogovoren posao", "dogovorena posla", "dogovorenih poslova")}.{" "}
@@ -57,9 +57,9 @@ export default async function Page({ params }: PageProps<"/dashboard/ture/[id]">
               </span>
             </p>
           )}
-          <div className="flex flex-col gap-2">
+          <div className="card flex flex-col gap-3 p-3">
             <RouteMap from={from} to={to} base={base} radiusKm={carrier?.radius_km} route={route} />
-            <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-navy-500">
+            <ul className="flex flex-wrap gap-x-5 gap-y-1 px-2 pb-1 text-xs text-navy-500">
               <li className="flex items-center gap-2">
                 <span className="h-0.5 w-5 bg-navy-900 dark:bg-navy-950" aria-hidden />
                 {route ? "Tura, putem" : "Tura, zračna linija"}
@@ -95,7 +95,7 @@ export default async function Page({ params }: PageProps<"/dashboard/ture/[id]">
               ...(open ? [["Ponude", request.pending_offers ? `${request.pending_offers} na čekanju` : "Još nijedna"] as [string, string]] : []),
             ]}
           />
-          <p className="text-sm text-navy-500">
+          <p className="px-1 text-sm text-navy-500">
             Naručilac: <span className="font-medium text-navy-800">{request.customer_name}</span>. Telefon i e-mail vidiš kad prihvati tvoju ponudu.
           </p>
           {returns.length > 0 && <ReturnTrips trips={returns} />}
@@ -111,16 +111,16 @@ export default async function Page({ params }: PageProps<"/dashboard/ture/[id]">
 /** Open tours that start near this one's dropoff and end inside the carrier's area */
 function ReturnTrips({ trips }: { trips: ReturnTrip[] }) {
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="povratne">
+    <section className="card flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="povratne">
       <div className="flex flex-col gap-1">
-        <h2 id="povratne" className="text-xl font-bold text-navy-950">
+        <h2 id="povratne" className="text-lg font-semibold text-navy-950">
           Ne vraćaj se prazan
         </h2>
         <p className="text-sm text-navy-500">Ture koje kreću blizu istovara i završavaju u tvom krugu.</p>
       </div>
-      <ul className="flex flex-col">
+      <ul className="-mx-2 flex flex-col divide-y divide-navy-100">
         {trips.map((t) => (
-          <li key={t.id} className="relative flex items-center justify-between gap-4 border-t border-navy-100 py-3 hover:bg-navy-50/60">
+          <li key={t.id} className="relative flex items-center justify-between gap-4 rounded-xl px-2 py-3 hover:bg-navy-50">
             <div className="flex flex-col">
               <Link href={`/dashboard/ture/${t.id}`} className="font-semibold text-navy-950 after:absolute after:inset-0">
                 {t.pickup_city} → {t.dropoff_city}

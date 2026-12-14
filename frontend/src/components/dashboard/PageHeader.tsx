@@ -6,7 +6,7 @@ export function PageHeader({ title, text, action }: { title: string; text?: stri
   return (
     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <h1 className="text-3xl font-extrabold text-navy-950 sm:text-4xl">{title}</h1>
+        <h1 className="text-2xl font-bold text-navy-950 sm:text-3xl">{title}</h1>
         {text && <p className="mt-1 text-navy-500">{text}</p>}
       </div>
       {action}
@@ -27,8 +27,10 @@ export function EmptyState({
   action?: { href: string; label: string };
 }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg bg-surface px-6 py-12 sm:px-10">
-      <Icon className="size-8 text-navy-900" strokeWidth={1.5} aria-hidden />
+    <div className="card flex flex-col items-start gap-3 px-6 py-12 sm:px-10">
+      <span className="grid size-12 place-items-center bg-hot-50 text-hot-ink">
+        <Icon className="size-6" strokeWidth={1.75} aria-hidden />
+      </span>
       <h2 className="text-xl font-bold text-navy-950">{title}</h2>
       <p className="max-w-md text-navy-500">{text}</p>
       {action && (

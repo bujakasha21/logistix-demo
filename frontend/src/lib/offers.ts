@@ -45,7 +45,7 @@ export type RequestDetail = TransportRequest & {
 };
 
 export const OFFER_STATUS: Record<OfferStatus, { label: string; className: string }> = {
-  pending: { label: "Čeka odgovor", className: "bg-navy-50 text-navy-700" },
+  pending: { label: "Čeka odgovor", className: "bg-hot-50 text-hot-ink" },
   accepted: { label: "Dogovoreno", className: "bg-emerald-50 text-emerald-700" },
   rejected: { label: "Odbijeno", className: "bg-gray-100 text-gray-600" },
   withdrawn: { label: "Povučeno", className: "bg-gray-100 text-gray-600" },

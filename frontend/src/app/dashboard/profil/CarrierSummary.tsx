@@ -33,7 +33,7 @@ export function CarrierSummary({ carrier, vehicles, phone }: { carrier: CarrierP
   const TypeIcon = company ? Building2 : UserRound;
 
   return (
-    <section id="prevoznik" className="scroll-mt-28" aria-labelledby="prevoznik-naslov">
+    <section id="prevoznik" className="card scroll-mt-28 p-5 sm:p-6" aria-labelledby="prevoznik-naslov">
       <div className="mb-2 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 id="prevoznik-naslov" className="text-xl font-bold text-navy-950">

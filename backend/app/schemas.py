@@ -1,9 +1,16 @@
 from datetime import date, datetime
 from decimal import Decimal
 
+from typing import Annotated
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, RequestCategory, RequestStatus, Role, VehicleType
+from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, RequestCategory, RequestSize, RequestStatus, Role, VehicleType
+
+
+# Request photos are our own uploads only; the file name pattern matches what the web app saves
+MAX_PHOTOS = 5
+PHOTO_URL = r"^/api/request-photos/[\w-]+\.(jpg|png|webp)$"
 
 
 class ORMModel(BaseModel):
@@ -42,6 +49,15 @@ class RequestCreate(BaseModel):
     dropoff_lng: Decimal | None = Field(default=None, ge=-180, le=180)
     transport_date: date
     transport_date_to: date | None = None
+    size: RequestSize | None = None
+    weight_kg: int | None = Field(default=None, gt=0, le=40000)
+    budget_km: int | None = Field(default=None, gt=0, le=100000)
+    pickup_floor: int | None = Field(default=None, ge=0, le=30)
+    pickup_elevator: bool | None = None
+    dropoff_floor: int | None = Field(default=None, ge=0, le=30)
+    dropoff_elevator: bool | None = None
+    needs_help: bool = False
+    photos: list[Annotated[str, Field(pattern=PHOTO_URL)]] = Field(default_factory=list, max_length=MAX_PHOTOS)
 
     @model_validator(mode="after")
     def check_range(self):
@@ -60,6 +76,15 @@ class RequestOut(ORMModel):
     dropoff_city: str
     transport_date: date
     transport_date_to: date | None
+    size: RequestSize | None = None
+    weight_kg: int | None = None
+    budget_km: int | None = None
+    pickup_floor: int | None = None
+    pickup_elevator: bool | None = None
+    dropoff_floor: int | None = None
+    dropoff_elevator: bool | None = None
+    needs_help: bool = False
+    photos: list[str] = []
     status: RequestStatus
     created_at: datetime
     pickup_lat: Decimal | None

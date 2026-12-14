@@ -21,7 +21,7 @@ function Stars({ value }: { value: number }) {
 
 function ReviewItem({ review, given }: { review: Review; given?: boolean }) {
   return (
-    <li className="flex flex-col gap-2 border-b border-navy-100 py-5">
+    <li className="flex flex-col gap-2 px-3 py-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-semibold text-navy-950">
           {given ? `Ti o: ${review.other_name}` : review.other_name}
@@ -76,12 +76,12 @@ export default async function Page() {
             )}
           </div>
           {mine.hidden > 0 && (
-            <p className="mt-4 flex items-start gap-2 bg-navy-50 px-4 py-3 text-sm text-navy-700">
+            <p className="mt-4 flex items-start gap-2 rounded-xl bg-card px-4 py-3 text-sm text-navy-700">
               <EyeOff className="mt-0.5 size-4 shrink-0 text-navy-400" aria-hidden />
               {mine.hidden === 1 ? "1 ocjena čeka" : `${mine.hidden} ocjene čekaju`}: vidjećeš je kad i ti ocijeniš taj posao, ili 14 dana poslije prevoza.
             </p>
           )}
-          <ul>
+          <ul className="card mt-4 flex flex-col divide-y divide-navy-100 p-2 sm:p-3">
             {mine.received.map((r) => (
               <ReviewItem key={r.id} review={r} />
             ))}
@@ -92,7 +92,7 @@ export default async function Page() {
       {mine.given.length > 0 && (
         <section>
           <h2 className="text-xl font-semibold text-navy-950">Ocjene koje si dao</h2>
-          <ul>
+          <ul className="card mt-4 flex flex-col divide-y divide-navy-100 p-2 sm:p-3">
             {mine.given.map((r) => (
               <ReviewItem key={r.id} review={r} given />
             ))}
