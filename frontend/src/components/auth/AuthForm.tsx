@@ -32,6 +32,7 @@ export function AuthForm({
 
   const switchMode = (value: Mode) => {
     setMode(value);
+    document.title = `${value === "prijava" ? "Prijava" : "Registracija"} | LogistiX`;
     setError("");
     setUnverified(false);
     window.history.replaceState(null, "", `/${value}${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`);
