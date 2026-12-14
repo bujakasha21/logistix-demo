@@ -20,10 +20,15 @@ export type Offer = {
     type: "individual" | "company";
     company_verified: boolean;
     base_city: string | null;
+    /** Published ratings from customers */
+    rating_average: number | null;
+    rating_count: number;
   };
   vehicle: Vehicle | null;
   request: TransportRequest;
   contact: Contact | null;
+  /** The day both sides confirmed; price_km is then the agreed price */
+  agreed_date: string | null;
 };
 
 export type RequestDetail = TransportRequest & {
@@ -48,3 +53,11 @@ export const OFFER_STATUS: Record<OfferStatus, { label: string; className: strin
 
 /** 1250 → "1.250 KM" */
 export const formatKm = (price: number) => `${formatNumber(price)} KM`;
+
+/** Whole marks; "1.250" is a thousand two hundred fifty. Null if it is not a price between 1 and 100.000 */
+export function parsePrice(raw: string) {
+  const text = raw.trim().replace(/\s/g, "").replace(/km$/i, "");
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(text)) return null;
+  const value = Number(text.replaceAll(".", ""));
+  return value > 0 && value <= 100000 ? value : null;
+}

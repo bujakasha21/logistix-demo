@@ -4,7 +4,9 @@ from datetime import date, timedelta
 
 from app.models import TransportRequest
 from tests.test_carrier import new_user
-from tests.test_offers import REQUEST, carrier, customer_with_request
+from tests.test_offers import REQUEST, agree, carrier, customer_with_request
+
+PROPOSAL = {"price_km": 100, "transport_date": REQUEST["transport_date"]}
 
 CHANGED = {**REQUEST, "cargo": "Trosoban stan, 2. sprat", "dropoff_city": "Mostar", "dropoff_lat": 43.3438, "dropoff_lng": 17.8078}
 
@@ -42,7 +44,7 @@ def test_cancel_rejects_waiting_offers_and_stops_new_ones(client, db):
     assert cancelled.status_code == 200 and cancelled.json()["status"] == "cancelled"
     assert client.get("/me/offers", headers=first).json()[0]["status"] == "rejected"
     assert client.post(f"/requests/{request_id}/offers", json={"price_km": 90}, headers=second).status_code == 409
-    assert client.post(f"/offers/{offer['id']}/accept", headers=customer).status_code == 409
+    assert client.post(f"/offers/{offer['id']}/proposals", json=PROPOSAL, headers=customer).status_code == 409
     assert client.post(f"/requests/{request_id}/cancel", headers=customer).status_code == 409
     # Gone from the carriers' lists
     assert request_id not in [r["id"] for r in client.get("/requests/nearby", headers=second).json()]
@@ -52,8 +54,9 @@ def test_cancel_is_refused_for_others_and_after_agreeing(client, db):
     customer, request_id = customer_with_request(client, db)
     assert client.post(f"/requests/{request_id}/cancel", headers=new_user(db)).status_code == 404
 
-    offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=carrier(client, db)).json()
-    client.post(f"/offers/{offer['id']}/accept", headers=customer)
+    headers = carrier(client, db)
+    offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=headers).json()
+    agree(client, customer, headers, offer["id"], 100)
     assert client.post(f"/requests/{request_id}/cancel", headers=customer).status_code == 409
 
 
@@ -68,7 +71,7 @@ def test_request_expires_after_its_last_day(client, db):
 
     assert client.get("/requests/mine", headers=customer).json()[0]["status"] == "expired"
     assert client.get("/me/offers", headers=headers).json()[0]["status"] == "rejected"
-    assert client.post(f"/offers/{offer['id']}/accept", headers=customer).status_code == 409
+    assert client.post(f"/offers/{offer['id']}/proposals", json=PROPOSAL, headers=customer).status_code == 409
 
 
 def test_request_with_a_window_stays_open_until_its_end(client, db):

@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models import CarrierType, OfferStatus, RequestCategory, RequestStatus, Role, VehicleType
+from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, RequestCategory, RequestStatus, Role, VehicleType
 
 
 class ORMModel(BaseModel):
@@ -182,6 +182,9 @@ class OfferCarrier(BaseModel):
     type: CarrierType
     company_verified: bool
     base_city: str | None
+    # From published ratings by customers; none until the first one
+    rating_average: float | None = None
+    rating_count: int = 0
 
 
 class OfferOut(BaseModel):
@@ -194,6 +197,8 @@ class OfferOut(BaseModel):
     vehicle: VehicleOut | None
     request: RequestOut
     contact: Contact | None
+    # The day both sides confirmed; price_km is then the agreed price
+    agreed_date: date | None = None
 
 
 class RequestDetail(RequestOut):
@@ -241,3 +246,100 @@ class FuelPrices(BaseModel):
     # The reading before this one, to show the change
     previous: dict[str, Decimal]
     diesel_history: list[tuple[date, Decimal]]
+
+
+# --- Conversation and agreement ---
+
+class MessageIn(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class ProposalIn(BaseModel):
+    price_km: int = Field(gt=0, le=100000)
+    transport_date: date
+
+
+class MessageOut(ORMModel):
+    id: int
+    kind: MessageKind
+    body: str | None
+    price_km: int | None
+    transport_date: date | None
+    proposal_status: ProposalStatus | None
+    created_at: datetime
+    # Written (or for a system line: caused) by the viewer
+    mine: bool = False
+
+
+class ThreadOut(BaseModel):
+    offer: OfferOut
+    # The viewer is the customer of the request (otherwise the carrier)
+    as_customer: bool
+    # Carrier's name for the customer; the customer's first name for the carrier
+    other_name: str
+    messages: list[MessageOut]
+    # Messages while the offer is waiting or agreed; proposals only while it waits and the request is open
+    can_write: bool
+    can_propose: bool
+    # Days a proposal may name: the request's window, from today on
+    date_from: date
+    date_to: date
+
+
+class ConversationOut(BaseModel):
+    offer: OfferOut
+    as_customer: bool
+    other_name: str
+    last_message: MessageOut | None
+    unread: int
+
+
+class UnreadOut(BaseModel):
+    count: int
+
+
+# --- Reviews ---
+
+class ReviewIn(BaseModel):
+    happened: bool
+    rating: int | None = Field(default=None, ge=1, le=5)
+    comment: str | None = Field(default=None, max_length=1000)
+
+    @model_validator(mode="after")
+    def rating_when_it_happened(self):
+        if self.happened and self.rating is None:
+            raise ValueError("Ocjena je obavezna kad je prevoz obavljen.")
+        if not self.happened:
+            self.rating = None
+        return self
+
+
+class ReviewOut(BaseModel):
+    id: int
+    offer_id: int
+    happened: bool
+    rating: int | None
+    comment: str | None
+    created_at: datetime
+    # The other person in it: the author for a received review, the subject for a given one
+    other_name: str
+    pickup_city: str
+    dropoff_city: str
+    agreed_date: date | None
+
+
+class DueReview(BaseModel):
+    """A finished job waiting for the viewer's word"""
+
+    offer: OfferOut
+    as_customer: bool
+    other_name: str
+
+
+class MyReviews(BaseModel):
+    received: list[ReviewOut]
+    given: list[ReviewOut]
+    # Received, not shown yet (the viewer has not rated back and 14 days have not passed)
+    hidden: int
+    average: float | None
+    count: int

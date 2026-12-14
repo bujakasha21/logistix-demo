@@ -6,6 +6,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.auth import AuthUser
+from app.chat import system_message
 from app.db import get_db
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest
 from app.schemas import MyRequestOut, NearbyRequestOut, RequestCreate, RequestOut
@@ -151,6 +152,8 @@ def cancel_request(request_id: int, user: AuthUser, db: Session = Depends(get_db
     if request.status not in OPEN:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ovaj zahtjev se više ne može otkazati.")
     request.status = RequestStatus.CANCELLED
+    for offer_id in db.scalars(select(Offer.id).where(Offer.request_id == request.id, Offer.status == OfferStatus.PENDING)):
+        system_message(db, offer_id, "Korisnik je otkazao zahtjev.", user.id)
     db.execute(
         update(Offer)
         .where(Offer.request_id == request.id, Offer.status == OfferStatus.PENDING)

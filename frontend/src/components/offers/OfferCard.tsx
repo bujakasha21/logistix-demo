@@ -1,25 +1,25 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BadgeCheck, MapPin } from "lucide-react";
-import { acceptOffer, rejectOffer } from "@/app/dashboard/offer-actions";
+import { BadgeCheck, CalendarCheck, MapPin, MessagesSquare, Star } from "lucide-react";
+import { rejectOffer } from "@/app/dashboard/offer-actions";
 import { Avatar } from "@/components/dashboard/Avatar";
-import { Alert, Button } from "@/components/ui";
+import { Alert, ButtonLink } from "@/components/ui";
 import { formatKm, type Offer } from "@/lib/offers";
+import { formatDate } from "@/lib/requests";
+import { formatRating } from "@/lib/reviews";
 import { ContactCard, OfferBadge, VehicleLine } from "./parts";
 
-/** One carrier's offer as the customer sees it: accept (with a confirm step) or reject. */
+/** One carrier's offer as the customer sees it: talk and agree in the conversation, or reject it here. */
 export function OfferCard({ offer, canDecide }: { offer: Offer; canDecide: boolean }) {
-  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const c = offer.carrier;
 
-  const act = (action: typeof acceptOffer) =>
+  const reject = () =>
     start(async () => {
-      const result = await action(offer.id);
+      const result = await rejectOffer(offer.id);
       setError(result.error ?? "");
-      setConfirming(false);
     });
 
   return (
@@ -41,6 +41,13 @@ export function OfferCard({ offer, canDecide }: { offer: Offer; canDecide: boole
                 {c.base_city}
               </>
             )}
+            {c.rating_average !== null && (
+              <span className="ml-2 flex items-center gap-1 font-medium text-navy-700" title={`${c.rating_count} ocjena`}>
+                <Star className="size-3.5 fill-accent-500 text-accent-500" aria-hidden />
+                {formatRating(c.rating_average)}
+                <span className="font-normal text-navy-400">({c.rating_count})</span>
+              </span>
+            )}
           </p>
         </div>
         <div className="flex flex-col items-end gap-1.5">
@@ -51,34 +58,25 @@ export function OfferCard({ offer, canDecide }: { offer: Offer; canDecide: boole
 
       {offer.vehicle && <VehicleLine vehicle={offer.vehicle} />}
       {offer.message && <p className="border-l-2 border-navy-100 pl-3 text-sm whitespace-pre-line text-navy-700">{offer.message}</p>}
+      {offer.agreed_date && (
+        <p className="flex items-center gap-2 text-sm font-medium text-emerald-700">
+          <CalendarCheck className="size-4" aria-hidden />
+          Dogovoreno za {formatDate(offer.agreed_date)}
+        </p>
+      )}
       {offer.contact && <ContactCard title="Kontakt prevoznika" contact={offer.contact} />}
       {error && <Alert>{error}</Alert>}
 
-      {offer.status === "pending" && canDecide && (
-        <div className="flex flex-col gap-3 border-t border-navy-100 pt-5">
-          {confirming ? (
-            <>
-              <p className="text-sm text-navy-700">
-                Prihvatiti ponudu od <strong>{formatKm(offer.price_km)}</strong>? Ostale ponude se odbijaju, a ti i {c.display_name} dobijate kontakt jedno drugog.
-              </p>
-              <div className="flex flex-wrap items-center gap-5">
-                <Button type="button" onClick={() => act(acceptOffer)} loading={pending}>
-                  Da, prihvati
-                </Button>
-                <button type="button" onClick={() => setConfirming(false)} className="text-sm font-medium text-navy-500 hover:text-navy-950">
-                  Odustani
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-wrap items-center gap-5">
-              <Button type="button" onClick={() => setConfirming(true)} disabled={pending}>
-                Prihvati ponudu
-              </Button>
-              <button type="button" onClick={() => act(rejectOffer)} disabled={pending} className="text-sm font-medium text-navy-500 hover:text-red-600 disabled:opacity-50">
-                Odbij
-              </button>
-            </div>
+      {(offer.status === "accepted" || (offer.status === "pending" && canDecide)) && (
+        <div className="flex flex-wrap items-center gap-5 border-t border-navy-100 pt-5">
+          <ButtonLink href={`/dashboard/poruke/${offer.id}`} variant={offer.status === "pending" ? "primary" : "quiet"}>
+            <MessagesSquare className="size-4" aria-hidden />
+            {offer.status === "pending" ? "Razgovor i dogovor" : "Razgovor"}
+          </ButtonLink>
+          {offer.status === "pending" && (
+            <button type="button" onClick={reject} disabled={pending} className="text-sm font-medium text-navy-500 hover:text-red-600 disabled:opacity-50">
+              Odbij
+            </button>
           )}
         </div>
       )}

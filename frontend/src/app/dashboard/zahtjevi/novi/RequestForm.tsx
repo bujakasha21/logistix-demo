@@ -52,7 +52,8 @@ export function RequestForm({ today, pickup = "", dropoff = "", request }: { tod
       </div>
 
       <DateRangeInput
-        label="Kad treba"
+        label="Koji dani ti odgovaraju?"
+        hint="Izaberi period od – do. Sa prevoznikom se u razgovoru dogovoriš za tačan dan iz tog perioda."
         min={today}
         defaultValue={request && { from: request.transport_date, to: request.transport_date_to }}
       />

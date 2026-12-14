@@ -81,6 +81,22 @@ class OfferStatus(enum.StrEnum):
     WITHDRAWN = "withdrawn"
 
 
+class MessageKind(enum.StrEnum):
+    TEXT = "text"
+    # Written by the app when something happens (offer sent, agreement confirmed...)
+    SYSTEM = "system"
+    # A price and a day one side proposes; the other side confirms or declines
+    PROPOSAL = "proposal"
+
+
+class ProposalStatus(enum.StrEnum):
+    PENDING = "pending"
+    ACCEPTED = "accepted"
+    DECLINED = "declined"
+    # A newer proposal in the same conversation replaced it
+    SUPERSEDED = "superseded"
+
+
 class Profile(Base):
     """Data every user has, regardless of role."""
 
@@ -184,12 +200,56 @@ class Offer(Base):
     status: Mapped[OfferStatus] = mapped_column(
         str_enum(OfferStatus), default=OfferStatus.PENDING, server_default=OfferStatus.PENDING.value
     )
+    # Set when both sides confirm a proposal; price_km then holds the agreed price
+    agreed_date: Mapped[date | None] = mapped_column(Date)
+    # Until when each side has read the conversation
+    customer_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    carrier_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     request: Mapped[TransportRequest] = relationship()
     carrier: Mapped[CarrierProfile] = relationship()
     vehicle: Mapped[Vehicle | None] = relationship()
+
+
+class Message(Base):
+    """One line in the conversation between the customer and the carrier of an offer."""
+
+    __tablename__ = "messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    offer_id: Mapped[int] = mapped_column(ForeignKey("offers.id", ondelete="CASCADE"), index=True)
+    # Who wrote it, or whose action a system line describes; null for what the app does by itself
+    sender_id: Mapped[str | None] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"))
+    kind: Mapped[MessageKind] = mapped_column(str_enum(MessageKind), default=MessageKind.TEXT)
+    body: Mapped[str | None] = mapped_column(Text)
+    # Proposal only
+    price_km: Mapped[int | None] = mapped_column(Integer)
+    transport_date: Mapped[date | None] = mapped_column(Date)
+    proposal_status: Mapped[ProposalStatus | None] = mapped_column(str_enum(ProposalStatus))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+    offer: Mapped[Offer] = relationship()
+
+
+class Review(Base):
+    """One side's word on an agreed job: did it happen, and a rating of the other side."""
+
+    __tablename__ = "reviews"
+    __table_args__ = (UniqueConstraint("offer_id", "author_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    offer_id: Mapped[int] = mapped_column(ForeignKey("offers.id", ondelete="CASCADE"), index=True)
+    author_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"))
+    subject_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"), index=True)
+    happened: Mapped[bool] = mapped_column(Boolean)
+    # 1-5; none when the job did not happen
+    rating: Mapped[int | None] = mapped_column(Integer)
+    comment: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    offer: Mapped[Offer] = relationship()
 
 
 class FuelPrice(Base):

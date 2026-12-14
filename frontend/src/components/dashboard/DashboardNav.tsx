@@ -24,7 +24,21 @@ export type NavSummary = {
   area: string | null;
   /** Carrier: new tours in the area; customer: offers waiting for an answer */
   waiting: number;
+  /** Messages the user has not read yet */
+  unread: number;
+  /** Finished jobs waiting for the user's rating */
+  reviews?: number;
 };
+
+function UnreadCount({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[11px] font-bold text-white tabular-nums">
+      {count > 9 ? "9+" : count}
+      <span className="sr-only"> nepročitanih</span>
+    </span>
+  );
+}
 
 function ProfileMenu({ role, name, image }: { role: Role; name: string; image: string | null }) {
   const [open, setOpen] = useState(false);
@@ -92,9 +106,13 @@ function ProfileMenu({ role, name, image }: { role: Role; name: string; image: s
 
 export function TopNav({ role, name, image, summary }: { role: Role; name: string; image: string | null; summary: NavSummary }) {
   const carrier = role === "carrier";
-  const alerts = carrier
-    ? { href: "/dashboard/ture", label: `${summary.waiting} novih tura u tvom krugu` }
-    : { href: "/dashboard/ponude", label: `${summary.waiting} ponuda čeka tvoj odgovor` };
+  // A finished job waiting for a rating comes first; otherwise new tours or waiting offers
+  const reviews = summary.reviews ?? 0;
+  const alerts = reviews
+    ? { href: "/dashboard/ocjene", label: `${reviews} ${reviews === 1 ? "posao čeka" : "posla čekaju"} tvoju ocjenu`, count: reviews }
+    : carrier
+      ? { href: "/dashboard/ture", label: `${summary.waiting} novih tura u tvom krugu`, count: summary.waiting }
+      : { href: "/dashboard/ponude", label: `${summary.waiting} ponuda čeka tvoj odgovor`, count: summary.waiting };
 
   return (
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur">
@@ -132,9 +150,9 @@ export function TopNav({ role, name, image, summary }: { role: Role; name: strin
           <ThemeToggle />
           <Link href={alerts.href} aria-label={alerts.label} title={alerts.label} className="relative grid size-10 place-items-center text-navy-500 hover:text-navy-950">
             <Bell className="size-5" strokeWidth={1.75} aria-hidden />
-            {summary.waiting > 0 && (
+            {alerts.count > 0 && (
               <span className="absolute top-1 right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[11px] font-bold text-white tabular-nums">
-                {summary.waiting > 9 ? "9+" : summary.waiting}
+                {alerts.count > 9 ? "9+" : alerts.count}
               </span>
             )}
           </Link>
@@ -146,14 +164,14 @@ export function TopNav({ role, name, image, summary }: { role: Role; name: strin
   );
 }
 
-export function SideNav({ role }: { role: Role }) {
+export function SideNav({ role, unread }: { role: Role; unread: number }) {
   const pathname = usePathname();
   return (
     <aside className="sticky top-[4.5rem] hidden h-[calc(100vh-4.5rem)] w-64 shrink-0 flex-col border-r border-navy-100 bg-white px-4 py-8 lg:flex dark:bg-surface">
       <p className="px-3 text-xs font-medium text-navy-400">{ROLE_LABEL[role]}</p>
       <nav aria-label="Glavni meni" className="mt-3 flex flex-1 flex-col gap-1">
         {NAV[role].filter((item) => !item.bottom).map((item) => (
-          <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} />
+          <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} unread={item.unread ? unread : 0} />
         ))}
         <div className="mt-auto flex flex-col gap-1 border-t border-navy-100 pt-4">
           {NAV[role].filter((item) => item.bottom).map((item) => (
@@ -167,7 +185,7 @@ export function SideNav({ role }: { role: Role }) {
 }
 
 /** Active: white with a red outline and a light red wash from the left; in dark mode a blue fill with a white outline */
-function SideLink({ item, active }: { item: NavItem; active: boolean }) {
+function SideLink({ item, active, unread = 0 }: { item: NavItem; active: boolean; unread?: number }) {
   return (
     <Link
       href={item.href}
@@ -180,11 +198,14 @@ function SideLink({ item, active }: { item: NavItem; active: boolean }) {
         aria-hidden
       />
       {item.label}
+      <span className="ml-auto">
+        <UnreadCount count={unread} />
+      </span>
     </Link>
   );
 }
 
-export function BottomNav({ role }: { role: Role }) {
+export function BottomNav({ role, unread }: { role: Role; unread: number }) {
   const pathname = usePathname();
   const items = NAV[role].filter((item) => item.mobile);
   return (
@@ -201,7 +222,14 @@ export function BottomNav({ role }: { role: Role }) {
           aria-current={isActive(pathname, item.href) ? "page" : undefined}
           className="flex flex-col items-center gap-0.5 border-t-2 border-transparent pt-2 pb-2 text-[11px] font-medium text-navy-400 aria-[current=page]:border-active aria-[current=page]:bg-active-bg aria-[current=page]:text-active-ink"
         >
-          <item.icon className="size-5" strokeWidth={1.75} aria-hidden />
+          <span className="relative">
+            <item.icon className="size-5" strokeWidth={1.75} aria-hidden />
+            {item.unread && (
+              <span className="absolute -top-1.5 -right-3">
+                <UnreadCount count={unread} />
+              </span>
+            )}
+          </span>
           <span className="max-w-full truncate px-1">{item.label.split(" ")[0]}</span>
         </Link>
       ))}

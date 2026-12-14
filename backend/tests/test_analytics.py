@@ -3,7 +3,7 @@ from decimal import Decimal
 
 from app.models import TransportRequest
 from scripts.fetch_fuel_prices import parse
-from tests.test_offers import REQUEST, carrier, customer_with_request
+from tests.test_offers import REQUEST, agree, carrier, customer_with_request
 
 PAGE = """<p>Datum ažuriranja <strong>11.12.2026</strong></p><table id="tablepress-58"><thead><tr><th>GORIVO</th><th>CIJENA</th></tr></thead>
 <tbody><tr><td>Dizel D5</td><td>3,47 KM / 1,78 EUR</td></tr><tr><td>Benzin Premium 95</td><td>2,84 KM / 1,45 EUR</td></tr>
@@ -20,7 +20,7 @@ def test_carrier_stats_count_done_and_upcoming(client, db):
     customer, request_id = customer_with_request(client, db)
     headers = carrier(client, db)
     offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 300}, headers=headers).json()
-    client.post(f"/offers/{offer['id']}/accept", headers=customer)
+    agree(client, customer, headers, offer["id"], 300)
 
     stats = client.get("/me/carrier-stats", headers=headers).json()
     assert stats["offers_sent"] == 1 and stats["jobs_upcoming"] == 1 and stats["upcoming_km"] == 300
@@ -58,5 +58,5 @@ def test_detail_warns_about_clashing_job(client, db):
     second = client.post("/requests", json=REQUEST, headers=customer).json()["id"]
     headers = carrier(client, db)
     offer = client.post(f"/requests/{first}/offers", json={"price_km": 100}, headers=headers).json()
-    client.post(f"/offers/{offer['id']}/accept", headers=customer)
+    agree(client, customer, headers, offer["id"], 100)
     assert client.get(f"/requests/{second}", headers=headers).json()["clashing_jobs"] == 1

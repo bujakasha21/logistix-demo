@@ -2,23 +2,16 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { CircleCheck, Clock, XCircle } from "lucide-react";
+import { CircleCheck, Clock, MessagesSquare, XCircle } from "lucide-react";
 import { sendOffer, withdrawOffer } from "@/app/dashboard/offer-actions";
-import { Alert, Button, inputClass, labelClass } from "@/components/ui";
+import { Alert, Button, ButtonLink, inputClass, labelClass } from "@/components/ui";
 import type { Vehicle } from "@/lib/carrier";
 import { formatNumber } from "@/lib/format";
-import { formatKm, type Offer } from "@/lib/offers";
+import { formatKm, parsePrice, type Offer } from "@/lib/offers";
+import { formatDate } from "@/lib/requests";
 import { ContactCard, VehicleLine } from "./parts";
 
 const box = "flex flex-col gap-5 border border-navy-100 p-5 sm:p-6";
-
-/** Whole marks; "1.250" is a thousand two hundred fifty */
-function parsePrice(raw: string) {
-  const text = raw.trim().replace(/\s/g, "").replace(/km$/i, "");
-  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(text)) return null;
-  const value = Number(text.replaceAll(".", ""));
-  return value > 0 && value <= 100000 ? value : null;
-}
 
 /**
  * The carrier's side of a request: send a price, change or withdraw it while the customer decides,
@@ -54,9 +47,19 @@ export function OfferPanel({
           Posao je tvoj
         </p>
         <p className="text-navy-600">
-          {customerName} je prihvatio tvoju ponudu od <strong className="text-navy-950">{formatKm(offer.price_km)}</strong>. Javi se da dogovorite detalje.
+          Dogovoreno sa {customerName}: <strong className="text-navy-950">{formatKm(offer.price_km)}</strong>
+          {offer.agreed_date && (
+            <>
+              , <strong className="text-navy-950">{formatDate(offer.agreed_date)}</strong>
+            </>
+          )}
+          .
         </p>
         {offer.contact && <ContactCard title="Kontakt korisnika" contact={offer.contact} />}
+        <ButtonLink href={`/dashboard/poruke/${offer.id}`} variant="quiet" className="self-start">
+          <MessagesSquare className="size-4" aria-hidden />
+          Razgovor
+        </ButtonLink>
       </div>
     );
   }
@@ -99,6 +102,10 @@ export function OfferPanel({
         {offer.message && <p className="border-l-2 border-navy-100 pl-3 text-sm whitespace-pre-line text-navy-700">{offer.message}</p>}
         {error && <Alert>{error}</Alert>}
         <div className="flex flex-wrap items-center gap-5">
+          <ButtonLink href={`/dashboard/poruke/${offer.id}`}>
+            <MessagesSquare className="size-4" aria-hidden />
+            Razgovor i dogovor
+          </ButtonLink>
           <Button type="button" variant="quiet" onClick={() => setEditing(true)} disabled={!open || pending}>
             Izmijeni ponudu
           </Button>
@@ -144,7 +151,7 @@ export function OfferPanel({
     >
       <div>
         <h2 className="text-xl font-semibold text-navy-950">{offer?.status === "pending" ? "Izmijeni ponudu" : "Pošalji ponudu"}</h2>
-        <p className="mt-1 text-sm text-navy-500">Cijena za cijeli prevoz. {customerName} bira između ponuda i tek onda vidite kontakte jedno drugog.</p>
+        <p className="mt-1 text-sm text-navy-500">Cijena za cijeli prevoz. Poslije razgovarate sa {customerName}, a kad oboje potvrdite cijenu i datum, vidite kontakte jedno drugog.</p>
       </div>
 
       <div className="flex flex-col gap-1">

@@ -30,7 +30,7 @@ function monthDays(year: number, month: number) {
 
 type Range = { from: string; to: string | null };
 
-export function DateRangeInput({ label, min, defaultValue }: { label: string; min: string; defaultValue?: Range }) {
+export function DateRangeInput({ label, hint, min, defaultValue }: { label: string; hint?: string; min: string; defaultValue?: Range }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -75,7 +75,7 @@ export function DateRangeInput({ label, min, defaultValue }: { label: string; mi
   const canGoBack = view.year * 12 + view.month > parse(min).getFullYear() * 12 + parse(min).getMonth();
 
   const text = !range
-    ? "Izaberi dan ili period"
+    ? "Izaberi od – do"
     : range.to
       ? `${short(range.from)} – ${long(range.to)}`
       : long(range.from);
@@ -95,6 +95,7 @@ export function DateRangeInput({ label, min, defaultValue }: { label: string; mi
         {text}
         <CalendarDays className="size-5 text-navy-400" strokeWidth={1.5} aria-hidden />
       </button>
+      {hint && <p className="text-sm text-navy-400">{hint}</p>}
       <input type="hidden" name="transport_date" value={range?.from ?? ""} />
       <input type="hidden" name="transport_date_to" value={range?.to ?? ""} />
 

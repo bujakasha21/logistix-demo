@@ -1,7 +1,8 @@
-"""Offers: a carrier sends a price for a request, the customer accepts or rejects it.
+"""Offers: a carrier sends a price for a request, the customer rejects it or agrees on it.
 
-Flow: open request -> carrier sends an offer (request: has_offers) -> customer accepts one
-(request: agreed, other offers rejected) and both sides see each other's contact.
+Flow: open request -> carrier sends an offer (request: has_offers) -> both sides talk and
+confirm one proposal of price and day (see messages.py; request: agreed, other offers rejected)
+-> both sides see each other's contact.
 """
 
 from datetime import date
@@ -12,8 +13,10 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.auth import AuthUser
+from app.chat import system_message
+from app.ratings import rating_stats
 from app.db import get_db
-from app.models import CarrierProfile, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest, Vehicle
+from app.models import CarrierProfile, Message, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest, Vehicle
 from app.routers.requests import OPEN, distance_km, expire_overdue
 from app.schemas import Contact, OfferCarrier, OfferIn, OfferOut, RequestDetail, RequestOut, VehicleOut
 from app.users import auth_users
@@ -39,6 +42,7 @@ def refresh_request_status(db: Session, request: TransportRequest) -> None:
 def offers_out(db: Session, offers: list[Offer], viewer_id: str) -> list[OfferOut]:
     """Offers with the carrier card; the other side's contact only on an accepted offer."""
     users = auth_users(db, [o.carrier_id for o in offers] + [o.request.customer_id for o in offers])
+    ratings = rating_stats(db, [o.carrier_id for o in offers])
     phones = {
         p.user_id: p.phone
         for p in db.scalars(select(Profile).where(Profile.user_id.in_([o.carrier_id for o in offers] + [o.request.customer_id for o in offers])))
@@ -64,10 +68,13 @@ def offers_out(db: Session, offers: list[Offer], viewer_id: str) -> list[OfferOu
                     type=o.carrier.type,
                     company_verified=o.carrier.company_verified,
                     base_city=o.carrier.base_city,
+                    rating_average=ratings.get(o.carrier_id, (None, 0))[0],
+                    rating_count=ratings.get(o.carrier_id, (None, 0))[1],
                 ),
                 vehicle=VehicleOut.model_validate(o.vehicle) if o.vehicle else None,
                 request=RequestOut.model_validate(o.request),
                 contact=contact(other) if o.status == OfferStatus.ACCEPTED else None,
+                agreed_date=o.agreed_date,
             )
         )
     return result
@@ -180,14 +187,22 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
     offer = db.scalar(select(Offer).where(Offer.request_id == request.id, Offer.carrier_id == user.id))
     if offer and offer.status in (OfferStatus.ACCEPTED, OfferStatus.REJECTED):
         raise HTTPException(status.HTTP_409_CONFLICT, "Korisnik je već odgovorio na tvoju ponudu.")
+    event = "Ponuda poslata" if offer is None else "Ponuda ponovo poslata" if offer.status == OfferStatus.WITHDRAWN else "Ponuda izmijenjena"
     if offer is None:
         offer = Offer(request_id=request.id, carrier_id=user.id)
         db.add(offer)
+    note = (data.message or "").strip() or None
+    is_new_note = note and note != offer.message
     offer.price_km = data.price_km
     offer.vehicle_id = data.vehicle_id
-    offer.message = (data.message or "").strip() or None
+    offer.message = note
     offer.status = OfferStatus.PENDING
     refresh_request_status(db, request)
+    db.flush()
+    # The offer opens the conversation; its note is the carrier's first message
+    system_message(db, offer.id, f"{event}: {data.price_km} KM.", user.id)
+    if is_new_note:
+        db.add(Message(offer_id=offer.id, sender_id=user.id, body=note))
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 
@@ -202,23 +217,6 @@ def request_offers(request_id: int, user: AuthUser, db: Session = Depends(get_db
     return offers_out(db, list(db.scalars(query)), user.id)
 
 
-@router.post("/offers/{offer_id}/accept", response_model=OfferOut)
-def accept_offer(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
-    offer = get_offer(db, offer_id)
-    if offer.request.customer_id != user.id:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ponuda ne postoji.")
-    get_request(db, offer.request_id, lock=True)
-    db.refresh(offer)
-    if offer.status != OfferStatus.PENDING or not is_still_open(offer.request):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Ova ponuda se više ne može prihvatiti.")
-    offer.status = OfferStatus.ACCEPTED
-    for other in db.scalars(select(Offer).where(Offer.request_id == offer.request_id, Offer.id != offer.id, Offer.status == OfferStatus.PENDING)):
-        other.status = OfferStatus.REJECTED
-    offer.request.status = RequestStatus.AGREED
-    db.commit()
-    return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
-
-
 @router.post("/offers/{offer_id}/reject", response_model=OfferOut)
 def reject_offer(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
     offer = get_offer(db, offer_id)
@@ -228,6 +226,7 @@ def reject_offer(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Na ovu ponudu je već odgovoreno.")
     offer.status = OfferStatus.REJECTED
     refresh_request_status(db, offer.request)
+    system_message(db, offer.id, "Korisnik je odbio ponudu.", user.id)
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 
@@ -241,6 +240,7 @@ def withdraw_offer(offer_id: int, user: AuthUser, db: Session = Depends(get_db))
         raise HTTPException(status.HTTP_409_CONFLICT, "Samo ponuda na čekanju se može povući.")
     offer.status = OfferStatus.WITHDRAWN
     refresh_request_status(db, offer.request)
+    system_message(db, offer.id, "Prevoznik je povukao ponudu.", user.id)
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 

@@ -30,6 +30,14 @@ def carrier(client, db) -> dict:
     return headers
 
 
+def agree(client, customer: dict, carrier: dict, offer_id: int, price_km: int):
+    """The carrier proposes the price on the request's first day, the customer confirms."""
+    proposal = client.post(
+        f"/offers/{offer_id}/proposals", json={"price_km": price_km, "transport_date": REQUEST["transport_date"]}, headers=carrier
+    ).json()
+    return client.post(f"/messages/{proposal['id']}/accept", headers=customer)
+
+
 def customer_with_request(client, db) -> tuple[dict, int]:
     headers = new_user(db)
     client.post("/me/role", json={"role": "customer"}, headers=headers)
@@ -54,7 +62,7 @@ def test_offer_flow_accept(client, db):
     # Cheapest first for the customer
     assert [o["price_km"] for o in client.get(f"/requests/{request_id}/offers", headers=customer).json()] == [250, 300]
 
-    accepted = client.post(f"/offers/{sent.json()['id']}/accept", headers=customer).json()
+    accepted = agree(client, customer, first, sent.json()["id"], 250).json()
     assert accepted["status"] == "accepted"
     assert accepted["contact"]["phone"] == "061 111 222"
 
@@ -62,7 +70,7 @@ def test_offer_flow_accept(client, db):
     mine = client.get("/me/offers", headers=first).json()
     assert mine[0]["contact"]["phone"] == "062 333 444" and mine[0]["request"]["status"] == "agreed"
     assert client.get("/me/offers", headers=second).json()[0]["status"] == "rejected"
-    assert client.post(f"/offers/{other['id']}/accept", headers=customer).status_code == 409
+    assert client.post(f"/offers/{other['id']}/proposals", json={"price_km": 280, "transport_date": REQUEST["transport_date"]}, headers=customer).status_code == 409
     assert client.post(f"/requests/{request_id}/offers", json={"price_km": 200}, headers=second).status_code == 409
 
 
@@ -91,8 +99,10 @@ def test_only_the_right_side_can_act(client, db):
     offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=first).json()
 
     assert client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=customer).status_code == 403
-    assert client.post(f"/offers/{offer['id']}/accept", headers=stranger).status_code == 404
-    assert client.post(f"/offers/{offer['id']}/accept", headers=second).status_code == 404
+    proposal = {"price_km": 100, "transport_date": REQUEST["transport_date"]}
+    assert client.post(f"/offers/{offer['id']}/proposals", json=proposal, headers=stranger).status_code == 404
+    assert client.post(f"/offers/{offer['id']}/proposals", json=proposal, headers=second).status_code == 404
+    assert client.get(f"/offers/{offer['id']}/messages", headers=second).status_code == 404
     assert client.post(f"/offers/{offer['id']}/withdraw", headers=second).status_code == 404
     assert client.get(f"/requests/{request_id}/offers", headers=stranger).status_code == 404
     someone_elses = client.post("/me/vehicles", json={"type": "van", "payload_kg": 900}, headers=second).json()
@@ -131,13 +141,14 @@ def test_accept_and_send_lock_the_request(client, db, action):
     customer, request_id = customer_with_request(client, db)
     first = carrier(client, db)
     offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=first).json()
+    proposal = client.post(f"/offers/{offer['id']}/proposals", json={"price_km": 100, "transport_date": REQUEST["transport_date"]}, headers=first).json()
 
     statements: list[str] = []
     listener = lambda conn, cursor, statement, *args: statements.append(statement)  # noqa: E731
     event.listen(engine, "before_cursor_execute", listener)
     try:
         if action == "accept":
-            assert client.post(f"/offers/{offer['id']}/accept", headers=customer).status_code == 200
+            assert client.post(f"/messages/{proposal['id']}/accept", headers=customer).status_code == 200
         else:
             assert client.post(f"/requests/{request_id}/offers", json={"price_km": 90}, headers=first).status_code == 201
     finally:

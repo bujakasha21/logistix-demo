@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { ApiError, apiFetch } from "./session";
 import type { CarrierStats, FuelPrices } from "./analytics";
 import type { Offer, OfferStatus, RequestDetail } from "./offers";
+import type { Conversation, Thread } from "./messages";
+import type { MyReviews } from "./reviews";
 import type { TransportRequest } from "./requests";
 
 export type CarrierCard = {
@@ -44,3 +46,22 @@ export const getCarrierStats = () => apiFetch<CarrierStats>("/me/carrier-stats")
 export const getFuelPrices = () => apiFetch<FuelPrices | null>("/fuel-prices/latest");
 export type ReturnTrip = TransportRequest & { from_dropoff_km: number; to_base_km: number };
 export const getReturnTrips = (id: number) => apiFetch<ReturnTrip[]>(`/requests/${id}/return-trips`);
+
+export const getConversations = () => apiFetch<Conversation[]>("/me/conversations");
+export const getUnread = () => apiFetch<{ count: number }>("/me/unread");
+
+/** A conversation the user is one side of; anything else is a 404 page */
+export async function getThread(offerId: number) {
+  if (!Number.isInteger(offerId) || offerId <= 0) notFound();
+  try {
+    return await apiFetch<Thread>(`/offers/${offerId}/messages`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+}
+
+/** Agreed jobs whose day is over and the user has not rated yet */
+export type DueReview = { offer: Offer; as_customer: boolean; other_name: string };
+export const getDueReviews = () => apiFetch<DueReview[]>("/me/reviews/due");
+export const getMyReviews = () => apiFetch<MyReviews>("/me/reviews");

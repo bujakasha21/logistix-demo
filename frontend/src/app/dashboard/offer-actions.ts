@@ -25,11 +25,6 @@ export async function withdrawOffer(offerId: number) {
   return run(`/offers/${offerId}/withdraw`);
 }
 
-/** Customer: accepting one offer rejects the others and shows both sides each other's contact */
-export async function acceptOffer(offerId: number) {
-  return run(`/offers/${offerId}/accept`);
-}
-
 export async function rejectOffer(offerId: number) {
   return run(`/offers/${offerId}/reject`);
 }
