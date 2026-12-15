@@ -393,3 +393,20 @@ class MyReviews(BaseModel):
     hidden: int
     average: float | None
     count: int
+
+
+# --- Notifications (the bell) ---
+
+class NotificationOut(ORMModel):
+    id: int
+    kind: str
+    title: str
+    body: str | None
+    link: str
+    created_at: datetime
+    read_at: datetime | None
+
+
+class NotificationList(BaseModel):
+    items: list[NotificationOut]
+    unread: int

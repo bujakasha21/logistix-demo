@@ -81,3 +81,14 @@ def user_id(db) -> str:
 @pytest.fixture
 def headers(user_id):
     return {"Authorization": f"Bearer {make_token(user_id)}"}
+
+
+@pytest.fixture(autouse=True)
+def outbox(monkeypatch):
+    """Mails are recorded here instead of being sent, whatever the SMTP settings say."""
+    from app import notify
+
+    sent: list[tuple[str, str]] = []
+    monkeypatch.setattr(notify, "send", lambda to, name, title, body, link: sent.append((to, title)))
+    monkeypatch.setattr(notify.threading, "Thread", lambda target, daemon: SimpleNamespace(start=target))
+    return sent

@@ -78,7 +78,7 @@ Odluke koje se razlikuju od ChatGPT prijedloga, i zašto:
 | `messages` | ponuda, pošiljalac, vrsta (tekst / sistem / prijedlog), cijena + dan za prijedlog, status prijedloga | ✅ |
 | `fuel_prices` | dnevne cijene goriva (dashboard prevoznika) | ✅ |
 | `reviews` | ponuda, autor, o kome, da li je obavljeno, 1–5, komentar; objava računata (obje strane ili 14 dana) | ✅ |
-| `notifications` | user, tip, tekst, link, `read_at` | ❌ |
+| `notifications` | user, tip, naslov, tekst, link, `read_at`; isti tekst ide i mailom (backend, poslije commita) | ✅ |
 
 Polja koja fale na `requests`: `description` (detalji: sprat, lift), `size` (garsonjera / dvosoban / nekoliko komada…), `weight_kg`, `budget_km` (opciono), `completed_at`, `cancelled_at`.
 
@@ -139,8 +139,8 @@ Poruke između korisnika i prevoznika, povratne ture u UI-ju (API već postoji),
 | 2 | `feature/request-lifecycle` ✅ | otkazivanje, izmjena dok nema ponuda, `expired` (A2, A3) | dugmad u „Moji zahtjevi“, testovi pravila |
 | 3+4 | `feature/messages-agreement` ✅ | poruke, dogovor cijene i dana, ocjene dan poslije (B4–B6) | obje strane potvrde dogovor, slijepe ocjene, prosjek na ponudi |
 | 5 | `feature/request-details` ✅ | nova polja + fotografije (C7) | sva nova polja su neobavezna, forma ostaje brza |
-| 6 | `feature/carrier-public-profile` | javni profil + privatni zahtjev (C8, C9) | |
-| 7 | `feature/notifications` | zvonce + mail (D10, D11) | |
+| 6 | `feature/carrier-public-profile` ✅ | javni profil + privatni zahtjev (C8, C9) | privatni zahtjev vidi i nudi samo izabrani prevoznik |
+| 7 | `feature/notifications` ✅ | zvonce + mail (D10, D11) | ponuda, privatni zahtjev, prijedlog, dogovor, odbijanje, ocjena; mail tek poslije commita, nikad na .test |
 | 8 | `feature/admin` | admin (E12) | |
 | 9 | `chore/tests-deploy` | testovi, rate limit, docker, deploy (F13–F15) | |
 

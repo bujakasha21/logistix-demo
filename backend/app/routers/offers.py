@@ -19,6 +19,7 @@ from app.db import get_db
 from app.models import CarrierProfile, Message, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest, Vehicle
 from app.routers.requests import OPEN, distance_km, expire_overdue
 from app.schemas import Contact, OfferCarrier, OfferIn, OfferOut, RequestDetail, RequestOut, VehicleOut
+from app.notify import notify
 from app.users import auth_users
 
 router = APIRouter(tags=["offers"])
@@ -207,6 +208,11 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
     system_message(db, offer.id, f"{event}: {data.price_km} KM.", user.id)
     if is_new_note:
         db.add(Message(offer_id=offer.id, sender_id=user.id, body=note))
+    # A new price on a waiting offer is not news; a new or re-sent offer is
+    if event != "Ponuda izmijenjena":
+        name = carrier.display_name or auth_users(db, [user.id])[user.id].name or "Prevoznik"
+        notify(db, request.customer_id, "offer_new", f"Nova ponuda: {data.price_km} KM", f"/dashboard/zahtjevi/{request.id}",
+               f"{name} za {request.pickup_city} → {request.dropoff_city}.")
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 
@@ -231,6 +237,8 @@ def reject_offer(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
     offer.status = OfferStatus.REJECTED
     refresh_request_status(db, offer.request)
     system_message(db, offer.id, "Korisnik je odbio ponudu.", user.id)
+    notify(db, offer.carrier_id, "offer_rejected", "Ponuda je odbijena", f"/dashboard/ture/{offer.request_id}",
+           f"Korisnik je odbio tvoju ponudu za {offer.request.pickup_city} → {offer.request.dropoff_city}.")
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 

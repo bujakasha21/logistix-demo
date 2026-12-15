@@ -16,6 +16,7 @@ from app.auth import AuthUser
 from app.chat import day, system_message
 from app.db import get_db
 from app.models import Message, MessageKind, Offer, OfferStatus, ProposalStatus, RequestStatus, TransportRequest
+from app.notify import notify
 from app.routers.offers import get_offer, get_request, is_still_open, load_offers, offers_out
 from app.users import auth_users
 from app.schemas import ConversationOut, MessageIn, MessageOut, OfferOut, ProposalIn, ThreadOut, UnreadOut
@@ -167,6 +168,9 @@ def propose(offer_id: int, data: ProposalIn, user: AuthUser, db: Session = Depen
         proposal_status=ProposalStatus.PENDING,
     )
     db.add(proposal)
+    other = offer.carrier_id if is_customer(offer, user.id) else offer.request.customer_id
+    notify(db, other, "proposal", f"Novi prijedlog: {data.price_km} KM, {day(data.transport_date)}", f"/dashboard/poruke/{offer.id}",
+           f"{offer.request.pickup_city} → {offer.request.dropoff_city}. Potvrdi ili predloži drugo.")
     db.commit()
     return message_out(proposal, user.id)
 
@@ -202,10 +206,14 @@ def accept_proposal(message_id: int, user: AuthUser, db: Session = Depends(get_d
     offer.agreed_date = proposal.transport_date
     offer.request.status = RequestStatus.AGREED
     system_message(db, offer.id, f"Dogovoreno: {proposal.price_km} KM, {day(proposal.transport_date)}", user.id)
+    route = f"{offer.request.pickup_city} → {offer.request.dropoff_city}"
+    notify(db, proposal.sender_id, "agreed", f"Dogovoreno: {proposal.price_km} KM, {day(proposal.transport_date)}", f"/dashboard/poruke/{offer.id}",
+           f"{route}. Kontakt druge strane je sad vidljiv.")
     others = db.scalars(select(Offer).where(Offer.request_id == offer.request_id, Offer.id != offer.id, Offer.status == OfferStatus.PENDING))
     for other in others:
         other.status = OfferStatus.REJECTED
         system_message(db, other.id, "Korisnik je izabrao drugog prevoznika.")
+        notify(db, other.carrier_id, "offer_rejected", "Korisnik je izabrao drugog prevoznika", f"/dashboard/ture/{offer.request_id}", f"{route}.")
     db.execute(
         update(Message)
         .where(Message.offer_id.in_(select(Offer.id).where(Offer.request_id == offer.request_id)), Message.proposal_status == ProposalStatus.PENDING)

@@ -9,6 +9,7 @@ from app.auth import AuthUser
 from app.chat import system_message
 from app.db import get_db
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest
+from app.notify import notify
 from app.schemas import MyRequestOut, NearbyRequestOut, RequestCreate, RequestOut
 
 router = APIRouter(prefix="/requests", tags=["requests"])
@@ -138,6 +139,10 @@ def create_request(data: RequestCreate, user: AuthUser, db: Session = Depends(ge
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Prevoznik ne postoji.")
     request = TransportRequest(customer_id=user.id, **data.model_dump())
     db.add(request)
+    db.flush()
+    if request.target_carrier_id:
+        notify(db, request.target_carrier_id, "private_request", "Novi zahtjev samo za tebe", f"/dashboard/ture/{request.id}",
+               f"{request.pickup_city} → {request.dropoff_city}: korisnik traži tvoju cijenu.")
     db.commit()
     db.refresh(request)
     return request
@@ -162,8 +167,10 @@ def cancel_request(request_id: int, user: AuthUser, db: Session = Depends(get_db
     if request.status not in OPEN:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ovaj zahtjev se više ne može otkazati.")
     request.status = RequestStatus.CANCELLED
-    for offer_id in db.scalars(select(Offer.id).where(Offer.request_id == request.id, Offer.status == OfferStatus.PENDING)):
+    for offer_id, carrier_id in db.execute(select(Offer.id, Offer.carrier_id).where(Offer.request_id == request.id, Offer.status == OfferStatus.PENDING)):
         system_message(db, offer_id, "Korisnik je otkazao zahtjev.", user.id)
+        notify(db, carrier_id, "offer_rejected", "Zahtjev je otkazan", f"/dashboard/ture/{request.id}",
+               f"Korisnik je otkazao {request.pickup_city} → {request.dropoff_city}.")
     db.execute(
         update(Offer)
         .where(Offer.request_id == request.id, Offer.status == OfferStatus.PENDING)

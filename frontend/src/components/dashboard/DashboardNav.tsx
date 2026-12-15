@@ -4,10 +4,12 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Bell, ChevronDown, MapPin, Plus, Search, Truck, UserRound } from "lucide-react";
+import { ChevronDown, MapPin, Plus, Search, Truck, UserRound } from "lucide-react";
 import type { Role } from "@/lib/profile";
 import { ButtonLink, Logo } from "@/components/ui";
+import type { NotificationList } from "@/lib/notifications";
 import { Avatar } from "./Avatar";
+import { NotificationBell } from "./NotificationBell";
 import { SignOutButton } from "./SignOutButton";
 import { NAV, ROLE_LABEL, type NavItem } from "./nav";
 
@@ -22,12 +24,8 @@ function isActive(pathname: string, href: string) {
 export type NavSummary = {
   /** Carrier: "Istočno Sarajevo, 50 km" */
   area: string | null;
-  /** Carrier: new tours in the area; customer: offers waiting for an answer */
-  waiting: number;
   /** Messages the user has not read yet */
   unread: number;
-  /** Finished jobs waiting for the user's rating */
-  reviews?: number;
 };
 
 function UnreadCount({ count }: { count: number }) {
@@ -104,15 +102,20 @@ function ProfileMenu({ role, name, image }: { role: Role; name: string; image: s
   );
 }
 
-export function TopNav({ role, name, image, summary }: { role: Role; name: string; image: string | null; summary: NavSummary }) {
+export function TopNav({
+  role,
+  name,
+  image,
+  summary,
+  notifications,
+}: {
+  role: Role;
+  name: string;
+  image: string | null;
+  summary: NavSummary;
+  notifications: NotificationList;
+}) {
   const carrier = role === "carrier";
-  // A finished job waiting for a rating comes first; otherwise new tours or waiting offers
-  const reviews = summary.reviews ?? 0;
-  const alerts = reviews
-    ? { href: "/dashboard/ocjene", label: `${reviews} ${reviews === 1 ? "posao čeka" : "posla čekaju"} tvoju ocjenu`, count: reviews }
-    : carrier
-      ? { href: "/dashboard/ture", label: `${summary.waiting} novih tura u tvom krugu`, count: summary.waiting }
-      : { href: "/dashboard/ponude", label: `${summary.waiting} ponuda čeka tvoj odgovor`, count: summary.waiting };
 
   return (
     <header className="sticky top-0 z-30 bg-card/95 backdrop-blur">
@@ -151,14 +154,7 @@ export function TopNav({ role, name, image, summary }: { role: Role; name: strin
             </span>
           )}
           <ThemeToggle />
-          <Link href={alerts.href} aria-label={alerts.label} title={alerts.label} className="relative grid size-10 place-items-center border border-navy-100 text-navy-500 hover:text-navy-950">
-            <Bell className="size-5" strokeWidth={1.75} aria-hidden />
-            {alerts.count > 0 && (
-              <span className="absolute -top-1 -right-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[11px] font-bold text-on-hot tabular-nums">
-                {alerts.count > 9 ? "9+" : alerts.count}
-              </span>
-            )}
-          </Link>
+          <NotificationBell list={notifications} />
           <ProfileMenu role={role} name={name} image={image} />
         </div>
       </div>

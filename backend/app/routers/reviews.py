@@ -15,6 +15,7 @@ from app.auth import AuthUser
 from app.chat import system_message
 from app.db import get_db
 from app.models import Offer, OfferStatus, RequestStatus, Review, TransportRequest
+from app.notify import notify
 from app.ratings import is_published, rating_stats
 from app.routers.messages import is_customer, other_names, own_offer
 from app.routers.offers import load_offers, offers_out
@@ -68,6 +69,14 @@ def review(offer_id: int, data: ReviewIn, user: AuthUser, db: Session = Depends(
     if all(r.happened for r in answers):
         offer.request.status = RequestStatus.RATED if len(answers) == 2 else RequestStatus.COMPLETED
     who = "Korisnik" if is_customer(offer, user.id) else "Prevoznik"
+    route = f"{offer.request.pickup_city} → {offer.request.dropoff_city}"
+    if len(answers) == 2:
+        # Both rated: both ratings are public now
+        for side in (user.id, subject):
+            notify(db, side, "review", "Ocjene su objavljene", "/dashboard/ocjene", f"Obje strane su ocijenile posao {route}.")
+    else:
+        # The score stays hidden until the other side rates too (or 14 days pass)
+        notify(db, subject, "review", f"{who} je ocijenio posao", "/dashboard/ocjene", f"{route}. Ocijeni i ti da vidiš ocjenu.")
     system_message(db, offer.id, f"{who} je ocijenio posao." if data.happened else f"{who} kaže da prevoz nije obavljen.", user.id)
     db.commit()
     return reviews_out(db, [db.scalar(load_review().where(Review.offer_id == offer.id, Review.author_id == user.id))], user.id)[0]

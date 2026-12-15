@@ -7,6 +7,7 @@ import type { Conversation, Thread } from "./messages";
 import type { MyReviews } from "./reviews";
 import type { TransportRequest } from "./requests";
 import type { Vehicle } from "./carrier";
+import type { NotificationList } from "./notifications";
 
 export type CarrierCard = {
   user_id: string;
@@ -87,5 +88,6 @@ export async function getThread(offerId: number) {
 
 /** Agreed jobs whose day is over and the user has not rated yet */
 export type DueReview = { offer: Offer; as_customer: boolean; other_name: string };
+export const getNotifications = () => apiFetch<NotificationList>("/me/notifications");
 export const getDueReviews = () => apiFetch<DueReview[]>("/me/reviews/due");
 export const getMyReviews = () => apiFetch<MyReviews>("/me/reviews");

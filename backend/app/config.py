@@ -10,6 +10,14 @@ class Settings(BaseSettings):
     # Better Auth runs in Next.js; it signs the JWT and publishes the public keys (JWKS)
     auth_url: str = "http://localhost:3000"
     allowed_origins: str = "http://localhost:3000"
+    # Links in mails point here
+    app_url: str = "http://localhost:3000"
+    # Mail for notifications, the same settings as the frontend's .env.local. Without them mails go to the log.
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 465
+    smtp_user: str | None = None
+    smtp_pass: str | None = None
+    mail_from: str | None = None
 
     @property
     def jwks_url(self) -> str:
