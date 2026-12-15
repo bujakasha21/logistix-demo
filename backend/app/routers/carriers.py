@@ -19,7 +19,7 @@ def finished_carriers():
     return (
         select(CarrierProfile)
         .join(Profile)
-        .where(CarrierProfile.setup_step >= 4, Profile.role == Role.CARRIER)
+        .where(CarrierProfile.setup_step >= 4, Profile.role == Role.CARRIER, Profile.blocked_at.is_(None))
         .options(selectinload(CarrierProfile.vehicles))
     )
 

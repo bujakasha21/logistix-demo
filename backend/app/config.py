@@ -18,10 +18,17 @@ class Settings(BaseSettings):
     smtp_user: str | None = None
     smtp_pass: str | None = None
     mail_from: str | None = None
+    # The only e-mails that may be admins (comma separated). The is_admin flag alone is not enough:
+    # the account's verified e-mail must also be on this list, and the list lives only on the server.
+    admin_emails: str = ""
 
     @property
     def jwks_url(self) -> str:
         return f"{self.auth_url}/api/auth/jwks"
+
+    @property
+    def admins(self) -> set[str]:
+        return {email.strip().lower() for email in self.admin_emails.split(",") if email.strip()}
 
     @property
     def origins(self) -> list[str]:

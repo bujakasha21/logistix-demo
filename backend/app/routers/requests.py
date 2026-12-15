@@ -135,7 +135,7 @@ def create_request(data: RequestCreate, user: AuthUser, db: Session = Depends(ge
     if data.target_carrier_id is not None:
         target = db.get(CarrierProfile, data.target_carrier_id)
         owner = db.get(Profile, data.target_carrier_id)
-        if target is None or target.setup_step < 4 or owner is None or owner.role != Role.CARRIER:
+        if target is None or target.setup_step < 4 or owner is None or owner.role != Role.CARRIER or owner.blocked_at is not None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Prevoznik ne postoji.")
     request = TransportRequest(customer_id=user.id, **data.model_dump())
     db.add(request)

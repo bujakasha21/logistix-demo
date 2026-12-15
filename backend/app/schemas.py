@@ -25,6 +25,7 @@ class ProfileOut(ORMModel):
     phone: str | None
     city: str | None
     created_at: datetime
+    is_admin: bool = False
 
 
 class RoleIn(BaseModel):
@@ -410,3 +411,36 @@ class NotificationOut(ORMModel):
 class NotificationList(BaseModel):
     items: list[NotificationOut]
     unread: int
+
+
+# --- Admin ---
+
+class AdminCarrier(ORMModel):
+    type: CarrierType
+    display_name: str | None
+    company_id_number: str | None
+    company_verified: bool
+    base_city: str | None
+    setup_step: int
+
+
+class AdminUser(BaseModel):
+    user_id: str
+    name: str | None
+    email: str | None
+    role: Role
+    is_admin: bool
+    created_at: datetime
+    blocked_at: datetime | None
+    blocked_reason: str | None
+    requests: int
+    offers: int
+    carrier: AdminCarrier | None
+
+
+class BlockIn(BaseModel):
+    reason: str = Field(min_length=2, max_length=300)
+
+
+class VerifyIn(BaseModel):
+    verified: bool

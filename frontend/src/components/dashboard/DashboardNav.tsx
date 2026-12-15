@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, MapPin, Plus, Search, Truck, UserRound } from "lucide-react";
+import { ChevronDown, ShieldCheck, MapPin, Plus, Search, Truck, UserRound } from "lucide-react";
 import type { Role } from "@/lib/profile";
 import { ButtonLink, Logo } from "@/components/ui";
 import type { NotificationList } from "@/lib/notifications";
@@ -38,7 +38,7 @@ function UnreadCount({ count }: { count: number }) {
   );
 }
 
-function ProfileMenu({ role, name, image }: { role: Role; name: string; image: string | null }) {
+function ProfileMenu({ role, name, image, admin }: { role: Role; name: string; image: string | null; admin: boolean }) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -94,6 +94,12 @@ function ProfileMenu({ role, name, image }: { role: Role; name: string; image: s
               </Link>
             </>
           )}
+          {admin && (
+            <Link role="menuitem" href="/dashboard/admin" className={item}>
+              <ShieldCheck className="size-4 text-navy-400" aria-hidden />
+              Administracija
+            </Link>
+          )}
           <div className="my-2 h-px bg-navy-100" />
           <SignOutButton className="w-full px-4 py-2.5 text-left text-sm font-medium text-navy-500 hover:bg-navy-50 hover:text-red-600" />
         </div>
@@ -108,12 +114,14 @@ export function TopNav({
   image,
   summary,
   notifications,
+  admin = false,
 }: {
   role: Role;
   name: string;
   image: string | null;
   summary: NavSummary;
   notifications: NotificationList;
+  admin?: boolean;
 }) {
   const carrier = role === "carrier";
 
@@ -155,7 +163,7 @@ export function TopNav({
           )}
           <ThemeToggle />
           <NotificationBell list={notifications} />
-          <ProfileMenu role={role} name={name} image={image} />
+          <ProfileMenu role={role} name={name} image={image} admin={admin} />
         </div>
       </div>
       <div className="h-px bg-navy-100" />
@@ -163,7 +171,9 @@ export function TopNav({
   );
 }
 
-export function SideNav({ role, unread }: { role: Role; unread: number }) {
+const ADMIN_ITEM: NavItem = { href: "/dashboard/admin", label: "Administracija", icon: ShieldCheck };
+
+export function SideNav({ role, unread, admin = false }: { role: Role; unread: number; admin?: boolean }) {
   const pathname = usePathname();
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-deep px-4 pb-6 lg:flex">
@@ -175,6 +185,7 @@ export function SideNav({ role, unread }: { role: Role; unread: number }) {
           <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} unread={item.unread ? unread : 0} />
         ))}
         <div className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-4">
+          {admin && <SideLink item={ADMIN_ITEM} active={isActive(pathname, ADMIN_ITEM.href)} />}
           {NAV[role].filter((item) => item.bottom).map((item) => (
             <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} />
           ))}

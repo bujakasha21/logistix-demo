@@ -141,7 +141,7 @@ Poruke između korisnika i prevoznika, povratne ture u UI-ju (API već postoji),
 | 5 | `feature/request-details` ✅ | nova polja + fotografije (C7) | sva nova polja su neobavezna, forma ostaje brza |
 | 6 | `feature/carrier-public-profile` ✅ | javni profil + privatni zahtjev (C8, C9) | privatni zahtjev vidi i nudi samo izabrani prevoznik |
 | 7 | `feature/notifications` ✅ | zvonce + mail (D10, D11) | ponuda, privatni zahtjev, prijedlog, dogovor, odbijanje, ocjena; mail tek poslije commita, nikad na .test |
-| 8 | `feature/admin` | admin (E12) | |
+| 8 | `feature/admin` ✅ | admin (E12) | `is_admin` na profilu (daje se samo skriptom `scripts.make_admin`), blokada = 423 na svakom endpointu + otkaz otvorenog, potvrda JIB-a |
 | 9 | `chore/tests-deploy` | testovi, rate limit, docker, deploy (F13–F15) | |
 
 Svaka stavka: backend (model → migracija → šema → router → pytest), zatim frontend, provjera u browseru, commit tek kad Davor kaže.

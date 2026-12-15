@@ -10,13 +10,20 @@ from app.schemas import MyStats, ProfileOut, ProfileUpdate, RoleIn
 router = APIRouter(prefix="/me", tags=["me"])
 
 
+def profile_out(db: Session, profile: Profile) -> ProfileOut:
+    # Shows the Administracija link only when both admin locks are open
+    from app.routers.admin import is_admin
+
+    return ProfileOut.model_validate(profile).model_copy(update={"is_admin": is_admin(db, profile)})
+
+
 @router.get("/profile", response_model=ProfileOut)
 def get_profile(user: AuthUser, db: Session = Depends(get_db)):
     profile = db.get(Profile, user.id)
     if profile is None:
         # 404 tells the frontend: this user has not picked a role yet
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Profil još nije napravljen.")
-    return profile
+    return profile_out(db, profile)
 
 
 @router.post("/role", response_model=ProfileOut, status_code=status.HTTP_201_CREATED)
@@ -31,7 +38,7 @@ def choose_role(data: RoleIn, user: AuthUser, db: Session = Depends(get_db)):
         db.add(CarrierProfile(user_id=user.id))
     db.commit()
     db.refresh(profile)
-    return profile
+    return profile_out(db, profile)
 
 
 @router.patch("/profile", response_model=ProfileOut)
@@ -43,7 +50,7 @@ def update_profile(data: ProfileUpdate, user: AuthUser, db: Session = Depends(ge
         setattr(profile, field, value)
     db.commit()
     db.refresh(profile)
-    return profile
+    return profile_out(db, profile)
 
 
 @router.put("/role", response_model=ProfileOut)
@@ -57,7 +64,7 @@ def change_role(data: RoleIn, user: AuthUser, db: Session = Depends(get_db)):
         db.add(CarrierProfile(user_id=user.id))
     db.commit()
     db.refresh(profile)
-    return profile
+    return profile_out(db, profile)
 
 
 @router.get("/stats", response_model=MyStats)

@@ -17,9 +17,9 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
     <div className="app flex min-h-screen flex-col bg-app">
       {/* Desktop: the menu runs the full height with the logo on top; the top bar sits to its right */}
       <div className="flex flex-1">
-        <SideNav role={profile.role} unread={summary.unread} />
+        <SideNav role={profile.role} unread={summary.unread} admin={profile.is_admin} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopNav role={profile.role} name={user.name} image={user.image ?? null} summary={summary} notifications={notifications} />
+          <TopNav role={profile.role} name={user.name} image={user.image ?? null} summary={summary} notifications={notifications} admin={profile.is_admin} />
           <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">
           <DueReviewsBanner due={due} />
           {children}

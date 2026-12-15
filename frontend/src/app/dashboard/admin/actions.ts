@@ -1,0 +1,24 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { ApiError, apiFetch } from "@/lib/session";
+
+type Result = { error?: string };
+
+async function run(path: string, body?: unknown): Promise<Result> {
+  try {
+    await apiFetch(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 422) return { error: "Upiši razlog (bar 2 znaka)." };
+    if (error instanceof ApiError && error.status !== 500) return { error: error.message };
+    return { error: "Nije uspjelo. Pokušaj ponovo." };
+  }
+  revalidatePath("/dashboard/admin");
+  return {};
+}
+
+const id = (userId: string) => encodeURIComponent(userId);
+
+export const blockUser = async (userId: string, reason: string) => run(`/admin/users/${id(userId)}/block`, { reason });
+export const unblockUser = async (userId: string) => run(`/admin/users/${id(userId)}/unblock`);
+export const verifyCarrier = async (userId: string, verified: boolean) => run(`/admin/carriers/${id(userId)}/verify`, { verified });

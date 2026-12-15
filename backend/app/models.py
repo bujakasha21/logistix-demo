@@ -119,6 +119,11 @@ class Profile(Base):
     phone: Mapped[str | None] = mapped_column(String(32))
     city: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Admin is a flag, not a third role: an admin still uses the app as a customer or carrier
+    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # A blocked account gets 423 from every endpoint
+    blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    blocked_reason: Mapped[str | None] = mapped_column(String(300))
 
     carrier: Mapped["CarrierProfile | None"] = relationship(back_populates="profile")
 

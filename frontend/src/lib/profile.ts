@@ -11,6 +11,8 @@ export type Profile = {
   phone: string | null;
   city: string | null;
   created_at: string;
+  /** Sees the Administracija page; still a customer or carrier like everyone else */
+  is_admin: boolean;
 };
 
 /** The signed-in user's profile, or null if they have not picked a role yet. */
@@ -19,6 +21,8 @@ export const getProfile = cache(async (): Promise<Profile | null> => {
     return await apiFetch<Profile>("/me/profile");
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null;
+    // 423: an admin blocked this account; every page that needs the profile ends up on the notice
+    if (error instanceof ApiError && error.status === 423) redirect("/blokiran");
     throw error;
   }
 });
