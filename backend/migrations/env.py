@@ -16,7 +16,7 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 # These tables belong to Better Auth (Next.js, `npm run auth:migrate`). Alembic must not touch them.
-BETTER_AUTH_TABLES = {"user", "session", "account", "verification", "jwks"}
+BETTER_AUTH_TABLES = {"user", "session", "account", "verification", "jwks", "rateLimit"}
 
 
 def include_object(object, name, type_, reflected, compare_to):

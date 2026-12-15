@@ -15,7 +15,9 @@ const MESSAGES: Record<string, string> = {
   account_not_linked: "Nalog sa ovim emailom već postoji. Prijavi se lozinkom.",
 };
 
-export function authErrorMessage(code?: string | null) {
+export function authErrorMessage(code?: string | null, status?: number) {
+  // 429: too many attempts from this address (rateLimit in auth.ts)
+  if (status === 429) return "Previše pokušaja. Sačekaj par minuta pa pokušaj ponovo.";
   if (!code) return "Nešto nije u redu. Pokušaj ponovo.";
   return MESSAGES[code] ?? "Nešto nije u redu. Pokušaj ponovo.";
 }

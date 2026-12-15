@@ -12,6 +12,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
+from app import limits
 from app.auth import AuthUser
 from app.chat import day, system_message
 from app.db import get_db
@@ -138,6 +139,7 @@ def send_message(offer_id: int, data: MessageIn, user: AuthUser, db: Session = D
     offer = own_offer(db, offer_id, user.id)
     if offer.status not in WRITABLE:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ovaj razgovor je zatvoren.")
+    limits.check(db, user.id, "message")
     message = Message(offer_id=offer.id, sender_id=user.id, body=data.body.strip())
     db.add(message)
     db.commit()
@@ -153,6 +155,7 @@ def propose(offer_id: int, data: ProposalIn, user: AuthUser, db: Session = Depen
     first, last = window(offer.request)
     if not first <= data.transport_date <= last:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Datum mora biti između {day(first)} i {day(last)}")
+    limits.check(db, user.id, "proposal")
     db.execute(
         update(Message)
         .where(Message.offer_id == offer.id, Message.proposal_status == ProposalStatus.PENDING)

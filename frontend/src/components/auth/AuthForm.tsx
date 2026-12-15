@@ -47,7 +47,7 @@ export function AuthForm({
     if (mode === "registracija") {
       const { error } = await signUp.email({ name: name.trim(), email, password, callbackURL: next });
       setLoading(false);
-      if (error) return setError(authErrorMessage(error.code));
+      if (error) return setError(authErrorMessage(error.code, error.status));
       return setSentTo(email);
     }
 
@@ -55,15 +55,16 @@ export function AuthForm({
     if (error) {
       setLoading(false);
       if (error.code === "EMAIL_NOT_VERIFIED") setUnverified(true);
-      return setError(authErrorMessage(error.code));
+      return setError(authErrorMessage(error.code, error.status));
     }
     window.location.href = next;
   };
 
   const resendVerification = async () => {
     setLoading(true);
-    await authClient.sendVerificationEmail({ email, callbackURL: next });
+    const { error } = await authClient.sendVerificationEmail({ email, callbackURL: next });
     setLoading(false);
+    if (error) return setError(authErrorMessage(error.code, error.status));
     setUnverified(false);
     setSentTo(email);
   };

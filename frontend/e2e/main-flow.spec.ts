@@ -1,0 +1,77 @@
+import { expect, test, type Browser } from "@playwright/test";
+import { connect } from "./db";
+
+const db = connect();
+
+// The whole path of one job, through the real screens:
+// request → offer → agreement in the chat → the job is done → both rate → the ratings are published.
+
+const asUser = (browser: Browser, file: string) => browser.newContext({ storageState: file }).then((c) => c.newPage());
+const cargo = `E2E ormar i 5 kutija ${Date.now().toString(36)}`;
+
+test.afterAll(() => db.end());
+
+test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
+  const customer = await asUser(browser, "e2e/.customer.json");
+  const carrier = await asUser(browser, "e2e/.carrier.json");
+
+  // 1. The customer posts a request
+  await customer.goto("/dashboard/zahtjevi/novi");
+  await customer.getByText("Namještaj", { exact: true }).click();
+  await customer.getByLabel("Opis tereta").fill(cargo);
+  await customer.getByRole("combobox", { name: "Odakle" }).fill("Tuzla");
+  await customer.getByRole("combobox", { name: "Dokle" }).fill("Zenica");
+  await customer.getByRole("button", { name: "Koji dani ti odgovaraju?" }).click();
+  await customer.getByRole("button", { name: "Sljedećih 7 dana" }).click();
+  await customer.getByRole("button", { name: "Objavi zahtjev" }).click();
+  await expect(customer).toHaveURL(/\/dashboard\/zahtjevi$/);
+  const requestId = await db.query(`SELECT id FROM requests WHERE cargo = $1`, [cargo]).then((r) => r.rows[0].id);
+
+  // 2. The carrier finds it and sends an offer
+  await carrier.goto(`/dashboard/ture/${requestId}`);
+  await expect(carrier.getByText(cargo)).toBeVisible();
+  await carrier.locator("#offer-price").fill("180");
+  await carrier.getByRole("button", { name: "Pošalji ponudu" }).click();
+  await expect(carrier.getByText("Tvoja ponuda")).toBeVisible();
+  const { rows } = await db.query(`SELECT id FROM offers WHERE request_id = $1`, [requestId]);
+  const offerId = rows[0].id;
+
+  // 3. The customer sees the offer in the bell
+  await customer.goto("/dashboard");
+  await customer.getByRole("button", { name: /Obavještenja, 1 nepročitan/ }).click();
+  await expect(customer.getByText("Nova ponuda: 180 KM")).toBeVisible();
+
+  // 4. In the chat the carrier proposes a day and price, the customer confirms
+  await carrier.goto(`/dashboard/poruke/${offerId}`);
+  await carrier.getByRole("button", { name: "Dogovori se" }).click();
+  await carrier.locator("input[name=proposal-day]").first().check({ force: true });
+  await carrier.locator("#proposal-price").fill("170");
+  await carrier.getByRole("button", { name: "Pošalji na potvrdu" }).click();
+
+  await customer.goto(`/dashboard/poruke/${offerId}`);
+  await customer.getByRole("button", { name: "Potvrđujem dogovor" }).click();
+  await expect(customer.getByText(/Dogovoreno/).first()).toBeVisible();
+  const agreed = await db.query(`SELECT status, price_km FROM offers WHERE id = $1`, [offerId]);
+  expect(agreed.rows[0]).toEqual({ status: "accepted", price_km: 170 });
+
+  // 5. The day of the job passes (moved back in the database; the app has no clock to wind)
+  await db.query(`UPDATE offers SET agreed_date = current_date - 1 WHERE id = $1`, [offerId]);
+
+  // 6. Both rate; the first rating stays hidden until the other side rates too
+  await customer.goto("/dashboard/ocjene");
+  await customer.getByText("Da, obavljen je").click();
+  await customer.getByLabel("5 od 5", { exact: false }).check({ force: true });
+  await customer.getByRole("button", { name: "Pošalji ocjenu" }).click();
+
+  await carrier.goto("/dashboard/ocjene");
+  await carrier.getByText("Da, obavljen je").click();
+  await carrier.getByLabel("4 od 5", { exact: false }).check({ force: true });
+  await carrier.getByRole("button", { name: "Pošalji ocjenu" }).click();
+
+  const ratings = () => db.query(`SELECT rating FROM reviews WHERE offer_id = $1 ORDER BY rating`, [offerId]).then((r) => r.rows);
+  await expect.poll(ratings).toEqual([{ rating: 4 }, { rating: 5 }]);
+  // Both have rated, so both hear the ratings are out
+  await customer.goto("/dashboard");
+  await customer.getByRole("button", { name: /Obavještenja/ }).click();
+  await expect(customer.getByText("Ocjene su objavljene")).toBeVisible();
+});

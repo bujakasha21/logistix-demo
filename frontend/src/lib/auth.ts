@@ -74,6 +74,22 @@ export const auth = betterAuth({
       },
     },
   },
+  // Limits per IP address, kept in the database so a restart does not reset them.
+  // Better Auth turns this on only in production; we want it in development too, to see it work.
+  rateLimit: {
+    enabled: process.env.AUTH_RATE_LIMIT !== "off",
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      // Guessing passwords: 10 tries per 15 minutes
+      "/sign-in/email": { window: 15 * 60, max: 10 },
+      "/sign-up/email": { window: 60 * 60, max: 5 },
+      // Mails cost money and annoy people: 5 per hour
+      "/request-password-reset": { window: 60 * 60, max: 5 },
+      "/send-verification-email": { window: 60 * 60, max: 5 },
+    },
+  },
   // OAuth errors (e.g. Facebook without email) go back to the sign-in page with ?error=
   onAPIError: { errorURL: "/prijava" },
   plugins: [jwt(), nextCookies()],

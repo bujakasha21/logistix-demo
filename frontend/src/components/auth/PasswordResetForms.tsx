@@ -56,7 +56,7 @@ export function NewPasswordForm({ token, linkError }: { token?: string; linkErro
     setError("");
     const { error } = await authClient.resetPassword({ newPassword: password, token });
     setLoading(false);
-    if (error) return setError(authErrorMessage(error.code));
+    if (error) return setError(authErrorMessage(error.code, error.status));
     setDone(true);
   };
 

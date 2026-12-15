@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
+from app import limits
 from app.auth import AuthUser
 from app.chat import system_message
 from app.ratings import rating_stats
@@ -192,6 +193,7 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
     offer = db.scalar(select(Offer).where(Offer.request_id == request.id, Offer.carrier_id == user.id))
     if offer and offer.status in (OfferStatus.ACCEPTED, OfferStatus.REJECTED):
         raise HTTPException(status.HTTP_409_CONFLICT, "Korisnik je već odgovorio na tvoju ponudu.")
+    limits.check(db, user.id, "offer")
     event = "Ponuda poslata" if offer is None else "Ponuda ponovo poslata" if offer.status == OfferStatus.WITHDRAWN else "Ponuda izmijenjena"
     if offer is None:
         offer = Offer(request_id=request.id, carrier_id=user.id)

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
+from app import limits
 from app.auth import AuthUser
 from app.chat import system_message
 from app.db import get_db
@@ -137,6 +138,7 @@ def create_request(data: RequestCreate, user: AuthUser, db: Session = Depends(ge
         owner = db.get(Profile, data.target_carrier_id)
         if target is None or target.setup_step < 4 or owner is None or owner.role != Role.CARRIER or owner.blocked_at is not None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Prevoznik ne postoji.")
+    limits.check(db, user.id, "request")
     request = TransportRequest(customer_id=user.id, **data.model_dump())
     db.add(request)
     db.flush()
