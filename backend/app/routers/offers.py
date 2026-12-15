@@ -107,7 +107,8 @@ def request_detail(request_id: int, user: AuthUser, db: Session = Depends(get_db
     is_mine = request.customer_id == user.id
     mine = db.scalar(load_offers().where(Offer.request_id == request.id, Offer.carrier_id == user.id))
     # Closed requests stay visible only to the owner and to carriers who made an offer
-    if not (is_mine or mine or is_still_open(request)):
+    shown = request.target_carrier_id in (None, user.id)
+    if not (is_mine or mine or (shown and is_still_open(request))):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Zahtjev ne postoji.")
 
     carrier = db.get(CarrierProfile, user.id)
@@ -175,6 +176,9 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Završi profil prevoznika prije slanja ponude.")
 
     request = get_request(db, request_id, lock=True)
+    # A private request does not exist for other carriers
+    if request.target_carrier_id not in (None, user.id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Zahtjev ne postoji.")
     if request.customer_id == user.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Ne možeš poslati ponudu na svoj zahtjev.")
     if not is_still_open(request):

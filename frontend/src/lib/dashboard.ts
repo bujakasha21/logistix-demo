@@ -6,6 +6,7 @@ import type { Offer, OfferStatus, RequestDetail } from "./offers";
 import type { Conversation, Thread } from "./messages";
 import type { MyReviews } from "./reviews";
 import type { TransportRequest } from "./requests";
+import type { Vehicle } from "./carrier";
 
 export type CarrierCard = {
   user_id: string;
@@ -19,6 +20,29 @@ export type CarrierCard = {
   max_payload_kg: number | null;
   avatar_url: string | null;
 };
+
+export type PublicReview = { rating: number; comment: string | null; author_name: string; pickup_city: string; dropoff_city: string; created_at: string };
+
+/** A carrier's public profile; vehicles are the full rows here */
+export type CarrierPublic = Omit<CarrierCard, "vehicles"> & {
+  vehicles: Vehicle[];
+  base_lat: string | null;
+  base_lng: string | null;
+  member_since: string;
+  completed_jobs: number;
+  rating: number | null;
+  rating_count: number;
+  reviews: PublicReview[];
+};
+
+export async function getCarrierPublic(id: string) {
+  try {
+    return await apiFetch<CarrierPublic>(`/carriers/${encodeURIComponent(id)}`);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) notFound();
+    throw error;
+  }
+}
 
 export type MyStats = { requests_total: number; requests_open: number; completed_jobs: number; vehicles: number };
 

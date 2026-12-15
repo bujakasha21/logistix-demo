@@ -90,19 +90,18 @@ export default async function Page() {
   if (due.length)
     alerts.push({
       icon: Star,
-      tone: "hot",
       title: `${due.length} ${plural(due.length, "posao čeka", "posla čekaju", "poslova čeka")} ocjenu`,
       text: `${due[0].offer.request.pickup_city} → ${due[0].offer.request.dropoff_city}: da li je prevoz obavljen?`,
       href: "/dashboard/ocjene",
     });
   if (unread.count)
-    alerts.push({ icon: MessagesSquare, tone: "blue", title: `${unread.count} ${plural(unread.count, "nova poruka", "nove poruke", "novih poruka")}`, text: "Odgovori dok je dogovor svjež.", href: "/dashboard/poruke" });
+    alerts.push({ icon: MessagesSquare, title: `${unread.count} ${plural(unread.count, "nova poruka", "nove poruke", "novih poruka")}`, text: "Odgovori dok je dogovor svjež.", href: "/dashboard/poruke" });
   if (carrierView && newToday)
-    alerts.push({ icon: MapPinned, tone: "violet", title: `${newToday} ${plural(newToday, "nova tura", "nove ture", "novih tura")} danas`, text: "U tvom krugu, još bez tvoje ponude.", href: "/dashboard/ture" });
+    alerts.push({ icon: MapPinned, title: `${newToday} ${plural(newToday, "nova tura", "nove ture", "novih tura")} danas`, text: "U tvom krugu, još bez tvoje ponude.", href: "/dashboard/ture" });
   if (!carrierView && waiting)
-    alerts.push({ icon: Clock, tone: "violet", title: `${waiting} ${plural(waiting, "ponuda čeka", "ponude čekaju", "ponuda čeka")} tvoj odgovor`, text: "Uporedi cijene i dogovori se u razgovoru.", href: "/dashboard/ponude" });
+    alerts.push({ icon: Clock, title: `${waiting} ${plural(waiting, "ponuda čeka", "ponude čekaju", "ponuda čeka")} tvoj odgovor`, text: "Uporedi cijene i dogovori se u razgovoru.", href: "/dashboard/ponude" });
   if (nextJob)
-    alerts.push({ icon: CalendarCheck, tone: "green", title: `Sljedeći prevoz ${formatDate(nextJob)}`, text: "Dogovoreno sa drugom stranom.", href: carrierView ? "/dashboard/ture?prikaz=dogovoreno" : "/dashboard/zahtjevi" });
+    alerts.push({ icon: CalendarCheck, title: `Sljedeći prevoz ${formatDate(nextJob)}`, text: "Dogovoreno sa drugom stranom.", href: carrierView ? "/dashboard/ture?prikaz=dogovoreno" : "/dashboard/zahtjevi" });
 
   return (
     <div className="flex flex-col gap-6">
@@ -140,16 +139,16 @@ export default async function Page() {
               note={newToday ? `${newToday} ${plural(newToday, "nova", "nove", "novih")} danas` : null}
               href="/dashboard/ture"
             />
-            <Stat icon={Clock} tone="violet" label="Ponude čekaju odgovor" value={waiting} note={offers.length ? `od ${offers.length} poslatih` : null} href="/dashboard/ture?prikaz=ponude" />
-            <Stat icon={Handshake} tone="green" label="Dogovoreni poslovi" value={agreedOffers.length} note={nextJob ? `sljedeći ${formatDate(nextJob)}` : null} href="/dashboard/ture?prikaz=dogovoreno" />
-            <Stat icon={Truck} tone="blue" label="Vozila" value={stats.vehicles} note={carrier?.base_city ? `baza ${carrier.base_city}` : null} href="/dashboard/vozila" />
+            <Stat icon={Clock} label="Ponude čekaju odgovor" value={waiting} note={offers.length ? `od ${offers.length} poslatih` : null} href="/dashboard/ture?prikaz=ponude" />
+            <Stat icon={Handshake} label="Dogovoreni poslovi" value={agreedOffers.length} note={nextJob ? `sljedeći ${formatDate(nextJob)}` : null} href="/dashboard/ture?prikaz=dogovoreno" />
+            <Stat icon={Truck} label="Vozila" value={stats.vehicles} note={carrier?.base_city ? `baza ${carrier.base_city}` : null} href="/dashboard/vozila" />
           </>
         ) : (
           <>
             <Stat featured icon={Clock} label="Ponude čekaju tvoj odgovor" value={waiting} note={withOffers ? `na ${withOffers} ${plural(withOffers, "zahtjev", "zahtjeva", "zahtjeva")}` : null} href="/dashboard/ponude" />
-            <Stat icon={FileText} tone="blue" label="Aktivni zahtjevi" value={stats.requests_open} href="/dashboard/zahtjevi" />
-            <Stat icon={Handshake} tone="green" label="Dogovoreni prevozi" value={agreedOffers.length} note={nextJob ? `sljedeći ${formatDate(nextJob)}` : null} href="/dashboard/zahtjevi" />
-            <Stat icon={Users} tone="violet" label="Prevoznici na LogistiX-u" value={carriers.length} />
+            <Stat icon={FileText} label="Aktivni zahtjevi" value={stats.requests_open} href="/dashboard/zahtjevi" />
+            <Stat icon={Handshake} label="Dogovoreni prevozi" value={agreedOffers.length} note={nextJob ? `sljedeći ${formatDate(nextJob)}` : null} href="/dashboard/zahtjevi" />
+            <Stat icon={Users} label="Prevoznici na LogistiX-u" value={carriers.length} />
           </>
         )}
       </div>

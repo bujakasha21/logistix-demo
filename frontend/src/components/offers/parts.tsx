@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Building2, CalendarDays, HandHelping, Layers, Mail, MessageSquare, Navigation, Package, Phone, Wallet, Weight, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Building2, CalendarDays, HandHelping, Layers, Lock, Mail, MessageSquare, Navigation, Package, Phone, Wallet, Weight, type LucideIcon } from "lucide-react";
 import { labelClass } from "@/components/ui";
 import { OFFER_STATUS, type Contact, type OfferStatus } from "@/lib/offers";
 import { CATEGORIES, SIZES, STATUS, floorText, formatRange, type TransportRequest } from "@/lib/requests";
@@ -18,12 +18,23 @@ export const RequestBadge = ({ request }: { request: TransportRequest }) => (
   <Badge className={STATUS[request.status].className}>{STATUS[request.status].label}</Badge>
 );
 
+/** A request sent from a carrier's profile: only that carrier sees it */
+export function PrivateTag() {
+  return (
+    <span className="inline-flex items-center gap-1 bg-hot-50 px-2 py-0.5 text-xs font-semibold text-hot-ink" title="Vidi ga samo jedan prevoznik">
+      <Lock className="size-3" aria-hidden />
+      Privatni
+    </span>
+  );
+}
+
 export function Route({ request, className = "" }: { request: TransportRequest; className?: string }) {
   return (
     <span className={`flex flex-wrap items-center gap-x-2 ${className}`}>
       {request.pickup_city}
       <ArrowRight className="size-[0.8em] text-accent-ink" aria-label="do" />
       {request.dropoff_city}
+      {request.target_carrier_id && <PrivateTag />}
     </span>
   );
 }

@@ -108,7 +108,7 @@ def return_trips(request_id: int, user: AuthUser, db: Session = Depends(get_db))
         return []
 
     found = []
-    for other in db.scalars(still_open().where(TransportRequest.id != request.id).limit(500)):
+    for other in db.scalars(still_open(user.id).where(TransportRequest.id != request.id).limit(500)):
         if None in (other.pickup_lat, other.pickup_lng, other.dropoff_lat, other.dropoff_lng):
             continue
         from_dropoff = distance_km(request.dropoff_lat, request.dropoff_lng, other.pickup_lat, other.pickup_lng)

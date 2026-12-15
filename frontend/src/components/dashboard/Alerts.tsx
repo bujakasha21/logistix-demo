@@ -1,18 +1,10 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { BellOff } from "lucide-react";
-import type { Tone } from "./Lists";
 
-export type AlertItem = { icon: LucideIcon; tone: Tone; title: string; text: string; href: string };
+export type AlertItem = { icon: LucideIcon; title: string; text: string; href: string };
 
-const TONES: Record<Tone, string> = {
-  hot: "bg-hot-50 text-hot-ink",
-  blue: "bg-accent-50 text-accent-ink",
-  green: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-  violet: "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
-};
-
-/** What needs the user's attention now, each kind with its own colored icon */
+/** What needs the user's attention now */
 export function Alerts({ items }: { items: AlertItem[] }) {
   return (
     <section className="card flex flex-col" aria-labelledby="obavjestenja">
@@ -24,7 +16,7 @@ export function Alerts({ items }: { items: AlertItem[] }) {
           {items.map((a) => (
             <li key={a.title}>
               <Link href={a.href} className="flex items-start gap-3 px-5 py-3.5 hover:bg-navy-50">
-                <span className={`grid size-9 shrink-0 place-items-center ${TONES[a.tone]}`}>
+                <span className={`grid size-9 shrink-0 place-items-center bg-hot-50 text-hot-ink`}>
                   <a.icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
                 </span>
                 <span className="min-w-0">

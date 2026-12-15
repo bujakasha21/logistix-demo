@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Link from "next/link";
 import { BadgeCheck, CalendarCheck, MapPin, MessagesSquare, Star } from "lucide-react";
 import { rejectOffer } from "@/app/dashboard/offer-actions";
 import { Avatar } from "@/components/dashboard/Avatar";
@@ -30,7 +31,9 @@ export function OfferCard({ offer, canDecide }: { offer: Offer; canDecide: boole
         <Avatar name={c.display_name} image={c.avatar_url} size={48} />
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 font-semibold text-navy-950">
-            <span className="truncate">{c.display_name}</span>
+            <Link href={`/dashboard/prevoznik/${encodeURIComponent(c.user_id)}`} className="truncate hover:underline">
+              {c.display_name}
+            </Link>
             {c.company_verified && <BadgeCheck className="size-4 shrink-0 text-accent-ink" aria-label="Potvrđena firma" />}
           </p>
           <p className="flex items-center gap-1 text-sm text-navy-500">

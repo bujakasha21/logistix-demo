@@ -27,6 +27,8 @@ export type TransportRequest = {
   dropoff_elevator: boolean | null;
   needs_help: boolean;
   photos: string[];
+  /** Private request: only this carrier sees it */
+  target_carrier_id: string | null;
 };
 
 export type RequestSize = keyof typeof SIZES;

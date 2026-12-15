@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
+import { Lock } from "lucide-react";
 import { CityInput } from "@/components/form/CityInput";
 import { DateRangeInput } from "@/components/form/DateRangeInput";
 import { RequestDetails } from "@/components/form/RequestDetails";
@@ -9,12 +11,37 @@ import { CATEGORIES, type TransportRequest } from "@/lib/requests";
 import { createRequest, updateRequest, type FormState } from "./actions";
 
 /** New request, or (with `request`) changing one that has no offers yet */
-export function RequestForm({ today, pickup = "", dropoff = "", request }: { today: string; pickup?: string; dropoff?: string; request?: TransportRequest }) {
+export function RequestForm({
+  today,
+  pickup = "",
+  dropoff = "",
+  request,
+  target,
+}: {
+  today: string;
+  pickup?: string;
+  dropoff?: string;
+  request?: TransportRequest;
+  /** Private request for one carrier, opened from their profile */
+  target?: { id: string; name: string };
+}) {
   const [state, action, pending] = useActionState<FormState, FormData>(request ? updateRequest.bind(null, request.id) : createRequest, {});
 
   return (
     <form action={action} className="card flex max-w-3xl flex-col gap-10 p-5 sm:p-8">
       {state.error && <Alert>{state.error}</Alert>}
+      {target && (
+        <div className="flex items-start gap-3 border border-hot bg-hot-50 p-4">
+          <input type="hidden" name="target_carrier_id" value={target.id} />
+          <Lock className="mt-0.5 size-5 shrink-0 text-hot-ink" aria-hidden />
+          <p className="text-sm text-navy-700">
+            <span className="font-semibold text-navy-950">Privatni zahtjev za {target.name}.</span> Vidi ga samo ovaj prevoznik.{" "}
+            <Link href="/dashboard/zahtjevi/novi" className="font-medium text-hot-ink underline underline-offset-4">
+              Objavi za sve prevoznike
+            </Link>
+          </p>
+        </div>
+      )}
 
       <fieldset className="flex flex-col gap-3">
         <legend className={`mb-3 ${labelClass}`}>Šta prevozimo</legend>
@@ -62,7 +89,7 @@ export function RequestForm({ today, pickup = "", dropoff = "", request }: { tod
       <RequestDetails request={request} />
 
       <Button type="submit" loading={pending} className="h-12 sm:self-start">
-        {request ? "Sačuvaj izmjene" : "Objavi zahtjev"}
+        {request ? "Sačuvaj izmjene" : target ? `Pošalji zahtjev: ${target.name}` : "Objavi zahtjev"}
       </Button>
     </form>
   );

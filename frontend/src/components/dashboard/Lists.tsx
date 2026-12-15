@@ -1,3 +1,4 @@
+import { PrivateTag } from "@/components/offers/parts";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, BadgeCheck, MapPin, type LucideIcon } from "lucide-react";
@@ -48,6 +49,7 @@ export function RequestList({
               {r.pickup_city}
               <ArrowRight className="size-4 text-accent-ink" aria-label="do" />
               {r.dropoff_city}
+              {r.target_carrier_id && <PrivateTag />}
             </p>
             <p className="mt-0.5 truncate text-sm text-navy-500">
               {r.distance_km !== undefined && <span className="font-medium text-accent-ink">{r.distance_km} km od tebe, </span>}
@@ -68,7 +70,8 @@ export function CarrierList({ carriers }: { carriers: CarrierCard[] }) {
   return (
     <ul className="-mx-2 flex flex-col divide-y divide-navy-100">
       {carriers.map((c) => (
-        <li key={c.user_id} className="flex items-center gap-4 rounded-xl px-2 py-3.5 hover:bg-navy-50">
+        <li key={c.user_id} className="relative flex items-center gap-4 px-2 py-3.5 hover:bg-navy-50">
+          <Link href={`/dashboard/prevoznik/${encodeURIComponent(c.user_id)}`} className="absolute inset-0" aria-label={`Profil: ${c.display_name}`} />
           <Avatar name={c.display_name} image={c.avatar_url} size={44} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 font-semibold text-navy-950">
@@ -94,13 +97,6 @@ export function CarrierList({ carriers }: { carriers: CarrierCard[] }) {
 }
 
 /** A figure card: what it is on top, the number big under it, like a bank dashboard */
-const TONES = {
-  hot: "bg-hot-50 text-hot-ink",
-  blue: "bg-accent-50 text-accent-ink",
-  green: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-  violet: "bg-violet-50 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
-};
-export type Tone = keyof typeof TONES;
 
 export function Stat({
   label,
@@ -108,7 +104,6 @@ export function Stat({
   href,
   icon: Icon,
   featured,
-  tone = "hot",
   note,
 }: {
   label: string;
@@ -116,8 +111,6 @@ export function Stat({
   href?: string;
   icon?: LucideIcon;
   featured?: boolean;
-  /** Icon color: each figure its own, like a tracking board */
-  tone?: Tone;
   /** One real fact under the number, e.g. "3 nove danas" */
   note?: string | null;
 }) {
@@ -126,7 +119,7 @@ export function Stat({
       <div className="flex items-start justify-between gap-3">
         <p className={`text-sm font-medium ${featured ? "text-white/80" : "text-navy-600"}`}>{label}</p>
         {Icon && (
-          <span className={`grid size-9 shrink-0 place-items-center ${featured ? "bg-hot text-on-hot" : TONES[tone]}`}>
+          <span className={`grid size-9 shrink-0 place-items-center ${featured ? "bg-hot text-on-hot" : "bg-hot-50 text-hot-ink"}`}>
             <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
           </span>
         )}

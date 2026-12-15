@@ -58,6 +58,8 @@ class RequestCreate(BaseModel):
     dropoff_elevator: bool | None = None
     needs_help: bool = False
     photos: list[Annotated[str, Field(pattern=PHOTO_URL)]] = Field(default_factory=list, max_length=MAX_PHOTOS)
+    # Set only when publishing; an edit keeps the request's audience
+    target_carrier_id: str | None = Field(default=None, max_length=100)
 
     @model_validator(mode="after")
     def check_range(self):
@@ -85,6 +87,7 @@ class RequestOut(ORMModel):
     dropoff_elevator: bool | None = None
     needs_help: bool = False
     photos: list[str] = []
+    target_carrier_id: str | None = None
     status: RequestStatus
     created_at: datetime
     pickup_lat: Decimal | None
@@ -167,6 +170,28 @@ class CarrierCard(BaseModel):
     vehicles: list[VehicleType]
     max_payload_kg: int | None
     avatar_url: str | None
+
+
+class PublicReview(BaseModel):
+    rating: int
+    comment: str | None
+    author_name: str
+    pickup_city: str
+    dropoff_city: str
+    created_at: datetime
+
+
+class CarrierPublic(CarrierCard):
+    """A carrier's public profile. No phone or email: contact comes with an agreed job."""
+
+    base_lat: Decimal | None
+    base_lng: Decimal | None
+    vehicles: list[VehicleOut]  # type: ignore[assignment]  (the full vehicles, not only their types)
+    member_since: datetime
+    completed_jobs: int
+    rating: float | None
+    rating_count: int
+    reviews: list[PublicReview]
 
 
 class MyStats(BaseModel):

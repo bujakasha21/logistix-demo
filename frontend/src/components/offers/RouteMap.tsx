@@ -43,9 +43,10 @@ export function RouteMap({
 
       const bounds = L.latLngBounds([]);
       if (base && radiusKm) {
-        const circle = L.circle(base, { radius: radiusKm * 1000, color: ACCENT, weight: 1, dashArray: "4 4", fillColor: ACCENT, fillOpacity: 0.04, className: "stroke-signal fill-signal" }).addTo(m);
+        L.circle(base, { radius: radiusKm * 1000, color: ACCENT, weight: 1, dashArray: "4 4", fillColor: ACCENT, fillOpacity: 0.04, className: "stroke-signal fill-signal" }).addTo(m);
         L.circleMarker(base, { radius: 3, weight: 0, fillColor: ACCENT, fillOpacity: 0.6, className: "fill-accent-500" }).bindTooltip("Tvoja baza").addTo(m);
-        if (!from && !to) bounds.extend(circle.getBounds());
+        // circle.getBounds() needs a map view first; the same box from the center works before it
+        if (!from && !to) bounds.extend(L.latLng(base).toBounds(radiusKm * 2000));
       }
       if (route) {
         const empty = { color: "#7b8794", weight: 2, dashArray: "5 6", opacity: 0.9 };

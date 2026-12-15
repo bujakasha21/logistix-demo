@@ -2,7 +2,7 @@ from datetime import date
 from math import asin, cos, radians, sin, sqrt
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.auth import AuthUser
@@ -76,11 +76,16 @@ def my_requests(user: AuthUser, db: Session = Depends(get_db)):
     ]
 
 
-def still_open():
-    """Open requests that can still happen."""
+def visible_to(viewer_id: str):
+    """Public requests, plus private ones sent to this carrier."""
+    return or_(TransportRequest.target_carrier_id.is_(None), TransportRequest.target_carrier_id == viewer_id)
+
+
+def still_open(viewer_id: str):
+    """Open requests that can still happen and that this viewer may see."""
     return (
         select(TransportRequest)
-        .where(TransportRequest.status.in_(OPEN), last_day() >= date.today())
+        .where(TransportRequest.status.in_(OPEN), last_day() >= date.today(), visible_to(viewer_id))
         .order_by(TransportRequest.transport_date)
     )
 
@@ -95,7 +100,7 @@ def distance_km(lat1, lng1, lat2, lng2) -> float:
 @router.get("/open", response_model=list[RequestOut])
 def open_requests(user: AuthUser, db: Session = Depends(get_db), limit: int = 50):
     """Every open request. No customer details: contact comes with an accepted offer."""
-    return db.scalars(still_open().limit(min(limit, 100))).all()
+    return db.scalars(still_open(user.id).limit(min(limit, 100))).all()
 
 
 @router.get("/nearby", response_model=list[NearbyRequestOut])
@@ -109,7 +114,7 @@ def nearby_requests(user: AuthUser, db: Session = Depends(get_db)):
 
     offered = dict(db.execute(select(Offer.request_id, Offer.status).where(Offer.carrier_id == user.id)).all())
     found = []
-    for request in db.scalars(still_open().limit(500)):
+    for request in db.scalars(still_open(user.id).limit(500)):
         ends = [(request.pickup_lat, request.pickup_lng), (request.dropoff_lat, request.dropoff_lng)]
         distances = [distance_km(carrier.base_lat, carrier.base_lng, lat, lng) for lat, lng in ends if lat is not None and lng is not None]
         if distances and min(distances) <= carrier.radius_km:
@@ -126,6 +131,11 @@ def nearby_requests(user: AuthUser, db: Session = Depends(get_db)):
 @router.post("", response_model=RequestOut, status_code=status.HTTP_201_CREATED)
 def create_request(data: RequestCreate, user: AuthUser, db: Session = Depends(get_db)):
     require_customer(user, db)
+    if data.target_carrier_id is not None:
+        target = db.get(CarrierProfile, data.target_carrier_id)
+        owner = db.get(Profile, data.target_carrier_id)
+        if target is None or target.setup_step < 4 or owner is None or owner.role != Role.CARRIER:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Prevoznik ne postoji.")
     request = TransportRequest(customer_id=user.id, **data.model_dump())
     db.add(request)
     db.commit()
@@ -139,7 +149,7 @@ def edit_request(request_id: int, data: RequestCreate, user: AuthUser, db: Sessi
     request = own_request(db, request_id, user.id)
     if request.status != RequestStatus.OPEN:
         raise HTTPException(status.HTTP_409_CONFLICT, "Zahtjev sa ponudama se ne može mijenjati. Otkaži ga i objavi novi.")
-    for field, value in data.model_dump().items():
+    for field, value in data.model_dump(exclude={"target_carrier_id"}).items():
         setattr(request, field, value)
     db.commit()
     return request
