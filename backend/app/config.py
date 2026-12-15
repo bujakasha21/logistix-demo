@@ -26,6 +26,22 @@ class Settings(BaseSettings):
     def jwks_url(self) -> str:
         return f"{self.auth_url}/api/auth/jwks"
 
+    # Vercel sets VERCEL=1 in its functions
+    vercel: str | None = None
+
+    @property
+    def serverless(self) -> bool:
+        return bool(self.vercel)
+
+    @property
+    def sqlalchemy_url(self) -> str:
+        """Hosted databases hand out postgres:// URLs; SQLAlchemy needs to be told to use psycopg 3."""
+        url = self.database_url
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix) :]
+        return url
+
     @property
     def admins(self) -> set[str]:
         return {email.strip().lower() for email in self.admin_emails.split(",") if email.strip()}

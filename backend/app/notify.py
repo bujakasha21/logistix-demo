@@ -1,13 +1,12 @@
 """Notifications: a row for the bell in the dashboard, and the same as a mail.
 
-Mails wait on the session and go out in a background thread only after the commit, so a rolled-back
-action (or a test) never sends anything. Without SMTP settings, and always for .test addresses,
+Mails wait on the session and go out only after the commit (before the API answers), so a
+rolled-back action (or a test) never sends anything. Without SMTP settings, and always for .test addresses,
 the mail is printed to the API's log instead.
 """
 
 import logging
 import smtplib
-import threading
 from email.message import EmailMessage
 
 from sqlalchemy import event
@@ -51,9 +50,10 @@ def send(to: str, name: str | None, title: str, body: str | None, link: str) -> 
 
 @event.listens_for(Session, "after_commit")
 def _send_after_commit(db: Session) -> None:
-    mails = db.info.pop("mails", [])
-    if mails:
-        threading.Thread(target=lambda: [send(*mail) for mail in mails], daemon=True).start()
+    # Sent before the API answers, not in a background thread: on Vercel the function is
+    # stopped as soon as it has answered, and a thread would be cut off with the mail unsent.
+    for mail in db.info.pop("mails", []):
+        send(*mail)
 
 
 @event.listens_for(Session, "after_rollback")

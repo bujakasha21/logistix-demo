@@ -90,5 +90,4 @@ def outbox(monkeypatch):
 
     sent: list[tuple[str, str]] = []
     monkeypatch.setattr(notify, "send", lambda to, name, title, body, link: sent.append((to, title)))
-    monkeypatch.setattr(notify.threading, "Thread", lambda target, daemon: SimpleNamespace(start=target))
     return sent

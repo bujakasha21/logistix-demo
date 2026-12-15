@@ -13,6 +13,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "better-auth": "^1.7.30",
     "embedded-postgres": "^18.4.0-beta.17",
     "leaflet": "^1.9.4",
