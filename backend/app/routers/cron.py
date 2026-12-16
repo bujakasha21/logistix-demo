@@ -8,7 +8,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
-from app import fuel
+from app import fuel, reminders
 from app.db import get_db
 
 router = APIRouter(prefix="/cron", tags=["cron"])
@@ -22,4 +22,10 @@ def fuel_prices(db: Session = Depends(get_db)):
         except (httpx.HTTPError, ValueError) as error:
             # Shows up as a failed run in the Vercel log; the dashboard keeps the last prices with their date
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Cijene goriva nisu preuzete.") from error
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.get("/reminders", status_code=status.HTTP_204_NO_CONTENT)
+def job_reminders(db: Session = Depends(get_db)):
+    reminders.send(db)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

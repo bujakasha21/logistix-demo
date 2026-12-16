@@ -111,7 +111,7 @@ export function ToursCard({ title, items, base, radiusKm, more }: { title: strin
           {more.label}
         </Link>
       </div>
-      <div className="grid lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <ToursMap tours={items} base={base} radiusKm={radiusKm} active={active} onActive={setActive} />
         <ul className="flex flex-col divide-y divide-navy-100 lg:max-h-96 lg:overflow-y-auto lg:border-l lg:border-navy-100">
           {items.map((t) => {
@@ -126,9 +126,7 @@ export function ToursCard({ title, items, base, radiusKm, more }: { title: strin
                   onBlur={() => setActive(null)}
                   className={`flex items-center gap-3 px-4 py-3 transition-colors ${active === t.id ? "bg-hot-50" : "hover:bg-navy-50"}`}
                 >
-                  <span className={`grid size-10 shrink-0 place-items-center ${active === t.id ? "bg-hot text-on-hot" : "bg-navy-50 text-navy-700"}`}>
-                    <Icon className="size-5" strokeWidth={1.75} aria-hidden />
-                  </span>
+                  <Icon className={`size-5 shrink-0 transition-colors ${active === t.id ? "text-hot-ink" : "text-navy-500"}`} strokeWidth={1.75} aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-navy-950">
                       {t.pickup} → {t.dropoff}

@@ -65,7 +65,7 @@ export function CarrierSummary({ carrier, vehicles, phone }: { carrier: CarrierP
               const Icon = VEHICLE_ICONS[v.type] ?? Package;
               return (
                 <li key={v.id} className="flex items-center gap-3">
-                  <span className="grid size-10 shrink-0 place-items-center overflow-hidden bg-navy-50 text-navy-400">
+                  <span className="grid size-10 shrink-0 place-items-center overflow-hidden text-navy-400">
                     {/* eslint-disable-next-line @next/next/no-img-element -- uploaded photos are data URLs */}
                     {v.image ? <img src={v.image} alt="" className="size-10 object-cover" /> : <Icon className="size-5" aria-hidden />}
                   </span>

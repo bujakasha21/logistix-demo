@@ -25,7 +25,7 @@ export default async function Page({ params }: PageProps<"/dashboard/zahtjevi/[i
   return (
     <>
       <RequestHeader request={request} back={{ href: "/dashboard/zahtjevi", label: "Moji zahtjevi" }} badge={<RequestBadge request={request} />} />
-      <div className="grid gap-6 lg:grid-cols-[1fr_1.1fr] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
         <div className="flex flex-col gap-6 lg:sticky lg:top-24">
           <div className="card p-3">
             <RouteMap from={point(request.pickup_lat, request.pickup_lng)} to={point(request.dropoff_lat, request.dropoff_lng)} />

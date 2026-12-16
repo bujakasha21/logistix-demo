@@ -82,7 +82,7 @@ export default async function Page({ params }: PageProps<"/dashboard/prevoznik/[
         <Stat icon={MapPin} label="Područje" value={c.radius_km ? `${c.radius_km} km` : "–"} note={c.base_city ? `oko ${c.base_city}` : null} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <section className="card flex flex-col gap-4 p-5 sm:p-6" aria-labelledby="podrucje">
           <h2 id="podrucje" className="text-lg font-semibold text-navy-950">
             Gdje vozi

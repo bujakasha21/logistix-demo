@@ -156,7 +156,7 @@ export default async function Page() {
         )}
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[2fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         {mapped.length ? (
           <ToursCard
             title={carrierView ? "Ture u tvom krugu" : "Tvoji otvoreni zahtjevi"}
@@ -173,7 +173,7 @@ export default async function Page() {
 
       {carrierView && carrierStats && <Business stats={carrierStats} fuel={<FuelCard fuel={fuel} />} />}
 
-      <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Section
           title="Oglasi"
           count={requests.length}
@@ -244,7 +244,7 @@ function Business({ stats, fuel }: { stats: CarrierStats; fuel: React.ReactNode 
           />
         </dl>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="card flex flex-col gap-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="font-semibold text-navy-950">Zarada po mjesecima, u KM</h3>

@@ -42,7 +42,7 @@ export default async function Page() {
   const percent = Math.round((done / checklist.length) * 100);
 
   return (
-    <div className="grid gap-14 lg:grid-cols-[1fr_22rem] lg:gap-16">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-14 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16">
       <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center">
           <AvatarUpload name={user.name} image={user.image ?? null} />

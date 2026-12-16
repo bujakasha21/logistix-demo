@@ -28,9 +28,7 @@ export function EmptyState({
 }) {
   return (
     <div className="card flex flex-col items-start gap-3 px-6 py-12 sm:px-10">
-      <span className="grid size-12 place-items-center bg-hot-50 text-hot-ink">
-        <Icon className="size-6" strokeWidth={1.75} aria-hidden />
-      </span>
+      <Icon className="size-8 text-hot-ink" strokeWidth={1.5} aria-hidden />
       <h2 className="text-xl font-bold text-navy-950">{title}</h2>
       <p className="max-w-md text-navy-500">{text}</p>
       {action && (

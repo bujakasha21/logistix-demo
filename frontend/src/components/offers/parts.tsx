@@ -138,7 +138,7 @@ export function VehicleLine({ vehicle }: { vehicle: Vehicle }) {
         // eslint-disable-next-line @next/next/no-img-element
         <img src={vehicle.image} alt="" className="size-10 shrink-0 rounded-lg object-cover" />
       ) : (
-        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-navy-50">{Icon && <Icon className="size-5 text-navy-400" strokeWidth={1.5} aria-hidden />}</span>
+        Icon && <Icon className="size-6 shrink-0 text-navy-400" strokeWidth={1.5} aria-hidden />
       )}
       <span className="min-w-0 text-sm">
         <span className="block truncate font-semibold text-navy-950">{vehicle.name || VEHICLES[vehicle.type]}</span>

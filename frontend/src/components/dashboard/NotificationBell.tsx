@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarCheck, Flag, Handshake, Lock, MessageSquareText, Star, Truck, X, XCircle, type LucideIcon } from "lucide-react";
+import { Bell, CalendarCheck, CalendarClock, Flag, Handshake, Lock, MessageSquareText, Star, Truck, X, XCircle, type LucideIcon } from "lucide-react";
 import { readAllNotifications } from "@/app/dashboard/notification-actions";
 import { startProgress } from "@/components/loading/ProgressLine";
 import { timeAgo, type Notification, type NotificationKind, type NotificationList } from "@/lib/notifications";
@@ -14,6 +14,8 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   proposal: MessageSquareText,
   agreed: CalendarCheck,
   offer_rejected: XCircle,
+  tomorrow: CalendarClock,
+  rate_job: Star,
   review: Star,
   report: Flag,
 };
@@ -101,9 +103,7 @@ export function NotificationBell({ list }: { list: NotificationList }) {
                       onClick={() => go(n)}
                       className={`flex w-full items-start gap-3 px-5 py-3.5 text-left hover:bg-navy-50 sm:px-4 sm:py-3 ${unread ? "bg-hot-50/60" : ""}`}
                     >
-                      <span className={`grid size-9 shrink-0 place-items-center ${unread ? "bg-hot text-on-hot" : "bg-hot-50 text-hot-ink"}`}>
-                        <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-                      </span>
+                      <Icon className="mt-0.5 size-5 shrink-0 text-hot-ink" strokeWidth={1.75} aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className={`block text-sm ${unread ? "font-semibold text-navy-950" : "font-medium text-navy-700"}`}>{n.title}</span>
                         {n.body && <span className="block text-sm text-navy-500">{n.body}</span>}

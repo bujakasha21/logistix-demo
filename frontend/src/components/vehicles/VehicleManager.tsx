@@ -117,7 +117,7 @@ function Thumb({
       className={`${size} shrink-0 object-cover`}
     />
   ) : (
-    <span className={`${size} grid shrink-0 place-items-center bg-navy-50`}>
+    <span className={`${size} grid shrink-0 place-items-center`}>
       {Icon && (
         <Icon className="size-6 text-navy-400" strokeWidth={1.5} aria-hidden />
       )}

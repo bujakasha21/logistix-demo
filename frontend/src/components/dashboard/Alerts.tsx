@@ -16,9 +16,7 @@ export function Alerts({ items }: { items: AlertItem[] }) {
           {items.map((a) => (
             <li key={a.title}>
               <Link href={a.href} className="flex items-start gap-3 px-5 py-3.5 hover:bg-navy-50">
-                <span className={`grid size-9 shrink-0 place-items-center bg-hot-50 text-hot-ink`}>
-                  <a.icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-                </span>
+                <a.icon className="mt-0.5 size-5 shrink-0 text-hot-ink" strokeWidth={1.75} aria-hidden />
                 <span className="min-w-0">
                   <span className="block font-semibold text-navy-950">{a.title}</span>
                   <span className="block text-sm text-navy-500">{a.text}</span>

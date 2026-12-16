@@ -41,7 +41,7 @@ export default async function Page() {
         <Stat icon={Users} label="Nalozi" value={o.users} note={`${o.carriers} ${plural(o.carriers, "prevoznik", "prevoznika", "prevoznika")}, ${o.new_users} ${plural(o.new_users, "nov", "nova", "novih")} u 30 dana`} href="/dashboard/admin/korisnici" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr] lg:items-start">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
         <Section title="Promet po mjesecima">
           <p className="mb-5 text-sm text-navy-500">Cijene na koje su se dogovorili korisnici i prevoznici. Novac ne ide preko LogistiX-a.</p>
           {o.jobs_done ? <EarningsChart months={o.months} label="Promet" /> : <Empty>Još nema završenih poslova.</Empty>}
@@ -76,9 +76,7 @@ function Todo({ icon: Icon, href, label, count }: { icon: LucideIcon; href: stri
   return (
     <li>
       <Link href={href} className="flex items-center gap-3 px-2 py-3.5 font-medium text-navy-950 hover:bg-navy-50">
-        <span className="grid size-9 shrink-0 place-items-center bg-hot-50 text-hot-ink">
-          <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-        </span>
+        <Icon className="size-5 shrink-0 text-hot-ink" strokeWidth={1.75} aria-hidden />
         {label}
         <span className="ml-auto text-xl font-semibold tabular-nums">{count}</span>
       </Link>

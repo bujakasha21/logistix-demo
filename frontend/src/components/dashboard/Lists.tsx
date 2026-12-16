@@ -119,9 +119,7 @@ export function Stat({
       <div className="flex items-start justify-between gap-3">
         <p className={`text-sm font-medium ${featured ? "text-white/80" : "text-navy-600"}`}>{label}</p>
         {Icon && (
-          <span className={`grid size-9 shrink-0 place-items-center ${featured ? "bg-hot text-on-hot" : "bg-hot-50 text-hot-ink"}`}>
-            <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-          </span>
+          <Icon className={`size-5 shrink-0 ${featured ? "text-hot" : "text-hot-ink"}`} strokeWidth={1.75} aria-hidden />
         )}
       </div>
       <p className={`mt-4 text-4xl font-semibold tabular-nums ${featured ? "text-white" : "text-navy-950"}`}>{value}</p>

@@ -323,7 +323,7 @@ class Notification(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"), index=True)
-    # new_ride, offer_new, private_request, proposal, agreed, offer_rejected, review, report
+    # new_ride, offer_new, private_request, proposal, agreed, offer_rejected, tomorrow, rate_job, review, report
     kind: Mapped[str] = mapped_column(String(30))
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str | None] = mapped_column(Text)

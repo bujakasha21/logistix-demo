@@ -142,7 +142,7 @@ export default async function Home() {
 
         {/* Area: BiH with its cities and the lines between them */}
         <section className="overflow-hidden py-20 sm:py-28">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+          <div className="mx-auto grid grid-cols-[minmax(0,1fr)] max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:gap-16">
             <div className="flex flex-col gap-5">
               <h2 className="text-4xl font-light tracking-[-0.03em] text-navy-950 sm:text-6xl">Cijela Bosna i Hercegovina</h2>
               <p className="max-w-md text-base font-medium leading-relaxed text-navy-800">
@@ -193,7 +193,7 @@ export default async function Home() {
 
         {/* Carriers */}
         <section id="za-prevoznike" className="on-brand scroll-mt-6 bg-brand py-20 text-white sm:py-28">
-          <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
+          <div className="mx-auto grid grid-cols-[minmax(0,1fr)] max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-end">
             <div>
               <h2 className="text-4xl font-light tracking-[-0.03em] sm:text-6xl">Ti voziš? Ture iz tvog kraja dolaze same.</h2>
               <p className="mt-6 max-w-xl text-xl leading-relaxed text-navy-200">

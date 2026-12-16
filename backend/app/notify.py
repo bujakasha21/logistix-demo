@@ -28,6 +28,8 @@ BUTTONS = {
     "offer_new": "Pogledaj ponudu",
     "proposal": "Odgovori na prijedlog",
     "agreed": "Otvori razgovor",
+    "tomorrow": "Otvori razgovor",
+    "rate_job": "Ocijeni prevoz",
     "review": "Otvori ocjene",
     "report": "Otvori prijave",
 }
