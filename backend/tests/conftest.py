@@ -50,7 +50,8 @@ def make_token(user_id: str, **overrides) -> str:
 def db():
     connection = engine.connect()
     transaction = connection.begin()
-    session = Session(bind=connection, join_transaction_mode="create_savepoint")
+    # autoflush off like SessionLocal, or the tests would hide a missing flush
+    session = Session(bind=connection, autoflush=False, join_transaction_mode="create_savepoint")
     yield session
     session.close()
     transaction.rollback()

@@ -20,8 +20,9 @@ router = APIRouter(tags=["analytics"])
 RETURN_PICKUP_KM = 40
 
 
-def last_day(request: TransportRequest) -> date:
-    return request.transport_date_to or request.transport_date
+def job_day(offer: Offer) -> date:
+    """The day both sides agreed on; offers accepted before agreements existed have only the request's last day."""
+    return offer.agreed_date or offer.request.transport_date_to or offer.request.transport_date
 
 
 def month_keys(today: date, count: int) -> list[str]:
@@ -34,7 +35,7 @@ def month_keys(today: date, count: int) -> list[str]:
 
 @router.get("/me/carrier-stats", response_model=CarrierStats)
 def carrier_stats(user: AuthUser, db: Session = Depends(get_db)):
-    """A job is an accepted offer; it counts as done once its last transport day has passed."""
+    """A job is an accepted offer; it counts as done once its agreed day has passed."""
     if db.get(CarrierProfile, user.id) is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Samo prevoznici imaju ovu analitiku.")
     offers = db.scalars(
@@ -45,8 +46,8 @@ def carrier_stats(user: AuthUser, db: Session = Depends(get_db)):
     for o in offers:
         by_status[o.status].append(o)
     accepted = by_status[OfferStatus.ACCEPTED]
-    done = [o for o in accepted if last_day(o.request) < today]
-    upcoming = [o for o in accepted if last_day(o.request) >= today]
+    done = [o for o in accepted if job_day(o) < today]
+    upcoming = [o for o in accepted if job_day(o) >= today]
     answered = len(accepted) + len(by_status[OfferStatus.REJECTED])
 
     months = {key: MonthStats(month=key, offers=0, jobs=0, earned_km=0) for key in month_keys(today, 6)}
@@ -56,7 +57,7 @@ def carrier_stats(user: AuthUser, db: Session = Depends(get_db)):
             months[sent].offers += 1
     for o in done:
         # Earnings fall in the month the job was driven
-        key = f"{last_day(o.request):%Y-%m}"
+        key = f"{job_day(o):%Y-%m}"
         if key in months:
             months[key].jobs += 1
             months[key].earned_km += o.price_km

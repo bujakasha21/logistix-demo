@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.auth import AuthUser
 from app.db import get_db
+from app.deletion import delete_account, my_jobs, waiting_until
 from app.models import CarrierProfile, Profile, RequestStatus, Role, TransportRequest, Vehicle
-from app.schemas import MyStats, ProfileOut, ProfileUpdate, RoleIn
+from app.schemas import DeletedFiles, DeletionStatus, MyStats, ProfileOut, ProfileUpdate, RoleIn
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -79,3 +80,14 @@ def my_stats(user: AuthUser, db: Session = Depends(get_db)):
         completed_jobs=count(mine, TransportRequest.status.in_(done)),
         vehicles=db.scalar(select(func.count()).select_from(Vehicle).where(Vehicle.carrier_id == user.id)) or 0,
     )
+
+
+@router.get("/deletion", response_model=DeletionStatus)
+def deletion_status(user: AuthUser, db: Session = Depends(get_db)):
+    return DeletionStatus(waiting_until=waiting_until(my_jobs(db, user.id)))
+
+
+@router.delete("", response_model=DeletedFiles)
+def delete_me(user: AuthUser, db: Session = Depends(get_db)):
+    """Everything we keep about the user, except the sign-in itself: Better Auth removes that right after."""
+    return delete_account(db, user.id)

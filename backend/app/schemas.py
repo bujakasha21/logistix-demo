@@ -19,6 +19,18 @@ class ORMModel(BaseModel):
 
 # --- Profile ---
 
+class DeletionStatus(BaseModel):
+    # The last agreed transport that is not over; the account can be deleted after it
+    waiting_until: date | None
+
+
+class DeletedFiles(BaseModel):
+    """Image addresses the web app removes from its storage."""
+
+    vehicles: list[str]
+    requests: list[str]
+
+
 class ProfileOut(ORMModel):
     user_id: str
     role: Role

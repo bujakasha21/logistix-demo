@@ -14,12 +14,14 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.models import Notification
-from app.users import auth_users
+from app.users import DELETED_ID, auth_users
 
 log = logging.getLogger("logistix.mail")
 
 
 def notify(db: Session, user_id: str, kind: str, title: str, link: str, body: str | None = None) -> None:
+    if user_id == DELETED_ID:
+        return
     db.add(Notification(user_id=user_id, kind=kind, title=title, body=body, link=link))
     # The address is read now: no SQL can run once the commit is done
     user = auth_users(db, [user_id]).get(user_id)

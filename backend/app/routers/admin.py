@@ -13,7 +13,7 @@ from app.config import settings
 from app.db import get_db
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, Report, ReportStatus, RequestStatus, Review, Role, TransportRequest
 from app.notify import notify
-from app.routers.analytics import last_day, month_keys
+from app.routers.analytics import job_day, month_keys
 from app.routers.offers import refresh_request_status
 from app.routers.requests import OPEN, expire_overdue
 from app.schemas import (
@@ -28,7 +28,7 @@ from app.schemas import (
     ReportPerson,
     VerifyIn,
 )
-from app.users import auth_users
+from app.users import DELETED_ID, auth_users
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -63,6 +63,7 @@ def admin_rows(db: Session, user_ids: list[str] | None = None, q: str = "") -> l
         select(Profile, auth_user.c.name, auth_user.c.email)
         .join(auth_user, auth_user.c.id == Profile.user_id)
         .options(selectinload(Profile.carrier))
+        .where(Profile.user_id != DELETED_ID)
         .order_by(Profile.created_at.desc())
         .limit(300)
     )
@@ -165,9 +166,8 @@ def overview(_: Admin, db: Session = Depends(get_db)):
     jobs = db.scalars(
         select(Offer).options(selectinload(Offer.request)).where(Offer.status == OfferStatus.ACCEPTED, Offer.id.not_in(failed))
     ).all()
-    day = lambda o: o.agreed_date or last_day(o.request)
-    done = [o for o in jobs if day(o) < today]
-    upcoming = [o for o in jobs if day(o) >= today]
+    done = [o for o in jobs if job_day(o) < today]
+    upcoming = [o for o in jobs if job_day(o) >= today]
 
     months = {key: MonthStats(month=key, offers=0, jobs=0, earned_km=0) for key in month_keys(today, 6)}
     sent = func.to_char(Offer.created_at, "YYYY-MM")
@@ -175,15 +175,15 @@ def overview(_: Admin, db: Session = Depends(get_db)):
         if key in months:
             months[key].offers = offers
     for o in done:
-        key = f"{day(o):%Y-%m}"
+        key = f"{job_day(o):%Y-%m}"
         if key in months:
             months[key].jobs += 1
             months[key].earned_km += o.price_km
 
     return AdminOverview(
-        users=count(Profile),
+        users=count(Profile, Profile.user_id != DELETED_ID),
         carriers=count(Profile, Profile.role == Role.CARRIER),
-        new_users=count(Profile, Profile.created_at > func.now() - timedelta(days=30)),
+        new_users=count(Profile, Profile.user_id != DELETED_ID, Profile.created_at > func.now() - timedelta(days=30)),
         blocked=count(Profile, Profile.blocked_at.is_not(None)),
         jib_waiting=count(CarrierProfile, func.coalesce(CarrierProfile.company_id_number, "") != "", CarrierProfile.company_verified.is_(False)),
         reports_open=count(Report, Report.status == ReportStatus.OPEN),

@@ -54,6 +54,8 @@ export type MyRequest = TransportRequest & { pending_offers: number };
 export const getNearbyRequests = () => apiFetch<NearbyRequest[]>("/requests/nearby");
 export const getOpenRequests = () => apiFetch<TransportRequest[]>("/requests/open?limit=20");
 export const getCarriers = () => apiFetch<CarrierCard[]>("/carriers?limit=20");
+/** waiting_until: an agreed transport that has to pass before the account can be deleted */
+export const getDeletionStatus = () => apiFetch<{ waiting_until: string | null }>("/me/deletion");
 export const getMyStats = () => apiFetch<MyStats>("/me/stats");
 export const getMyRequests = () => apiFetch<MyRequest[]>("/requests/mine");
 export const getMyOffers = () => apiFetch<Offer[]>("/me/offers");

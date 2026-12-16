@@ -6,7 +6,7 @@ from sqlalchemy import delete
 
 from app import fuel
 from app.fuel import parse
-from app.models import FuelPrice, TransportRequest
+from app.models import FuelPrice, Offer
 from tests.test_offers import REQUEST, agree, carrier, customer_with_request
 
 PAGE = """<p>Datum ažuriranja <strong>11.12.2026</strong></p><table id="tablepress-58"><thead><tr><th>GORIVO</th><th>CIJENA</th></tr></thead>
@@ -52,8 +52,7 @@ def test_carrier_stats_count_done_and_upcoming(client, db):
     assert stats["jobs_done"] == 0 and stats["acceptance_rate"] == 100 and len(stats["months"]) == 6
 
     # Once the day has passed the job counts as done and earned
-    request = db.get(TransportRequest, request_id)
-    request.transport_date = date.today() - timedelta(days=3)
+    db.get(Offer, offer["id"]).agreed_date = date.today() - timedelta(days=3)
     db.flush()
     stats = client.get("/me/carrier-stats", headers=headers).json()
     assert stats["jobs_done"] == 1 and stats["earned_km"] == 300

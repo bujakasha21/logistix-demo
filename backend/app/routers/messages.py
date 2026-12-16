@@ -19,7 +19,7 @@ from app.db import get_db
 from app.models import Message, MessageKind, Offer, OfferStatus, ProposalStatus, RequestStatus, TransportRequest
 from app.notify import notify
 from app.routers.offers import get_offer, get_request, is_still_open, load_offers, offers_out
-from app.users import auth_users
+from app.users import DELETED_ID, auth_users, first_name
 from app.schemas import ConversationOut, MessageIn, MessageOut, OfferOut, ProposalIn, ThreadOut, UnreadOut
 
 router = APIRouter(tags=["messages"])
@@ -29,6 +29,10 @@ WRITABLE = (OfferStatus.PENDING, OfferStatus.ACCEPTED)
 
 def is_customer(offer: Offer, user_id: str) -> bool:
     return offer.request.customer_id == user_id
+
+
+def other_side(offer: Offer, user_id: str) -> str:
+    return offer.carrier_id if is_customer(offer, user_id) else offer.request.customer_id
 
 
 def own_offer(db: Session, offer_id: int, user_id: str) -> Offer:
@@ -45,7 +49,7 @@ def other_names(db: Session, offers: list[Offer], viewer_id: str) -> dict[int, s
     return {
         o.id: (o.carrier.display_name or "Prevoznik")
         if is_customer(o, viewer_id)
-        else (users[o.request.customer_id].name or "Korisnik").split()[0]
+        else first_name(users[o.request.customer_id])
         for o in offers
     }
 
@@ -134,7 +138,7 @@ def thread(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
         as_customer=is_customer(offer, user.id),
         other_name=out.carrier.display_name if is_customer(offer, user.id) else other_names(db, [offer], user.id)[offer.id],
         messages=[message_out(m, user.id) for m in messages],
-        can_write=offer.status in WRITABLE,
+        can_write=offer.status in WRITABLE and other_side(offer, user.id) != DELETED_ID,
         can_propose=offer.status == OfferStatus.PENDING and is_still_open(offer.request),
         date_from=first,
         date_to=last,
@@ -144,7 +148,7 @@ def thread(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
 @router.post("/offers/{offer_id}/messages", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
 def send_message(offer_id: int, data: MessageIn, user: AuthUser, db: Session = Depends(get_db)):
     offer = own_offer(db, offer_id, user.id)
-    if offer.status not in WRITABLE:
+    if offer.status not in WRITABLE or other_side(offer, user.id) == DELETED_ID:
         raise HTTPException(status.HTTP_409_CONFLICT, "Ovaj razgovor je zatvoren.")
     limits.check(db, user.id, "message")
     message = Message(offer_id=offer.id, sender_id=user.id, body=data.body.strip())
@@ -178,8 +182,7 @@ def propose(offer_id: int, data: ProposalIn, user: AuthUser, db: Session = Depen
         proposal_status=ProposalStatus.PENDING,
     )
     db.add(proposal)
-    other = offer.carrier_id if is_customer(offer, user.id) else offer.request.customer_id
-    notify(db, other, "proposal", f"Novi prijedlog: {data.price_km} KM, {day(data.transport_date)}", f"/dashboard/poruke/{offer.id}",
+    notify(db, other_side(offer, user.id), "proposal", f"Novi prijedlog: {data.price_km} KM, {day(data.transport_date)}", f"/dashboard/poruke/{offer.id}",
            f"{offer.request.pickup_city} → {offer.request.dropoff_city}. Potvrdi ili predloži drugo.")
     db.commit()
     return message_out(proposal, user.id)
@@ -224,6 +227,8 @@ def accept_proposal(message_id: int, user: AuthUser, db: Session = Depends(get_d
         other.status = OfferStatus.REJECTED
         system_message(db, other.id, "Korisnik je izabrao drugog prevoznika.")
         notify(db, other.carrier_id, "offer_rejected", "Korisnik je izabrao drugog prevoznika", f"/dashboard/ture/{offer.request_id}", f"{route}.")
+    # The accepted proposal must be in the database before the update below looks for waiting ones
+    db.flush()
     db.execute(
         update(Message)
         .where(Message.offer_id.in_(select(Offer.id).where(Offer.request_id == offer.request_id)), Message.proposal_status == ProposalStatus.PENDING)

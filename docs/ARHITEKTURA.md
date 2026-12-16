@@ -95,6 +95,7 @@ Javno       GET /stats/public
 Dogovor     GET /me/conversations · /me/unread · GET/POST /offers/{id}/messages
 Ocjene      GET /me/reviews · /me/reviews/due · POST /offers/{id}/review
 Prijave     POST /reports
+Nalog       GET /me/deletion · DELETE /me (zove ga Better Auth `beforeDelete`)
 Admin       GET /admin/overview · /admin/jobs · /admin/reports
 Raspored    GET /cron/fuel-prices (Vercel, jednom dnevno)
 ```
@@ -147,5 +148,6 @@ Poruke između korisnika i prevoznika, povratne ture u UI-ju (API već postoji),
 | 7 | `feature/notifications` ✅ | zvonce + mail (D10, D11) | ponuda, privatni zahtjev, prijedlog, dogovor, odbijanje, ocjena; mail tek poslije commita, nikad na .test |
 | 8 | `feature/admin` ✅ | admin (E12) | `is_admin` na profilu (daje se samo skriptom `scripts.make_admin`), blokada = 423 na svakom endpointu + otkaz otvorenog, potvrda JIB-a |
 | 9 | `chore/tests-deploy`, `feature/fuel-cron` ✅ | testovi, limiti, deploy (F13–F15) | Vercel + Neon u Frankfurtu (`docs/DEPLOY.md`); limit prijave po IP-u radi i live (Vercel prepiše lažni X-Forwarded-For, provjereno 16.12.2026), akcije po nalogu (`rate_events`), cijene goriva svaki dan preko Vercel crona |
+| 10 | `feature/delete-account` ✅ | brisanje naloga iz profila | link na mail + dugme; otvoreno se briše, završeni poslovi prelaze na zajednički red `deleted-user` (`app/deletion.py`); dogovoren prevoz mora prvo proći |
 
 Svaka stavka: backend (model → migracija → šema → router → pytest), zatim frontend, provjera u browseru, commit tek kad Davor kaže.

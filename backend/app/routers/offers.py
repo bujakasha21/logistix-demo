@@ -21,7 +21,7 @@ from app.models import CarrierProfile, Message, Offer, OfferStatus, Profile, Req
 from app.routers.requests import OPEN, distance_km, expire_overdue
 from app.schemas import Contact, OfferCarrier, OfferIn, OfferOut, RequestDetail, RequestOut, VehicleOut
 from app.notify import notify
-from app.users import auth_users
+from app.users import DELETED_ID, auth_users, first_name
 
 router = APIRouter(tags=["offers"])
 
@@ -75,7 +75,7 @@ def offers_out(db: Session, offers: list[Offer], viewer_id: str) -> list[OfferOu
                 ),
                 vehicle=VehicleOut.model_validate(o.vehicle) if o.vehicle else None,
                 request=RequestOut.model_validate(o.request),
-                contact=contact(other) if o.status == OfferStatus.ACCEPTED else None,
+                contact=contact(other) if o.status == OfferStatus.ACCEPTED and other != DELETED_ID else None,
                 agreed_date=o.agreed_date,
             )
         )
@@ -131,7 +131,7 @@ def request_detail(request_id: int, user: AuthUser, db: Session = Depends(get_db
     return RequestDetail(
         **RequestOut.model_validate(request).model_dump(),
         is_mine=is_mine,
-        customer_name=(customer.name or "Korisnik").split()[0],
+        customer_name=first_name(customer),
         distance_km=distance,
         pending_offers=pending_count(db, request.id),
         my_offer=offers_out(db, [mine], user.id)[0] if mine else None,

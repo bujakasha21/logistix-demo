@@ -3,6 +3,7 @@ import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
 import { Pool } from "pg";
 import { sendMail } from "./mail";
+import { removeImage } from "./uploads";
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -36,6 +37,30 @@ export const auth = betterAuth({
         subject: "Potvrdi email – LogistiX",
         text: `Zdravo ${user.name},\n\nOtvori link da potvrdiš email adresu:\n${url}`,
       });
+    },
+  },
+  user: {
+    deleteUser: {
+      enabled: true,
+      deleteTokenExpiresIn: 60 * 60,
+      // The mail leads to our own page with a button, not straight to the deletion
+      sendDeleteAccountVerification: async ({ user, token }) => {
+        await sendMail({
+          to: user.email,
+          subject: "Brisanje naloga – LogistiX",
+          text: `Zdravo ${user.name},\n\nOtvori link da obrišeš nalog (važi 1 sat):\n${process.env.BETTER_AUTH_URL}/dashboard/profil/obrisi?token=${token}\n\nAko nisi tražio/la brisanje, ignoriši ovaj mail. Nalog ostaje kakav jeste.`,
+        });
+      },
+      // Our data first: if the API refuses (a transport is agreed), the sign-in stays too
+      beforeDelete: async () => {
+        const { apiFetch } = await import("./session");
+        const files = await apiFetch<{ vehicles: string[]; requests: string[] }>("/me", { method: "DELETE" });
+        await Promise.all([
+          ...files.vehicles.map((url) => removeImage("vehicles", url)),
+          ...files.requests.map((url) => removeImage("requests", url)),
+        ]);
+      },
+      afterDelete: (user) => removeImage("avatars", user.image),
     },
   },
   socialProviders: {
@@ -88,6 +113,7 @@ export const auth = betterAuth({
       // Mails cost money and annoy people: 5 per hour
       "/request-password-reset": { window: 60 * 60, max: 5 },
       "/send-verification-email": { window: 60 * 60, max: 5 },
+      "/delete-user": { window: 60 * 60, max: 5 },
     },
   },
   // OAuth errors (e.g. Facebook without email) go back to the sign-in page with ?error=

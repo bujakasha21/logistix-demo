@@ -20,7 +20,8 @@ const transport =
     : null;
 
 export async function sendMail({ to, subject, text }: Mail) {
-  if (!transport) {
+  // .test addresses (demo and test accounts) never exist, so nothing is sent to them
+  if (!transport || to.endsWith(".test")) {
     console.log(`\n📧 Mail za ${to}\nNaslov: ${subject}\n${text}\n`);
     return;
   }

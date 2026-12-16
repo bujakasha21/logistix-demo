@@ -57,6 +57,7 @@ async function api(token: string, method: string, path: string, body: unknown) {
 export default async function globalSetup() {
   await removeE2EUsers(db); // leftovers from a run that was stopped
   await db.query(`DELETE FROM "rateLimit" WHERE key LIKE $1`, [`${E2E_IP}|%`]);
+  await db.query(`DELETE FROM "rateLimit" WHERE key LIKE '%|/delete-user'`);
   const run = Date.now().toString(36);
   const password = randomBytes(18).toString("base64url");
   const customer = { name: "E2E Korisnik", email: `e2e-customer-${run}@logistix.test` };

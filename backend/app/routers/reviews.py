@@ -17,10 +17,10 @@ from app.db import get_db
 from app.models import Offer, OfferStatus, RequestStatus, Review, TransportRequest
 from app.notify import notify
 from app.ratings import is_published, rating_stats
-from app.routers.messages import is_customer, other_names, own_offer
+from app.routers.messages import is_customer, other_names, other_side, own_offer
 from app.routers.offers import load_offers, offers_out
 from app.schemas import DueReview, MyReviews, ReviewIn, ReviewOut
-from app.users import auth_users
+from app.users import DELETED_ID, auth_users, first_name
 
 router = APIRouter(tags=["reviews"])
 
@@ -42,6 +42,9 @@ def due(user: AuthUser, db: Session = Depends(get_db)):
             Offer.status == OfferStatus.ACCEPTED,
             Offer.agreed_date < date.today(),
             Offer.id.not_in(reviewed),
+            # Nobody is left to rate
+            Offer.carrier_id != DELETED_ID,
+            TransportRequest.customer_id != DELETED_ID,
         )
         .order_by(Offer.agreed_date)
     )
@@ -61,7 +64,7 @@ def review(offer_id: int, data: ReviewIn, user: AuthUser, db: Session = Depends(
     if db.scalar(select(Review.id).where(Review.offer_id == offer.id, Review.author_id == user.id)):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ovaj posao si već ocijenio.")
 
-    subject = offer.carrier_id if is_customer(offer, user.id) else offer.request.customer_id
+    subject = other_side(offer, user.id)
     db.add(Review(offer_id=offer.id, author_id=user.id, subject_id=subject, **data.model_dump()))
     db.flush()
 
@@ -95,7 +98,7 @@ def reviews_out(db: Session, reviews: list[Review], viewer_id: str) -> list[Revi
         name = (
             r.offer.carrier.display_name or "Prevoznik"
             if other == r.offer.carrier_id
-            else (users[r.offer.request.customer_id].name or "Korisnik").split()[0]
+            else first_name(users[r.offer.request.customer_id])
         )
         result.append(
             ReviewOut(

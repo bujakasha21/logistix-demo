@@ -2,7 +2,7 @@
 
 from datetime import date, timedelta
 
-from tests.test_offers import REQUEST, carrier, customer_with_request
+from tests.test_offers import REQUEST, agree, carrier, customer_with_request
 
 DAY = REQUEST["transport_date"]
 
@@ -66,6 +66,16 @@ def test_agreement_needs_both_sides(client, db):
     rival_thread = client.get(f"/offers/{rival_offer['id']}/messages", headers=rival).json()
     assert rival_thread["offer"]["status"] == "rejected" and not rival_thread["can_propose"]
     assert "drugog prevoznika" in rival_thread["messages"][-1]["body"]
+
+
+def test_confirmed_proposal_stays_accepted(client, db):
+    customer, request_id = customer_with_request(client, db)
+    driver = carrier(client, db)
+    offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 200}, headers=driver).json()
+    agree(client, customer, driver, offer["id"], 200)
+    db.expire_all()
+    messages = client.get(f"/offers/{offer['id']}/messages", headers=driver).json()["messages"]
+    assert [m["proposal_status"] for m in messages if m["kind"] == "proposal"] == ["accepted"]
 
 
 def test_new_proposal_replaces_the_old_one(client, db):

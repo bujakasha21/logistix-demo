@@ -4,6 +4,15 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 
+# Stands in for deleted accounts on the jobs that the other side keeps (app/deletion.py)
+DELETED_ID = "deleted-user"
+
+
+def first_name(user) -> str:
+    """Customers are shown to others by first name only."""
+    return user.name if user.id == DELETED_ID else (user.name or "Korisnik").split()[0]
+
+
 def auth_users(db: Session, ids: list[str]) -> dict:
     """id -> row with name, email, image."""
     if not ids:

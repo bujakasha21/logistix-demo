@@ -9,7 +9,7 @@ from app.db import get_db
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, Review, Role
 from app.ratings import is_published, rating_stats
 from app.schemas import CarrierCard, CarrierPublic, PublicReview, VehicleOut
-from app.users import auth_users
+from app.users import auth_users, first_name
 
 router = APIRouter(prefix="/carriers", tags=["carriers"])
 
@@ -80,8 +80,7 @@ def carrier_profile(carrier_id: str, user: AuthUser, db: Session = Depends(get_d
             PublicReview(
                 rating=r.rating,
                 comment=r.comment,
-                # Customers are shown by first name only, as everywhere else
-                author_name=(users[r.author_id].name or "Korisnik").split()[0],
+                author_name=first_name(users[r.author_id]),
                 pickup_city=r.offer.request.pickup_city,
                 dropoff_city=r.offer.request.dropoff_city,
                 created_at=r.created_at,

@@ -5,11 +5,12 @@ import { Stat } from "@/components/dashboard/Lists";
 import { SignOutButton } from "@/components/dashboard/SignOutButton";
 import { NAV, ROLE_LABEL, areaOf } from "@/components/dashboard/nav";
 import { getCarrierProfile, getVehicles } from "@/lib/carrier";
-import { getMyStats } from "@/lib/dashboard";
+import { getDeletionStatus, getMyStats } from "@/lib/dashboard";
 import { requireProfile } from "@/lib/profile";
 import { formatDate } from "@/lib/requests";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { CarrierSummary } from "./CarrierSummary";
+import { DeleteAccount } from "./DeleteAccount";
 import { ProfileForm } from "./ProfileForm";
 import { RoleSwitch } from "./RoleSwitch";
 
@@ -19,10 +20,11 @@ export default async function Page() {
   const { user, profile } = await requireProfile("/dashboard/profil");
   const area = areaOf(profile);
   const carrierView = area === "carrier";
-  const [stats, carrier, vehicles] = await Promise.all([
+  const [stats, carrier, vehicles, deletion] = await Promise.all([
     getMyStats(),
     carrierView ? getCarrierProfile() : null,
     carrierView ? getVehicles() : [],
+    getDeletionStatus(),
   ]);
   const carrierReady = carrier !== null && carrier.setup_step >= 4;
   const more = NAV[area].filter((item) => !item.mobile);
@@ -71,6 +73,22 @@ export default async function Page() {
           <section className="card p-5 sm:p-6">
             <h2 className="mb-4 text-lg font-semibold text-navy-950">Uloga</h2>
             <RoleSwitch role={profile.role} />
+          </section>
+        )}
+
+        {area !== "admin" && (
+          <section className="card p-5 sm:p-6">
+            <h2 className="text-lg font-semibold text-navy-950">Brisanje naloga</h2>
+            {deletion.waiting_until ? (
+              <p className="mt-2 text-navy-600">
+                Imaš dogovoren prevoz i druga strana računa na tebe. Nalog možeš obrisati poslije {formatDate(deletion.waiting_until)}
+              </p>
+            ) : (
+              <>
+                <p className="mt-2 mb-5 text-navy-600">Briše nalog i tvoje podatke zauvijek. Prvo ti na mail šaljemo link za potvrdu.</p>
+                <DeleteAccount email={user.email} />
+              </>
+            )}
           </section>
         )}
       </div>

@@ -14,6 +14,8 @@ const started = new Date();
 test.afterAll(async () => {
   // The report goes away with its users, but the real admin's bell would keep the line about it
   await db.query(`DELETE FROM notifications WHERE kind = 'report' AND created_at > $1`, [started]);
+  // The finished job now belongs to the shared "deleted user", so it does not go away with the e2e accounts
+  await db.query(`DELETE FROM requests WHERE customer_id = 'deleted-user' AND created_at > $1`, [started]);
   await db.end();
 });
 
@@ -90,4 +92,26 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await expect(customer.getByText("Prijava je poslana administratoru", { exact: false })).toBeVisible();
   const reports = await db.query(`SELECT status, reason FROM reports WHERE offer_id = $1`, [offerId]);
   expect(reports.rows).toEqual([{ status: "open", reason: "other" }]);
+
+  // 8. The customer deletes their account: the link from the mail, then the button; the carrier keeps the job
+  const customerId = await db.query(`SELECT customer_id FROM requests WHERE id = $1`, [requestId]).then((r) => r.rows[0].customer_id);
+  await customer.goto("/dashboard/profil");
+  await customer.getByRole("button", { name: "Pošalji link za brisanje" }).click();
+  await expect(customer.getByText("Poslali smo link", { exact: false })).toBeVisible();
+  const mailed = await db.query(`SELECT identifier FROM verification WHERE value = $1`, [customerId]);
+  const token = mailed.rows[0].identifier.replace("delete-account-", "");
+  await customer.goto(`/dashboard/profil/obrisi?token=pogresan`);
+  await customer.getByRole("button", { name: "Obriši nalog zauvijek" }).click();
+  await expect(customer.getByText("Link je istekao", { exact: false })).toBeVisible();
+  await customer.goto(`/dashboard/profil/obrisi?token=${token}`);
+  await customer.getByRole("button", { name: "Obriši nalog zauvijek" }).click();
+  await expect(customer.getByText("Nalog je obrisan.")).toBeVisible();
+  expect((await db.query(`SELECT 1 FROM "user" WHERE id = $1`, [customerId])).rowCount).toBe(0);
+  await customer.goto("/dashboard");
+  await expect(customer).toHaveURL(/\/prijava/);
+
+  await carrier.goto(`/dashboard/poruke/${offerId}`);
+  await expect(carrier.getByText("Korisnik je obrisao nalog.")).toBeVisible();
+  await expect(carrier.getByText("Obrisan korisnik").first()).toBeVisible();
+  await carrier.screenshot({ path: "e2e/.results/obrisan-razgovor.png" });
 });

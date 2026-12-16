@@ -108,7 +108,7 @@ export function Conversation({ initial }: { initial: Thread }) {
       {thread.can_write ? (
         <Composer busy={pending} onSend={(body, done) => act(() => sendMessage(offer.id, body), done)} />
       ) : (
-        <p className="border-t border-navy-100 pt-4 text-sm text-navy-500">Razgovor je zatvoren jer ponuda više nije aktivna.</p>
+        <p className="border-t border-navy-100 pt-4 text-sm text-navy-500">{offer.status === "accepted" ? "Razgovor je zatvoren jer je druga strana obrisala nalog." : "Razgovor je zatvoren jer ponuda više nije aktivna."}</p>
       )}
     </div>
   );
