@@ -1,4 +1,4 @@
-export type NotificationKind = "offer_new" | "private_request" | "proposal" | "agreed" | "offer_rejected" | "review";
+export type NotificationKind = "offer_new" | "private_request" | "proposal" | "agreed" | "offer_rejected" | "review" | "report";
 
 export type Notification = {
   id: number;

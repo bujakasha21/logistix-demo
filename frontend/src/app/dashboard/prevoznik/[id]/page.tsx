@@ -5,6 +5,7 @@ import { Avatar } from "@/components/dashboard/Avatar";
 import { Stat } from "@/components/dashboard/Lists";
 import { RouteMap } from "@/components/offers/RouteMap";
 import { VehicleLine } from "@/components/offers/parts";
+import { ReportButton } from "@/components/reports/ReportButton";
 import { ButtonLink } from "@/components/ui";
 import { getCarrierPublic } from "@/lib/dashboard";
 import { plural } from "@/lib/format";
@@ -167,6 +168,8 @@ export default async function Page({ params }: PageProps<"/dashboard/prevoznik/[
           </ButtonLink>
         </section>
       )}
+
+      {!own && !profile.is_admin && <ReportButton target="carrier" id={c.user_id} label="Prijavi prevoznika" />}
     </div>
   );
 }

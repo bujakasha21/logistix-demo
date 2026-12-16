@@ -1,6 +1,6 @@
-"""Admin: the user list, blocking, and confirming a company's JIB. Only profiles with is_admin."""
+"""Admin: the overview, users, jobs and reports. Only profiles with is_admin."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -11,11 +11,24 @@ from app.auth import AuthUser, CurrentUser
 from app.chat import system_message
 from app.config import settings
 from app.db import get_db
-from app.models import CarrierProfile, Offer, OfferStatus, Profile, RequestStatus, TransportRequest
+from app.models import CarrierProfile, Offer, OfferStatus, Profile, Report, ReportStatus, RequestStatus, Review, Role, TransportRequest
 from app.notify import notify
+from app.routers.analytics import last_day, month_keys
 from app.routers.offers import refresh_request_status
-from app.routers.requests import OPEN
-from app.schemas import AdminCarrier, AdminUser, BlockIn, VerifyIn
+from app.routers.requests import OPEN, expire_overdue
+from app.schemas import (
+    AdminCarrier,
+    AdminJob,
+    AdminOverview,
+    AdminReport,
+    AdminUser,
+    BlockIn,
+    MonthStats,
+    ReportClose,
+    ReportPerson,
+    VerifyIn,
+)
+from app.users import auth_users
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -138,3 +151,161 @@ def verify(user_id: str, data: VerifyIn, _: Admin, db: Session = Depends(get_db)
     carrier.company_verified = data.verified
     db.commit()
     return admin_rows(db, [user_id])[0]
+
+
+@router.get("/overview", response_model=AdminOverview)
+def overview(_: Admin, db: Session = Depends(get_db)):
+    """The whole marketplace in numbers. The money is what customers and carriers agreed on; none of it goes through LogistiX."""
+    expire_overdue(db)
+    today = date.today()
+    count = lambda model, *where: db.scalar(select(func.count()).select_from(model).where(*where)) or 0
+
+    # An agreed job that either side says did not happen is not counted
+    failed = select(Review.offer_id).where(Review.happened.is_(False))
+    jobs = db.scalars(
+        select(Offer).options(selectinload(Offer.request)).where(Offer.status == OfferStatus.ACCEPTED, Offer.id.not_in(failed))
+    ).all()
+    day = lambda o: o.agreed_date or last_day(o.request)
+    done = [o for o in jobs if day(o) < today]
+    upcoming = [o for o in jobs if day(o) >= today]
+
+    months = {key: MonthStats(month=key, offers=0, jobs=0, earned_km=0) for key in month_keys(today, 6)}
+    sent = func.to_char(Offer.created_at, "YYYY-MM")
+    for key, offers in db.execute(select(sent, func.count()).where(Offer.status != OfferStatus.WITHDRAWN).group_by(sent)):
+        if key in months:
+            months[key].offers = offers
+    for o in done:
+        key = f"{day(o):%Y-%m}"
+        if key in months:
+            months[key].jobs += 1
+            months[key].earned_km += o.price_km
+
+    return AdminOverview(
+        users=count(Profile),
+        carriers=count(Profile, Profile.role == Role.CARRIER),
+        new_users=count(Profile, Profile.created_at > func.now() - timedelta(days=30)),
+        blocked=count(Profile, Profile.blocked_at.is_not(None)),
+        jib_waiting=count(CarrierProfile, func.coalesce(CarrierProfile.company_id_number, "") != "", CarrierProfile.company_verified.is_(False)),
+        reports_open=count(Report, Report.status == ReportStatus.OPEN),
+        requests=count(TransportRequest),
+        requests_open=count(TransportRequest, TransportRequest.status.in_(OPEN)),
+        offers=count(Offer, Offer.status != OfferStatus.WITHDRAWN),
+        jobs_done=len(done),
+        jobs_upcoming=len(upcoming),
+        done_km=sum(o.price_km for o in done),
+        upcoming_km=sum(o.price_km for o in upcoming),
+        avg_job_km=round(sum(o.price_km for o in jobs) / len(jobs)) if jobs else None,
+        months=list(months.values()),
+    )
+
+
+@router.get("/jobs", response_model=list[AdminJob])
+def jobs(_: Admin, db: Session = Depends(get_db), q: str = ""):
+    """Every request, newest first, with the agreed carrier and price once there is one."""
+    expire_overdue(db)
+    query = (
+        select(TransportRequest, auth_user.c.name, auth_user.c.email)
+        .join(auth_user, auth_user.c.id == TransportRequest.customer_id)
+        .order_by(TransportRequest.created_at.desc(), TransportRequest.id.desc())
+        .limit(300)
+    )
+    if q.strip():
+        like = f"%{q.strip().lower()}%"
+        columns = (TransportRequest.cargo, TransportRequest.pickup_city, TransportRequest.dropoff_city, auth_user.c.name, auth_user.c.email)
+        query = query.where(or_(*(func.lower(c).like(like) for c in columns)))
+    rows = db.execute(query).all()
+    ids = [r.id for r, _, _ in rows]
+    offers = dict(
+        db.execute(
+            select(Offer.request_id, func.count())
+            .where(Offer.request_id.in_(ids), Offer.status != OfferStatus.WITHDRAWN)
+            .group_by(Offer.request_id)
+        ).all()
+    )
+    agreed = {
+        o.request_id: o
+        for o in db.scalars(
+            select(Offer).options(selectinload(Offer.carrier)).where(Offer.request_id.in_(ids), Offer.status == OfferStatus.ACCEPTED)
+        )
+    }
+    result = []
+    for r, name, email in rows:
+        offer = agreed.get(r.id)
+        result.append(
+            AdminJob(
+                id=r.id,
+                category=r.category,
+                cargo=r.cargo,
+                pickup_city=r.pickup_city,
+                dropoff_city=r.dropoff_city,
+                transport_date=r.transport_date,
+                transport_date_to=r.transport_date_to,
+                status=r.status,
+                created_at=r.created_at,
+                private=r.target_carrier_id is not None,
+                customer_name=name,
+                customer_email=email,
+                offers=offers.get(r.id, 0),
+                carrier_id=offer.carrier_id if offer else None,
+                carrier_name=(offer.carrier.display_name or "Prevoznik") if offer else None,
+                price_km=offer.price_km if offer else None,
+                agreed_date=offer.agreed_date if offer else None,
+            )
+        )
+    return result
+
+
+def report_rows(db: Session, *where) -> list[AdminReport]:
+    """Reports with both people, the open ones first."""
+    rows = db.scalars(
+        select(Report)
+        .options(selectinload(Report.request))
+        .where(*where)
+        .order_by((Report.status != ReportStatus.OPEN), Report.created_at.desc())
+        .limit(300)
+    ).all()
+    people = auth_users(db, [uid for r in rows for uid in (r.reporter_id, r.subject_id)])
+    subjects = {p.user_id: p for p in db.scalars(select(Profile).where(Profile.user_id.in_([r.subject_id for r in rows])))}
+    totals = dict(db.execute(select(Report.subject_id, func.count()).group_by(Report.subject_id)).all())
+
+    def person(user_id: str) -> ReportPerson:
+        user = people.get(user_id)
+        return ReportPerson(user_id=user_id, name=(user and user.name) or "Bez imena", email=user.email if user else None)
+
+    return [
+        AdminReport(
+            id=r.id,
+            reporter=person(r.reporter_id),
+            subject=person(r.subject_id),
+            subject_blocked=subjects[r.subject_id].blocked_at is not None,
+            subject_is_carrier=subjects[r.subject_id].role == Role.CARRIER,
+            subject_reports=totals[r.subject_id],
+            reason=r.reason,
+            details=r.details,
+            status=r.status,
+            created_at=r.created_at,
+            closed_at=r.closed_at,
+            source="conversation" if r.offer_id else "request" if r.request_id else "profile",
+            route=f"{r.request.pickup_city} → {r.request.dropoff_city}" if r.request else None,
+        )
+        for r in rows
+    ]
+
+
+@router.get("/reports", response_model=list[AdminReport])
+def reports(_: Admin, db: Session = Depends(get_db)):
+    return report_rows(db)
+
+
+@router.post("/reports/{report_id}/close", response_model=AdminReport)
+def close_report(report_id: int, data: ReportClose, _: Admin, db: Session = Depends(get_db)):
+    """Mark a report resolved or dismissed. Blocking the person is a separate step."""
+    report = db.get(Report, report_id, with_for_update=True)
+    if report is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Prijava ne postoji.")
+    if data.status == ReportStatus.OPEN or report.status != ReportStatus.OPEN:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Prijava je već zatvorena.")
+    report.status = data.status
+    report.closed_at = datetime.now(timezone.utc)
+    db.commit()
+    return report_rows(db, Report.id == report_id)[0]

@@ -1,12 +1,15 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { auth } from "./auth";
 
 const API_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000";
 
-export async function getSession() {
-  return auth.api.getSession({ headers: await headers() });
-}
+/** Cached per request, like everything the layout and the page both ask for */
+export const getSession = cache(async () => auth.api.getSession({ headers: await headers() }));
+
+/** One token per request: minting it reads the session and the signing key from the database */
+const getToken = cache(async () => (await auth.api.getToken({ headers: await headers() })).token);
 
 export class ApiError extends Error {
   constructor(
@@ -22,7 +25,7 @@ export class ApiError extends Error {
  * Better Auth mints a short-lived JWT, so the token never reaches browser JavaScript.
  */
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const { token } = await auth.api.getToken({ headers: await headers() });
+  const token = await getToken();
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     cache: "no-store",

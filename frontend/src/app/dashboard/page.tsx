@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { CalendarCheck, Clock, FileText, Handshake, MapPinned, MessagesSquare, Star, Truck, Users } from "lucide-react";
 import { ButtonLink } from "@/components/ui";
 import { CarrierList, Empty, RequestList, Section, Stat } from "@/components/dashboard/Lists";
@@ -38,6 +39,8 @@ const point = (lat: string | number | null | undefined, lng: string | number | n
 
 export default async function Page() {
   const { user, profile } = await requireProfile();
+  // Where sign-in leads; an admin has their own overview
+  if (profile.is_admin) redirect("/dashboard/admin");
   const firstName = user.name.split(" ")[0];
   const carrierView = profile.role === "carrier";
   const [stats, requests, carriers, carrier, nearby, offers, carrierStats, fuel, mine, due, unread] = await Promise.all([

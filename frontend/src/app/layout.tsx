@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Manrope } from "next/font/google";
 import { cookies } from "next/headers";
+import { ProgressLine } from "@/components/loading/ProgressLine";
 import "./globals.css";
 
 const mainFont = Manrope({
@@ -29,7 +30,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const dark = (await cookies()).get("theme")?.value === "dark";
   return (
     <html lang="sr" data-scroll-behavior="smooth" className={`motion-safe:scroll-smooth ${mainFont.variable} ${monoFont.variable} h-full antialiased${dark ? " dark" : ""}`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        <ProgressLine />
+        {children}
+      </body>
     </html>
   );
 }

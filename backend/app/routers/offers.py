@@ -101,17 +101,23 @@ def get_offer(db: Session, offer_id: int) -> Offer:
     return offer
 
 
+def visible_request(db: Session, request_id: int, viewer_id: str) -> tuple[TransportRequest, Offer | None]:
+    """The request and the viewer's own offer on it, or 404 if the viewer may not see it."""
+    request = get_request(db, request_id)
+    mine = db.scalar(load_offers().where(Offer.request_id == request.id, Offer.carrier_id == viewer_id))
+    # Closed requests stay visible only to the owner and to carriers who made an offer
+    shown = request.target_carrier_id in (None, viewer_id)
+    if not (request.customer_id == viewer_id or mine or (shown and is_still_open(request))):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Zahtjev ne postoji.")
+    return request, mine
+
+
 @router.get("/requests/{request_id}", response_model=RequestDetail)
 def request_detail(request_id: int, user: AuthUser, db: Session = Depends(get_db)):
     """A request as its owner sees it, or as a carrier sees it (with their own offer)."""
     expire_overdue(db)
-    request = get_request(db, request_id)
+    request, mine = visible_request(db, request_id, user.id)
     is_mine = request.customer_id == user.id
-    mine = db.scalar(load_offers().where(Offer.request_id == request.id, Offer.carrier_id == user.id))
-    # Closed requests stay visible only to the owner and to carriers who made an offer
-    shown = request.target_carrier_id in (None, user.id)
-    if not (is_mine or mine or (shown and is_still_open(request))):
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Zahtjev ne postoji.")
 
     carrier = db.get(CarrierProfile, user.id)
     distance = None

@@ -11,7 +11,7 @@ export type Profile = {
   phone: string | null;
   city: string | null;
   created_at: string;
-  /** Sees the Administracija page; still a customer or carrier like everyone else */
+  /** Gets the admin pages instead of the customer or carrier ones */
   is_admin: boolean;
 };
 

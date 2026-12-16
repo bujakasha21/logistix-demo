@@ -9,7 +9,13 @@ const db = connect();
 const asUser = (browser: Browser, file: string) => browser.newContext({ storageState: file }).then((c) => c.newPage());
 const cargo = `E2E ormar i 5 kutija ${Date.now().toString(36)}`;
 
-test.afterAll(() => db.end());
+const started = new Date();
+
+test.afterAll(async () => {
+  // The report goes away with its users, but the real admin's bell would keep the line about it
+  await db.query(`DELETE FROM notifications WHERE kind = 'report' AND created_at > $1`, [started]);
+  await db.end();
+});
 
 test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   const customer = await asUser(browser, "e2e/.customer.json");
@@ -74,4 +80,14 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await customer.goto("/dashboard");
   await customer.getByRole("button", { name: /Obavještenja/ }).click();
   await expect(customer.getByText("Ocjene su objavljene")).toBeVisible();
+
+  // 7. The customer reports the carrier from the conversation
+  await customer.goto(`/dashboard/poruke/${offerId}`);
+  await customer.getByRole("button", { name: "Prijavi prevoznika" }).click();
+  await customer.getByText("Nešto drugo", { exact: true }).click();
+  await customer.getByLabel("Šta se desilo?").fill("E2E prijava");
+  await customer.getByRole("button", { name: "Pošalji prijavu" }).click();
+  await expect(customer.getByText("Prijava je poslana administratoru", { exact: false })).toBeVisible();
+  const reports = await db.query(`SELECT status, reason FROM reports WHERE offer_id = $1`, [offerId]);
+  expect(reports.rows).toEqual([{ status: "open", reason: "other" }]);
 });

@@ -1,11 +1,11 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, RequestCategory, RequestSize, RequestStatus, Role, VehicleType
+from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, ReportReason, ReportStatus, RequestCategory, RequestSize, RequestStatus, Role, VehicleType
 
 
 # Request photos are our own uploads only; the file name pattern matches what the web app saves
@@ -444,3 +444,81 @@ class BlockIn(BaseModel):
 
 class VerifyIn(BaseModel):
     verified: bool
+
+
+class AdminOverview(BaseModel):
+    users: int
+    carriers: int
+    # Last 30 days
+    new_users: int
+    blocked: int
+    jib_waiting: int
+    reports_open: int
+    requests: int
+    requests_open: int
+    offers: int
+    # Agreed jobs: the transport day has passed / is still ahead, with what the two sides agreed on
+    jobs_done: int
+    jobs_upcoming: int
+    done_km: int
+    upcoming_km: int
+    avg_job_km: int | None
+    months: list[MonthStats]
+
+
+class AdminJob(BaseModel):
+    id: int
+    category: RequestCategory
+    cargo: str
+    pickup_city: str
+    dropoff_city: str
+    transport_date: date
+    transport_date_to: date | None
+    status: RequestStatus
+    created_at: datetime
+    private: bool
+    customer_name: str | None
+    customer_email: str | None
+    offers: int
+    # Only once agreed
+    carrier_id: str | None
+    carrier_name: str | None
+    price_km: int | None
+    agreed_date: date | None
+
+
+class ReportIn(BaseModel):
+    """What is reported: a carrier's profile, a request (its customer) or a conversation (the other side)."""
+
+    target: Literal["carrier", "request", "offer"]
+    id: str = Field(min_length=1, max_length=100)
+    reason: ReportReason
+    details: str = Field(min_length=5, max_length=2000)
+
+
+class ReportPerson(BaseModel):
+    user_id: str
+    name: str
+    email: str | None
+
+
+class AdminReport(BaseModel):
+    id: int
+    reporter: ReportPerson
+    subject: ReportPerson
+    subject_blocked: bool
+    subject_is_carrier: bool
+    # All reports about this person, this one included
+    subject_reports: int
+    reason: ReportReason
+    details: str
+    status: ReportStatus
+    created_at: datetime
+    closed_at: datetime | None
+    # profile, request or conversation
+    source: Literal["profile", "request", "conversation"]
+    route: str | None
+
+
+class ReportClose(BaseModel):
+    status: ReportStatus

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { ApiError, apiFetch } from "./session";
 import type { CarrierStats, FuelPrices } from "./analytics";
@@ -73,7 +74,7 @@ export type ReturnTrip = TransportRequest & { from_dropoff_km: number; to_base_k
 export const getReturnTrips = (id: number) => apiFetch<ReturnTrip[]>(`/requests/${id}/return-trips`);
 
 export const getConversations = () => apiFetch<Conversation[]>("/me/conversations");
-export const getUnread = () => apiFetch<{ count: number }>("/me/unread");
+export const getUnread = cache(() => apiFetch<{ count: number }>("/me/unread"));
 
 /** A conversation the user is one side of; anything else is a 404 page */
 export async function getThread(offerId: number) {
@@ -89,5 +90,5 @@ export async function getThread(offerId: number) {
 /** Agreed jobs whose day is over and the user has not rated yet */
 export type DueReview = { offer: Offer; as_customer: boolean; other_name: string };
 export const getNotifications = () => apiFetch<NotificationList>("/me/notifications");
-export const getDueReviews = () => apiFetch<DueReview[]>("/me/reviews/due");
+export const getDueReviews = cache(() => apiFetch<DueReview[]>("/me/reviews/due"));
 export const getMyReviews = () => apiFetch<MyReviews>("/me/reviews");

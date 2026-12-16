@@ -109,6 +109,20 @@ class ProposalStatus(enum.StrEnum):
     SUPERSEDED = "superseded"
 
 
+class ReportReason(enum.StrEnum):
+    SPAM = "spam"
+    FRAUD = "fraud"
+    RUDE = "rude"
+    NO_SHOW = "no_show"
+    OTHER = "other"
+
+
+class ReportStatus(enum.StrEnum):
+    OPEN = "open"
+    RESOLVED = "resolved"
+    DISMISSED = "dismissed"
+
+
 class Profile(Base):
     """Data every user has, regardless of role."""
 
@@ -119,7 +133,8 @@ class Profile(Base):
     phone: Mapped[str | None] = mapped_column(String(32))
     city: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
-    # Admin is a flag, not a third role: an admin still uses the app as a customer or carrier
+    # Admin is a flag, not a third role: the web app shows an admin only the admin pages,
+    # and the role comes back when the flag is taken away
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # A blocked account gets 423 from every endpoint
     blocked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -306,13 +321,39 @@ class Notification(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"), index=True)
-    # offer_new, private_request, proposal, agreed, offer_rejected, review
+    # offer_new, private_request, proposal, agreed, offer_rejected, review, report
     kind: Mapped[str] = mapped_column(String(30))
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str | None] = mapped_column(Text)
     link: Mapped[str] = mapped_column(String(300))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Report(Base):
+    """A user tells the admin about another user: from their profile, a request or a conversation."""
+
+    __tablename__ = "reports"
+    __table_args__ = (
+        # One open report per pair, even if the form is sent twice at the same moment
+        Index("uq_reports_one_open", "reporter_id", "subject_id", unique=True, postgresql_where=text("status = 'open'")),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reporter_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"))
+    subject_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"), index=True)
+    # Where it was sent from; both empty for a report from the carrier's profile
+    request_id: Mapped[int | None] = mapped_column(ForeignKey("requests.id", ondelete="SET NULL"))
+    offer_id: Mapped[int | None] = mapped_column(ForeignKey("offers.id", ondelete="SET NULL"))
+    reason: Mapped[ReportReason] = mapped_column(str_enum(ReportReason))
+    details: Mapped[str] = mapped_column(Text)
+    status: Mapped[ReportStatus] = mapped_column(
+        str_enum(ReportStatus), default=ReportStatus.OPEN, server_default=ReportStatus.OPEN.value
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    request: Mapped[TransportRequest | None] = relationship()
 
 
 class RateEvent(Base):

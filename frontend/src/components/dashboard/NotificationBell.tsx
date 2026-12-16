@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarCheck, Handshake, Lock, MessageSquareText, Star, XCircle, type LucideIcon } from "lucide-react";
+import { Bell, CalendarCheck, Flag, Handshake, Lock, MessageSquareText, Star, XCircle, type LucideIcon } from "lucide-react";
 import { readAllNotifications, readNotification } from "@/app/dashboard/notification-actions";
+import { startProgress } from "@/components/loading/ProgressLine";
 import { timeAgo, type Notification, type NotificationKind, type NotificationList } from "@/lib/notifications";
 
 const ICONS: Record<NotificationKind, LucideIcon> = {
@@ -13,6 +14,7 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   agreed: CalendarCheck,
   offer_rejected: XCircle,
   review: Star,
+  report: Flag,
 };
 
 /** The bell in the top bar: unread count, and the newest notifications in a panel */
@@ -38,6 +40,7 @@ export function NotificationBell({ list }: { list: NotificationList }) {
 
   const go = (n: Notification) => {
     setOpen(false);
+    startProgress();
     router.push(n.link);
     if (!n.read_at) start(() => readNotification(n.id));
   };

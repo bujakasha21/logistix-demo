@@ -8,7 +8,7 @@ that price and day, the other offers are rejected and the request is agreed.
 from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
@@ -59,15 +59,21 @@ def message_out(message: Message, viewer_id: str) -> MessageOut:
     return MessageOut.model_validate(message).model_copy(update={"mine": message.sender_id == viewer_id})
 
 
-def unread_count(db: Session, offer: Offer, viewer_id: str) -> int:
-    read_at = offer.customer_read_at if is_customer(offer, viewer_id) else offer.carrier_read_at
-    query = select(func.count()).select_from(Message).where(
-        Message.offer_id == offer.id,
-        or_(Message.sender_id.is_(None), Message.sender_id != viewer_id),
+def unread_counts(db: Session, user_id: str) -> dict[int, int]:
+    """Per offer, the messages the user has not read yet (their own do not count); offers without any are left out."""
+    read_at = case((TransportRequest.customer_id == user_id, Offer.customer_read_at), else_=Offer.carrier_read_at)
+    query = (
+        select(Message.offer_id, func.count())
+        .join(Offer, Offer.id == Message.offer_id)
+        .join(TransportRequest, TransportRequest.id == Offer.request_id)
+        .where(
+            or_(Offer.carrier_id == user_id, TransportRequest.customer_id == user_id),
+            or_(Message.sender_id.is_(None), Message.sender_id != user_id),
+            or_(read_at.is_(None), Message.created_at > read_at),
+        )
+        .group_by(Message.offer_id)
     )
-    if read_at is not None:
-        query = query.where(Message.created_at > read_at)
-    return db.scalar(query) or 0
+    return {offer_id: count for offer_id, count in db.execute(query)}
 
 
 def my_offers(db: Session, user_id: str) -> list[Offer]:
@@ -91,13 +97,14 @@ def conversations(user: AuthUser, db: Session = Depends(get_db)):
         )
     }
     names = other_names(db, offers, user.id)
+    waiting = unread_counts(db, user.id)
     result = [
         ConversationOut(
             offer=out,
             as_customer=is_customer(o, user.id),
             other_name=names[o.id],
             last_message=message_out(latest[o.id], user.id) if o.id in latest else None,
-            unread=unread_count(db, o, user.id),
+            unread=waiting.get(o.id, 0),
         )
         for o, out in zip(offers, offers_out(db, offers, user.id))
     ]
@@ -106,7 +113,7 @@ def conversations(user: AuthUser, db: Session = Depends(get_db)):
 
 @router.get("/me/unread", response_model=UnreadOut)
 def unread(user: AuthUser, db: Session = Depends(get_db)):
-    return UnreadOut(count=sum(unread_count(db, o, user.id) for o in my_offers(db, user.id)))
+    return UnreadOut(count=sum(unread_counts(db, user.id).values()))
 
 
 @router.get("/offers/{offer_id}/messages", response_model=ThreadOut)

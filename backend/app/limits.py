@@ -16,6 +16,7 @@ LIMITS: dict[str, tuple[int, int]] = {
     "proposal": (20, 60 * 60),  # price and day proposals
     "message": (60, 10 * 60),
     "request": (20, 24 * 60 * 60),  # new transport requests
+    "report": (10, 24 * 60 * 60),  # reports to the admin
 }
 
 

@@ -8,7 +8,7 @@ import { Badge } from "@/components/offers/parts";
 import { Alert, Button, inputClass } from "@/components/ui";
 import type { AdminUser } from "@/lib/admin";
 import { formatDate } from "@/lib/requests";
-import { blockUser, unblockUser, verifyCarrier } from "./actions";
+import { blockUser, unblockUser, verifyCarrier } from "../actions";
 
 /** One account: who it is, what it did, and the admin's actions on it */
 export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {

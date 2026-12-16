@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { ApiError, apiFetch } from "./session";
 
 export type CarrierType = "individual" | "company";
@@ -33,14 +34,14 @@ export type Vehicle = {
 export type VehicleInput = Omit<Vehicle, "id">;
 
 /** null while the backend routes from docs/zadatak-backend.md do not exist yet. */
-export async function getCarrierProfile() {
+export const getCarrierProfile = cache(async () => {
   try {
     return await apiFetch<CarrierProfile>("/me/carrier-profile");
   } catch (error) {
     if (error instanceof ApiError && (error.status === 404 || error.status === 405)) return null;
     throw error;
   }
-}
+});
 
 export async function getVehicles() {
   try {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { Stat } from "@/components/dashboard/Lists";
 import { SignOutButton } from "@/components/dashboard/SignOutButton";
-import { NAV, ROLE_LABEL } from "@/components/dashboard/nav";
+import { NAV, ROLE_LABEL, areaOf } from "@/components/dashboard/nav";
 import { getCarrierProfile, getVehicles } from "@/lib/carrier";
 import { getMyStats } from "@/lib/dashboard";
 import { requireProfile } from "@/lib/profile";
@@ -17,14 +17,15 @@ export const metadata: Metadata = { title: "Profil" };
 
 export default async function Page() {
   const { user, profile } = await requireProfile("/dashboard/profil");
-  const carrierView = profile.role === "carrier";
+  const area = areaOf(profile);
+  const carrierView = area === "carrier";
   const [stats, carrier, vehicles] = await Promise.all([
     getMyStats(),
     carrierView ? getCarrierProfile() : null,
     carrierView ? getVehicles() : [],
   ]);
   const carrierReady = carrier !== null && carrier.setup_step >= 4;
-  const more = NAV[profile.role].filter((item) => !item.mobile);
+  const more = NAV[area].filter((item) => !item.mobile);
 
   const checklist = [
     { label: "Profilna slika", done: Boolean(user.image), hint: "Ljudi radije biraju profil sa slikom." },
@@ -45,17 +46,19 @@ export default async function Page() {
           <div>
             <h1 className="text-3xl font-bold text-navy-950 sm:text-4xl">{user.name}</h1>
             <p className="mt-1 text-navy-500">
-              {ROLE_LABEL[profile.role]}, član od {formatDate(profile.created_at)}
+              {ROLE_LABEL[area]}, član od {formatDate(profile.created_at)}
             </p>
             <p className="text-sm text-navy-400">{user.email}</p>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Stat label="zahtjeva ukupno" value={stats.requests_total} />
-          <Stat label="završenih poslova" value={stats.completed_jobs} />
-          {carrierView ? <Stat label="vozila" value={stats.vehicles} /> : <Stat label="aktivnih zahtjeva" value={stats.requests_open} />}
-        </div>
+        {area !== "admin" && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <Stat label="zahtjeva ukupno" value={stats.requests_total} />
+            <Stat label="završenih poslova" value={stats.completed_jobs} />
+            {carrierView ? <Stat label="vozila" value={stats.vehicles} /> : <Stat label="aktivnih zahtjeva" value={stats.requests_open} />}
+          </div>
+        )}
 
         <section className="card p-5 sm:p-6">
           <h2 className="mb-6 text-lg font-semibold text-navy-950">Podaci</h2>
@@ -64,10 +67,12 @@ export default async function Page() {
 
         {carrier && carrierReady && <CarrierSummary carrier={carrier} vehicles={vehicles} phone={profile.phone} />}
 
-        <section className="card p-5 sm:p-6">
-          <h2 className="mb-4 text-lg font-semibold text-navy-950">Uloga</h2>
-          <RoleSwitch role={profile.role} />
-        </section>
+        {area !== "admin" && (
+          <section className="card p-5 sm:p-6">
+            <h2 className="mb-4 text-lg font-semibold text-navy-950">Uloga</h2>
+            <RoleSwitch role={profile.role} />
+          </section>
+        )}
       </div>
 
       <aside className="flex flex-col gap-10">

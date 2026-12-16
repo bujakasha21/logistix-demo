@@ -4,14 +4,13 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ShieldCheck, MapPin, Plus, Search, Truck, UserRound } from "lucide-react";
-import type { Role } from "@/lib/profile";
+import { ChevronDown, MapPin, Plus, Search, Truck, UserRound } from "lucide-react";
 import { ButtonLink, Logo } from "@/components/ui";
 import type { NotificationList } from "@/lib/notifications";
 import { Avatar } from "./Avatar";
 import { NotificationBell } from "./NotificationBell";
 import { SignOutButton } from "./SignOutButton";
-import { NAV, ROLE_LABEL, type NavItem } from "./nav";
+import { NAV, ROLE_LABEL, type Area, type NavItem } from "./nav";
 
 const NAV_HREFS = new Set(Object.values(NAV).flat().map((item) => item.href));
 
@@ -24,7 +23,7 @@ function isActive(pathname: string, href: string) {
 export type NavSummary = {
   /** Carrier: "Istočno Sarajevo, 50 km" */
   area: string | null;
-  /** Messages the user has not read yet */
+  /** Messages the user has not read yet; for the admin, open reports */
   unread: number;
 };
 
@@ -38,7 +37,7 @@ function UnreadCount({ count }: { count: number }) {
   );
 }
 
-function ProfileMenu({ role, name, image, admin }: { role: Role; name: string; image: string | null; admin: boolean }) {
+function ProfileMenu({ area, name, image }: { area: Area; name: string; image: string | null }) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
@@ -72,7 +71,7 @@ function ProfileMenu({ role, name, image, admin }: { role: Role; name: string; i
         </span>
         <span className="hidden flex-col leading-tight sm:flex">
           <span className="max-w-40 truncate text-sm font-semibold text-navy-950">{name}</span>
-          <span className="text-xs text-navy-500">{ROLE_LABEL[role]}</span>
+          <span className="text-xs text-navy-500">{ROLE_LABEL[area]}</span>
         </span>
         <ChevronDown className={`hidden size-4 text-navy-400 transition-transform sm:block ${open ? "rotate-180" : ""}`} aria-hidden />
       </button>
@@ -82,7 +81,7 @@ function ProfileMenu({ role, name, image, admin }: { role: Role; name: string; i
             <UserRound className="size-4 text-navy-400" aria-hidden />
             Profil
           </Link>
-          {role === "carrier" && (
+          {area === "carrier" && (
             <>
               <Link role="menuitem" href="/pocetak/prevoznik?korak=3" className={item}>
                 <MapPin className="size-4 text-navy-400" aria-hidden />
@@ -94,12 +93,6 @@ function ProfileMenu({ role, name, image, admin }: { role: Role; name: string; i
               </Link>
             </>
           )}
-          {admin && (
-            <Link role="menuitem" href="/dashboard/admin" className={item}>
-              <ShieldCheck className="size-4 text-navy-400" aria-hidden />
-              Administracija
-            </Link>
-          )}
           <div className="my-2 h-px bg-navy-100" />
           <SignOutButton className="w-full px-4 py-2.5 text-left text-sm font-medium text-navy-500 hover:bg-navy-50 hover:text-red-600" />
         </div>
@@ -109,21 +102,19 @@ function ProfileMenu({ role, name, image, admin }: { role: Role; name: string; i
 }
 
 export function TopNav({
-  role,
+  area,
   name,
   image,
   summary,
   notifications,
-  admin = false,
 }: {
-  role: Role;
+  area: Area;
   name: string;
   image: string | null;
   summary: NavSummary;
   notifications: NotificationList;
-  admin?: boolean;
 }) {
-  const carrier = role === "carrier";
+  const carrier = area === "carrier";
 
   return (
     <header className="sticky top-0 z-30 bg-card/95 backdrop-blur">
@@ -154,16 +145,18 @@ export function TopNav({
               </ButtonLink>
             </span>
           ) : (
-            <span className="hidden sm:block">
-              <ButtonLink href="/dashboard/zahtjevi/novi" className="h-10 px-4">
-                <Plus className="size-4" aria-hidden />
-                Novi zahtjev
-              </ButtonLink>
-            </span>
+            area === "customer" && (
+              <span className="hidden sm:block">
+                <ButtonLink href="/dashboard/zahtjevi/novi" className="h-10 px-4">
+                  <Plus className="size-4" aria-hidden />
+                  Novi zahtjev
+                </ButtonLink>
+              </span>
+            )
           )}
           <ThemeToggle />
           <NotificationBell list={notifications} />
-          <ProfileMenu role={role} name={name} image={image} admin={admin} />
+          <ProfileMenu area={area} name={name} image={image} />
         </div>
       </div>
       <div className="h-px bg-navy-100" />
@@ -171,9 +164,7 @@ export function TopNav({
   );
 }
 
-const ADMIN_ITEM: NavItem = { href: "/dashboard/admin", label: "Administracija", icon: ShieldCheck };
-
-export function SideNav({ role, unread, admin = false }: { role: Role; unread: number; admin?: boolean }) {
+export function SideNav({ area, unread }: { area: Area; unread: number }) {
   const pathname = usePathname();
   return (
     <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-deep px-4 pb-6 lg:flex">
@@ -181,12 +172,11 @@ export function SideNav({ role, unread, admin = false }: { role: Role; unread: n
         <Logo light />
       </div>
       <nav aria-label="Glavni meni" className="flex flex-1 flex-col gap-1">
-        {NAV[role].filter((item) => !item.bottom).map((item) => (
+        {NAV[area].filter((item) => !item.bottom).map((item) => (
           <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} unread={item.unread ? unread : 0} />
         ))}
         <div className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-4">
-          {admin && <SideLink item={ADMIN_ITEM} active={isActive(pathname, ADMIN_ITEM.href)} />}
-          {NAV[role].filter((item) => item.bottom).map((item) => (
+          {NAV[area].filter((item) => item.bottom).map((item) => (
             <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} />
           ))}
         </div>
@@ -217,9 +207,9 @@ function SideLink({ item, active, unread = 0 }: { item: NavItem; active: boolean
   );
 }
 
-export function BottomNav({ role, unread }: { role: Role; unread: number }) {
+export function BottomNav({ area, unread }: { area: Area; unread: number }) {
   const pathname = usePathname();
-  const items = NAV[role].filter((item) => item.mobile);
+  const items = NAV[area].filter((item) => item.mobile);
   return (
     <nav
       aria-label="Glavni meni"

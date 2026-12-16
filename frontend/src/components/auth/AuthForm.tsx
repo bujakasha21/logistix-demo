@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { authClient, signIn, signUp } from "@/lib/auth-client";
+import { startProgress } from "@/components/loading/ProgressLine";
 import { authErrorMessage } from "@/lib/auth-errors";
 import { Alert, Button, Field, ProgressLine } from "@/components/ui";
 import { SocialButtons } from "./SocialButtons";
@@ -57,6 +58,7 @@ export function AuthForm({
       if (error.code === "EMAIL_NOT_VERIFIED") setUnverified(true);
       return setError(authErrorMessage(error.code, error.status));
     }
+    startProgress();
     window.location.href = next;
   };
 

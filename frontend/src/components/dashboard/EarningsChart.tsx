@@ -18,7 +18,7 @@ function niceMax(value: number) {
  * Earnings per month: one series, so one color and no legend. Hover or focus a column for
  * the month's jobs and offers; the same numbers are in the table below the chart.
  */
-export function EarningsChart({ months }: { months: MonthStats[] }) {
+export function EarningsChart({ months, label: measure = "Zarada" }: { months: MonthStats[]; label?: string }) {
   const [active, setActive] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   const max = niceMax(Math.max(...months.map((m) => m.earned_km)));
@@ -73,7 +73,7 @@ export function EarningsChart({ months }: { months: MonthStats[] }) {
                     >
                       <p className="font-semibold text-navy-950 capitalize">{monthName(m.month)}</p>
                       <p className="tabular-nums">
-                        Zarada: <strong className="text-navy-950">{formatNumber(m.earned_km)} KM</strong>
+                        {measure}: <strong className="text-navy-950">{formatNumber(m.earned_km)} KM</strong>
                       </p>
                       <p className="tabular-nums">Odrađeno poslova: {m.jobs}</p>
                       <p className="tabular-nums">Poslano ponuda: {m.offers}</p>
@@ -95,11 +95,11 @@ export function EarningsChart({ months }: { months: MonthStats[] }) {
         {table ? "Sakrij tabelu" : "Prikaži kao tabelu"}
       </button>
       <table className={table ? "w-full text-left text-sm" : "sr-only"}>
-        <caption className="sr-only">Zarada, poslovi i ponude po mjesecima</caption>
+        <caption className="sr-only">{measure}, poslovi i ponude po mjesecima</caption>
         <thead className="text-xs text-navy-500">
           <tr className="border-b border-navy-100">
             <th className="py-2 font-medium">Mjesec</th>
-            <th className="py-2 text-right font-medium">Zarada</th>
+            <th className="py-2 text-right font-medium">{measure}</th>
             <th className="py-2 text-right font-medium">Poslova</th>
             <th className="py-2 text-right font-medium">Ponuda</th>
           </tr>

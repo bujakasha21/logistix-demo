@@ -31,7 +31,7 @@ Pravila iz `PLAN.md` ostaju: samo BiH, besplatno na startu, prevoznik može biti
 |---|---|---|
 | **Korisnik** (customer) | objavljuje zahtjeve, dopisuje se, potvrđuje dogovor, ocjenjuje | radi |
 | **Prevoznik** (carrier) | čarobnjak (ko si, vozila, područje, usluge), ture u području, ponude, dogovor u razgovoru, ocjenjuje | radi |
-| **Admin** | blokira naloge, potvrđuje firme (JIB), rješava prijave | **ne postoji** |
+| **Admin** | vidi promet i sve poslove, blokira naloge, potvrđuje firme (JIB), rješava prijave (`reports`) | ima svoj meni na `/dashboard/admin`; privatne razgovore ne čita |
 
 Jedan nalog ima jednu ulogu u isto vrijeme, a uloga se može promijeniti na profilu (`PUT /me/role`).
 

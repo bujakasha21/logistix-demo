@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarX2 } from "lucide-react";
 import { OfferPanel } from "@/components/offers/OfferPanel";
+import { ReportButton } from "@/components/reports/ReportButton";
 import { RouteMap } from "@/components/offers/RouteMap";
 import { TripCalc } from "@/components/offers/TripCalc";
 import { OfferBadge, RequestFacts, RequestHeader } from "@/components/offers/parts";
@@ -98,6 +99,7 @@ export default async function Page({ params }: PageProps<"/dashboard/ture/[id]">
           <p className="px-1 text-sm text-navy-500">
             Naručilac: <span className="font-medium text-navy-800">{request.customer_name}</span>. Telefon i e-mail vidiš kad prihvati tvoju ponudu.
           </p>
+          <ReportButton target="request" id={request.id} label="Prijavi zahtjev" />
           {returns.length > 0 && <ReturnTrips trips={returns} />}
         </div>
         <div className="lg:sticky lg:top-24">

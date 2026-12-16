@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Package } from "lucide-react";
+import { startProgress } from "@/components/loading/ProgressLine";
 import { CATEGORY_ICONS } from "@/lib/requests";
 import type { Map as LeafletMap, Polyline } from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -45,7 +46,10 @@ export function ToursMap({ tours, base, radiusKm, active, onActive }: { tours: M
         const line = L.polyline([t.from, t.to], { color: DEEP, weight: 3, opacity: 0.75 }).bindTooltip(t.label, { sticky: true }).addTo(m);
         line.on("mouseover", () => onActive(t.id));
         line.on("mouseout", () => onActive(null));
-        line.on("click", () => router.push(t.href));
+        line.on("click", () => {
+          startProgress();
+          router.push(t.href);
+        });
         lines.current.set(t.id, line);
         L.circleMarker(t.from, { radius: 4, weight: 2, color: "#fff", fillColor: DEEP, fillOpacity: 1, interactive: false }).addTo(m);
         L.circleMarker(t.to, { radius: 4, weight: 2, color: "#fff", fillColor: BLUE, fillOpacity: 1, interactive: false }).addTo(m);

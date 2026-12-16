@@ -10,7 +10,7 @@ from sqlalchemy import text
 
 from app.config import settings
 from app.db import SessionLocal
-from app.models import Profile
+from app.models import Profile, Role
 
 
 def main() -> None:
@@ -24,9 +24,13 @@ def main() -> None:
 
     with SessionLocal() as db:
         user_id = db.scalar(text('SELECT id FROM "user" WHERE lower(email) = lower(:email)'), {"email": args.email})
-        profile = db.get(Profile, user_id) if user_id else None
+        if user_id is None:
+            raise SystemExit(f"Nema korisnika za {args.email}. Prvo se registruj.")
+        profile = db.get(Profile, user_id)
         if profile is None:
-            raise SystemExit(f"Nema korisnika sa profilom za {args.email}.")
+            # An admin skips the role choice; the role only matters if the rights are taken away
+            profile = Profile(user_id=user_id, role=Role.CUSTOMER)
+            db.add(profile)
         profile.is_admin = not args.remove
         db.commit()
         print(f"{args.email}: {'admin' if profile.is_admin else 'nije admin'}")
