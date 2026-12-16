@@ -30,7 +30,7 @@ export function RequestActions({ id, status, pendingOffers }: { id: number; stat
             {pendingOffers > 0 && (pendingOffers === 1 ? ", a ponuda koja čeka se odbija" : `, a ${pendingOffers} ponude koje čekaju se odbijaju`)}.
           </p>
           <div className="flex flex-wrap items-center gap-5">
-            <Button type="button" onClick={cancel} loading={pending} className="bg-red-600 hover:bg-red-700">
+            <Button type="button" onClick={cancel} loading={pending} className="bg-hot! text-on-hot! hover:bg-hot/85!">
               Da, otkaži
             </Button>
             <button type="button" onClick={() => setConfirming(false)} className="text-sm font-medium text-navy-500 hover:text-navy-950">
@@ -45,7 +45,7 @@ export function RequestActions({ id, status, pendingOffers }: { id: number; stat
               Izmijeni
             </ButtonLink>
           )}
-          <button type="button" onClick={() => setConfirming(true)} className="text-sm font-medium text-navy-500 hover:text-red-600">
+          <button type="button" onClick={() => setConfirming(true)} className="text-sm font-medium text-navy-500 hover:text-hot-ink">
             Otkaži zahtjev
           </button>
         </div>

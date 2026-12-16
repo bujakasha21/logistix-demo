@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { useState } from "react";
-import { Menu, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { ButtonLink, Logo } from "@/components/ui";
+import { GridLines } from "./GridLines";
 
 const LINKS = [
   { href: "#kako-radi", label: "Kako radi" },
@@ -12,25 +13,45 @@ const LINKS = [
   { href: "#pitanja", label: "Pitanja" },
 ];
 
+/** Desktop link: a line draws in under it from the left, and leaves to the right */
+const underline =
+  "relative py-1 after:absolute after:inset-x-0 after:bottom-0 after:h-px after:origin-right after:scale-x-0 after:bg-hot after:transition-transform after:duration-300 after:ease-out hover:after:origin-left hover:after:scale-x-100 motion-reduce:after:transition-none";
+
 export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = useState(false);
   const account = signedIn
     ? { href: "/dashboard", label: "Moj nalog" }
     : { href: "/prijava", label: "Prijava" };
 
+  // While the menu covers the screen the page behind it stays still; Escape or a wider window closes it
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const wide = window.matchMedia("(min-width: 48rem)");
+    document.documentElement.style.overflow = "hidden";
+    document.addEventListener("keydown", onKey);
+    wide.addEventListener("change", close);
+    return () => {
+      document.documentElement.style.overflow = "";
+      document.removeEventListener("keydown", onKey);
+      wide.removeEventListener("change", close);
+    };
+  }, [open]);
+
   return (
     <header className="on-brand absolute inset-x-0 top-0 z-30">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+      <div className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
         <Logo light />
 
         <nav aria-label="Glavni meni" className="hidden items-center gap-8 md:flex">
           {LINKS.map((link) => (
-            <a key={link.href} href={link.href} className="text-sm font-medium text-navy-200 transition-colors hover:text-white">
+            <a key={link.href} href={link.href} className={`text-sm font-medium text-navy-200 transition-colors hover:text-white ${underline}`}>
               {link.label}
             </a>
           ))}
           <ThemeToggle onDark />
-          <Link href={account.href} className="text-sm font-semibold text-white hover:underline">
+          <Link href={account.href} className={`text-sm font-semibold text-white ${underline}`}>
             {account.label}
           </Link>
           <ButtonLink href="/dashboard/zahtjevi/novi" className="py-2.5">
@@ -44,32 +65,60 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           aria-expanded={open}
           aria-controls="mobilni-meni"
           aria-label={open ? "Zatvori meni" : "Otvori meni"}
-          className="grid size-11 place-items-center rounded-lg text-white hover:bg-navy-800 md:hidden"
+          className="relative -mr-2.5 size-11 md:hidden"
         >
-          {open ? <X className="size-6" /> : <Menu className="size-6" />}
+          {/* Two lines that turn into an X */}
+          {["-translate-y-[4.5px]", "translate-y-[4.5px]"].map((apart, i) => (
+            <span
+              key={apart}
+              aria-hidden
+              className={`absolute top-1/2 left-2.5 -mt-px h-[1.5px] w-6 bg-white transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] motion-reduce:transition-none ${open ? (i ? "-rotate-45" : "rotate-45") : apart}`}
+            />
+          ))}
         </button>
       </div>
 
-      {open && (
-        <nav id="mobilni-meni" aria-label="Glavni meni" className="mx-5 rounded-lg bg-surface p-2 md:hidden">
-          {LINKS.map((link) => (
-            <a
-              key={link.href}
+      <MobileMenu open={open} close={() => setOpen(false)} account={account} />
+    </header>
+  );
+}
+
+/** Phones: a full-screen graphite sheet unrolls from the top, the hero's grid draws itself, then the links rise one by one */
+function MobileMenu({ open, close, account }: { open: boolean; close: () => void; account: { href: string; label: string } }) {
+  const rise = (i: number) => ({
+    className: `transition-[translate,opacity] duration-500 ease-out motion-reduce:transition-none ${open ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"}`,
+    style: { transitionDelay: open ? `${250 + i * 70}ms` : "0ms" },
+  });
+  const links = [...LINKS, account];
+  return (
+    <div
+      id="mobilni-meni"
+      inert={!open}
+      className={`fixed inset-0 isolate flex flex-col overflow-y-auto bg-brand px-5 pt-28 pb-8 text-white transition-[clip-path,visibility] duration-600 ease-[cubic-bezier(0.76,0,0.24,1)] motion-reduce:transition-none sm:px-8 md:hidden ${
+        open ? "visible [clip-path:inset(0)]" : "invisible [clip-path:inset(0_0_100%_0)]"
+      }`}
+    >
+      <GridLines row="top-[72%]" drawn={open} />
+      <nav aria-label="Glavni meni" className="flex flex-col">
+        {links.map((link, i) => (
+          <div key={link.href} {...rise(i)}>
+            <Link
               href={link.href}
-              onClick={() => setOpen(false)}
-              className="block rounded-md px-4 py-3 font-medium text-navy-900 hover:bg-navy-50"
+              onClick={close}
+              className="group flex items-center justify-between border-b border-white/15 py-5 text-[2rem] leading-tight font-light tracking-[-0.03em] active:text-hot"
             >
               {link.label}
-            </a>
-          ))}
-          <Link href={account.href} className="block rounded-md px-4 py-3 font-semibold text-navy-900 hover:bg-navy-50">
-            {account.label}
-          </Link>
-          <ButtonLink href="/dashboard/zahtjevi/novi" className="mt-2 w-full">
-            Objavi zahtjev
-          </ButtonLink>
-        </nav>
-      )}
-    </header>
+              <ArrowRight className="size-6 text-white/50 transition-transform group-active:translate-x-1" strokeWidth={1.25} aria-hidden />
+            </Link>
+          </div>
+        ))}
+      </nav>
+      <div {...rise(links.length)} className={`${rise(links.length).className} mt-auto flex items-center gap-4 pt-10`}>
+        <ButtonLink href="/dashboard/zahtjevi/novi" className="h-14 flex-1 text-base">
+          Objavi zahtjev
+        </ButtonLink>
+        <ThemeToggle onDark />
+      </div>
+    </div>
   );
 }

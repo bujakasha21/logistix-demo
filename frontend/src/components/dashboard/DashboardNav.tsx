@@ -3,22 +3,15 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, MapPin, Search, Truck, UserRound } from "lucide-react";
+import { MapPin, Search } from "lucide-react";
 import { ButtonLink, Logo } from "@/components/ui";
 import type { NotificationList } from "@/lib/notifications";
-import { Avatar } from "./Avatar";
 import { NewRequestButton } from "./NewRequestButton";
 import { NotificationBell } from "./NotificationBell";
-import { SignOutButton } from "./SignOutButton";
-import { NAV, ROLE_LABEL, type Area, type NavItem } from "./nav";
-
-const NAV_HREFS = new Set(Object.values(NAV).flat().map((item) => item.href));
-
-function isActive(pathname: string, href: string) {
-  if (href === "/dashboard") return pathname === href;
-  return pathname === href || (pathname.startsWith(`${href}/`) && !NAV_HREFS.has(pathname));
-}
+import { ProfileMenu } from "./ProfileMenu";
+import { SidebarTrigger } from "./Sidebar";
+import { UnreadCount } from "./UnreadCount";
+import { NAV, isActive, type Area } from "./nav";
 
 /** What the top bar shows besides the logo: the carrier's area and what is waiting */
 export type NavSummary = {
@@ -27,80 +20,6 @@ export type NavSummary = {
   /** Messages the user has not read yet; for the admin, open reports */
   unread: number;
 };
-
-function UnreadCount({ count }: { count: number }) {
-  if (count <= 0) return null;
-  return (
-    <span className="grid h-[18px] min-w-[18px] place-items-center rounded-full bg-signal px-1 text-[11px] font-bold text-on-hot tabular-nums">
-      {count > 9 ? "9+" : count}
-      <span className="sr-only"> nepročitanih</span>
-    </span>
-  );
-}
-
-function ProfileMenu({ area, name, image }: { area: Area; name: string; image: string | null }) {
-  const [open, setOpen] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
-  const pathname = usePathname();
-
-  // Close on a click outside or on Escape
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !menu.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [open]);
-
-  const item = "flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-navy-700 hover:bg-navy-50 hover:text-navy-950";
-  return (
-    <div ref={menu} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-haspopup="menu"
-        className="flex items-center gap-3 rounded-full py-1 pr-1 pl-1 text-left hover:bg-navy-50 sm:pr-3"
-      >
-        <span className={`rounded-full p-0.5 ring-1 ${pathname === "/dashboard/profil" ? "ring-accent-500" : "ring-transparent"}`}>
-          <Avatar name={name} image={image} size={44} />
-        </span>
-        <span className="hidden flex-col leading-tight sm:flex">
-          <span className="max-w-40 truncate text-sm font-semibold text-navy-950">{name}</span>
-          <span className="text-xs text-navy-500">{ROLE_LABEL[area]}</span>
-        </span>
-        <ChevronDown className={`hidden size-4 text-navy-400 transition-transform sm:block ${open ? "rotate-180" : ""}`} aria-hidden />
-      </button>
-      {open && (
-        <div role="menu" className="card absolute top-full right-0 z-40 mt-2 w-56 overflow-hidden py-2" onClick={() => setOpen(false)}>
-          <Link role="menuitem" href="/dashboard/profil" className={item}>
-            <UserRound className="size-4 text-navy-400" aria-hidden />
-            Profil
-          </Link>
-          {area === "carrier" && (
-            <>
-              <Link role="menuitem" href="/pocetak/prevoznik?korak=3" className={item}>
-                <MapPin className="size-4 text-navy-400" aria-hidden />
-                Područje i vrste tura
-              </Link>
-              <Link role="menuitem" href="/dashboard/vozila" className={item}>
-                <Truck className="size-4 text-navy-400" aria-hidden />
-                Vozila
-              </Link>
-            </>
-          )}
-          <div className="my-2 h-px bg-navy-100" />
-          <SignOutButton className="w-full px-4 py-2.5 text-left text-sm font-medium text-navy-500 hover:bg-navy-50 hover:text-red-600" />
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function TopNav({
   area,
@@ -124,6 +43,7 @@ export function TopNav({
         <span className="lg:hidden">
           <Logo />
         </span>
+        <SidebarTrigger />
         {carrier && summary.area && (
           <Link
             href="/pocetak/prevoznik?korak=3"
@@ -154,7 +74,10 @@ export function TopNav({
           )}
           <ThemeToggle />
           <NotificationBell list={notifications} />
-          <ProfileMenu area={area} name={name} image={image} />
+          {/* On desktop the person is at the foot of the side menu */}
+          <span className="lg:hidden">
+            <ProfileMenu area={area} name={name} image={image} compact />
+          </span>
         </div>
       </div>
       <div className="h-px bg-navy-100" />
@@ -162,75 +85,40 @@ export function TopNav({
   );
 }
 
-export function SideNav({ area, unread }: { area: Area; unread: number }) {
-  const pathname = usePathname();
-  return (
-    <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-deep px-4 pb-6 lg:flex">
-      <div className="-mx-4 mb-6 flex h-[4.5rem] shrink-0 items-center border-b border-white/10 px-7">
-        <Logo light />
-      </div>
-      <nav aria-label="Glavni meni" className="flex flex-1 flex-col gap-1">
-        {NAV[area].filter((item) => !item.bottom).map((item) => (
-          <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} unread={item.unread ? unread : 0} />
-        ))}
-        <div className="mt-auto flex flex-col gap-1 border-t border-white/10 pt-4">
-          {NAV[area].filter((item) => item.bottom).map((item) => (
-            <SideLink key={item.href} item={item} active={isActive(pathname, item.href)} />
-          ))}
-        </div>
-      </nav>
-      <SignOutButton className="mt-3 self-start px-3 text-sm font-medium text-white/50 hover:text-hot" />
-    </aside>
-  );
-}
-
-/** On the deep navy menu: white text, the active item filled safety orange */
-function SideLink({ item, active, unread = 0 }: { item: NavItem; active: boolean; unread?: number }) {
-  return (
-    <Link
-      href={item.href}
-      aria-current={active ? "page" : undefined}
-      className="group flex items-center gap-3 px-3 py-2.5 text-[15px] font-medium text-white/70 transition-colors hover:bg-white/8 hover:text-white aria-[current=page]:bg-hot aria-[current=page]:font-semibold aria-[current=page]:text-on-hot"
-    >
-      <item.icon
-        className="size-[18px] text-white/50 transition-colors group-hover:text-white group-aria-[current=page]:text-on-hot"
-        strokeWidth={1.75}
-        aria-hidden
-      />
-      {item.label}
-      <span className="ml-auto">
-        <UnreadCount count={unread} />
-      </span>
-    </Link>
-  );
-}
-
+/** Phones: the main page of each role is a blue circle in the middle; the others are icons that fill in when active */
 export function BottomNav({ area, unread }: { area: Area; unread: number }) {
   const pathname = usePathname();
-  const items = NAV[area].filter((item) => item.mobile);
+  const center = NAV[area].find((item) => item.center)!;
+  const items = NAV[area].filter((item) => item.mobile && !item.center);
+  items.splice(Math.floor(items.length / 2), 0, center);
   return (
     <nav
       aria-label="Glavni meni"
-      className="fixed inset-x-0 bottom-0 z-20 grid bg-card px-2 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.375rem)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 grid border-t border-navy-100 bg-card px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
-      <span className="absolute inset-x-0 top-0 h-px bg-navy-100" aria-hidden />
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           aria-current={isActive(pathname, item.href) ? "page" : undefined}
-          className="flex flex-col items-center gap-0.5 border-t-2 border-transparent py-1.5 text-[11px] font-medium text-navy-500 aria-[current=page]:border-hot aria-[current=page]:bg-hot-50 aria-[current=page]:font-semibold aria-[current=page]:text-hot-ink"
+          className="group flex flex-col items-center justify-end gap-1 pt-2.5 text-[11px] font-medium text-navy-500 aria-[current=page]:font-semibold aria-[current=page]:text-accent-ink"
         >
-          <span className="relative">
-            <item.icon className="size-5" strokeWidth={1.75} aria-hidden />
-            {item.unread && (
-              <span className="absolute -top-1.5 -right-3">
-                <UnreadCount count={unread} />
-              </span>
-            )}
-          </span>
-          <span className="max-w-full truncate px-1">{item.label.split(" ")[0]}</span>
+          {item.center ? (
+            <span className="-mt-8 grid size-14 place-items-center rounded-full bg-accent-500 text-white ring-4 ring-card transition-transform group-active:scale-95">
+              <item.icon className="size-6" strokeWidth={1.75} aria-hidden />
+            </span>
+          ) : (
+            <span className="relative">
+              <item.icon className="size-[22px] group-aria-[current=page]:fill-current" strokeWidth={1.75} aria-hidden />
+              {item.unread && (
+                <span className="absolute -top-1.5 -right-3">
+                  <UnreadCount count={unread} />
+                </span>
+              )}
+            </span>
+          )}
+          <span className="max-w-full truncate px-1">{item.short ?? item.label}</span>
         </Link>
       ))}
     </nav>

@@ -63,6 +63,37 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await carrier.getByRole("heading", { name: "Obavještenja" }).scrollIntoViewIfNeeded();
   await carrier.screenshot({ path: "e2e/.results/profil-mail.png" });
 
+  // The side menu folds to icons and stays so after a reload
+  const side = carrier.locator("#bocni-meni");
+  await carrier.getByRole("button", { name: "Skupi meni" }).click();
+  await expect.poll(async () => (await side.boundingBox())!.width).toBe(66);
+  await carrier.reload();
+  await expect.poll(async () => (await side.boundingBox())!.width).toBe(66);
+  await carrier.screenshot({ path: "e2e/.results/meni-skupljen.png" });
+  await carrier.getByRole("button", { name: "Proširi meni" }).click();
+  await side.getByRole("button", { name: /^Nalog:/ }).click();
+  await expect(side.getByRole("menuitem", { name: "Profil" })).toBeInViewport({ ratio: 1 });
+  await carrier.keyboard.press("Escape");
+
+  // An empty drive shows the requests on the way
+  await carrier.goto("/dashboard/ture?prikaz=povratak");
+  await carrier.getByLabel("Odakle").fill("Tuzla");
+  await carrier.getByLabel("Dokle").fill("Zenica");
+  await carrier.getByLabel("Dokle").press("Escape");
+  await carrier.getByRole("button", { name: "Kada voziš" }).click();
+  await carrier.getByRole("button", { name: "Sljedećih 7 dana" }).click();
+  await carrier.getByRole("button", { name: "Najavi vožnju" }).click();
+  const drive = carrier.getByRole("region", { name: "Tuzla do Zenica" });
+  await expect(drive.locator(`a[href="/dashboard/ture/${requestId}"]`)).toHaveCount(1);
+  await carrier.screenshot({ path: "e2e/.results/prazna-voznja.png", fullPage: true });
+  await carrier.setViewportSize({ width: 390, height: 800 });
+  await carrier.waitForTimeout(400);
+  expect(await carrier.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  await carrier.screenshot({ path: "e2e/.results/prazna-voznja-mobil.png", fullPage: true });
+  await carrier.setViewportSize({ width: 1280, height: 720 });
+  await drive.getByRole("button", { name: "Obriši vožnju Tuzla do Zenica" }).click();
+  await expect(drive).toHaveCount(0);
+
   // 3. The customer sees the offer in the bell
   await customer.goto("/dashboard");
   await customer.getByRole("button", { name: /Obavještenja, 1 nepročitan/ }).click();

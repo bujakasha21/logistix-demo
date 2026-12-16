@@ -188,6 +188,24 @@ class Vehicle(Base):
     carrier: Mapped[CarrierProfile] = relationship(back_populates="vehicles")
 
 
+class EmptyTrip(Base):
+    """A drive the carrier makes anyway with an empty vehicle, usually the way home after a job."""
+
+    __tablename__ = "empty_trips"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    carrier_id: Mapped[str] = mapped_column(ForeignKey("carrier_profiles.user_id", ondelete="CASCADE"), index=True)
+    from_city: Mapped[str] = mapped_column(String(100))
+    from_lat: Mapped[Decimal] = mapped_column(Numeric(9, 6))
+    from_lng: Mapped[Decimal] = mapped_column(Numeric(9, 6))
+    to_city: Mapped[str] = mapped_column(String(100))
+    to_lat: Mapped[Decimal] = mapped_column(Numeric(9, 6))
+    to_lng: Mapped[Decimal] = mapped_column(Numeric(9, 6))
+    date_from: Mapped[date] = mapped_column(Date)
+    date_to: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class TransportRequest(Base):
     """A customer's transport request ("zahtjev")."""
 

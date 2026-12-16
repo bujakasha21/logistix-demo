@@ -42,7 +42,7 @@ export function OfferPanel({
     return (
       <div className={box}>
         <p className="flex items-center gap-2 text-lg font-semibold text-navy-950">
-          <CircleCheck className="size-5 text-emerald-600" aria-hidden />
+          <CircleCheck className="size-5 text-accent-ink" aria-hidden />
           Posao je tvoj
         </p>
         <p className="text-navy-600">
@@ -173,7 +173,7 @@ export function OfferPanel({
           />
           <span className="pointer-events-none absolute right-0 bottom-3 text-sm font-medium text-navy-400">KM</span>
         </div>
-        {priceError && <p className="text-sm text-red-600">{priceError}</p>}
+        {priceError && <p className="text-sm text-hot-ink">{priceError}</p>}
       </div>
 
       <fieldset className="flex flex-col gap-2">

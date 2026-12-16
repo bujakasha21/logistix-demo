@@ -287,7 +287,7 @@ export function CarrierOnboarding({
   }[phase];
 
   const fieldError = (key: keyof Errors) =>
-    errors[key] && <p className="text-sm text-red-600">{errors[key]}</p>;
+    errors[key] && <p className="text-sm text-hot-ink">{errors[key]}</p>;
 
   return (
     <main className="relative isolate min-h-screen on-brand overflow-hidden bg-brand text-white">

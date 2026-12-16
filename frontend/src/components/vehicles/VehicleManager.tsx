@@ -321,7 +321,7 @@ export function VehicleManager({
         </div>
       </div>
       {errors.image && (
-        <p className="-mt-4 text-sm text-red-600">{errors.image}</p>
+        <p className="-mt-4 text-sm text-hot-ink">{errors.image}</p>
       )}
 
       <fieldset className="flex flex-col gap-2">
@@ -345,7 +345,7 @@ export function VehicleManager({
             />
           ))}
         </div>
-        {errors.type && <p className="text-sm text-red-600">{errors.type}</p>}
+        {errors.type && <p className="text-sm text-hot-ink">{errors.type}</p>}
       </fieldset>
 
       <div className="flex flex-col gap-3">
@@ -502,7 +502,7 @@ export function VehicleManager({
                   : undefined
               }
               aria-label={`Obriši ${vehicleTitle(v)}`}
-              className="grid size-9 place-items-center text-navy-400 hover:text-red-600 disabled:opacity-40 disabled:hover:text-navy-400"
+              className="grid size-9 place-items-center text-navy-400 hover:text-hot-ink disabled:opacity-40 disabled:hover:text-navy-400"
             >
               <Trash2 className="size-[18px]" strokeWidth={1.75} />
             </button>

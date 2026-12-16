@@ -73,6 +73,16 @@ export const getRequestOffers = (id: number) => apiFetch<Offer[]>(`/requests/${i
 export const getCarrierStats = () => apiFetch<CarrierStats>("/me/carrier-stats");
 export const getFuelPrices = () => apiFetch<FuelPrices | null>("/fuel-prices/latest");
 export type ReturnTrip = TransportRequest & { from_dropoff_km: number; to_base_km: number };
+/** An empty drive the carrier announced, with the open requests on the way */
+export type EmptyTrip = {
+  id: number;
+  from_city: string;
+  to_city: string;
+  date_from: string;
+  date_to: string | null;
+  rides: (TransportRequest & { detour_km: number; my_offer_status: OfferStatus | null })[];
+};
+export const getEmptyTrips = () => apiFetch<EmptyTrip[]>("/me/trips");
 export const getReturnTrips = (id: number) => apiFetch<ReturnTrip[]>(`/requests/${id}/return-trips`);
 
 export const getConversations = () => apiFetch<Conversation[]>("/me/conversations");

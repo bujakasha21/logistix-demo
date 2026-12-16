@@ -12,7 +12,7 @@ export default function Page() {
       <h2>Koje podatke prikupljamo</h2>
       <ul>
         <li>Podatke naloga: ime, email adresu i, ako se prijaviš preko Googlea ili Facebooka, javnu sliku profila.</li>
-        <li>Podatke koje sam upišeš: telefon, grad, zahtjeve za prevoz, poruke, ocjene i prijave drugih korisnika, a prevoznici i vozila i područje rada.</li>
+        <li>Podatke koje sam upišeš: telefon, grad, zahtjeve za prevoz, poruke, ocjene i prijave drugih korisnika, a prevoznici i vozila, područje rada i najavljene vožnje.</li>
         <li>Tehničke podatke potrebne za prijavu (sesija, IP adresa, preglednik).</li>
       </ul>
 

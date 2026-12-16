@@ -27,7 +27,7 @@ export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
     });
 
   return (
-    <li className={`flex flex-col gap-3 px-4 py-4 sm:px-5 ${user.blocked_at ? "bg-red-50/60 dark:bg-red-950/30" : ""}`}>
+    <li className={`flex flex-col gap-3 px-4 py-4 sm:px-5 ${user.blocked_at ? "bg-hot-50" : ""}`}>
       <div className="flex flex-wrap items-start gap-4">
         <Avatar name={name} image={null} size={40} />
         <div className="min-w-0 flex-1">
@@ -49,7 +49,7 @@ export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
                 Admin
               </Badge>
             )}
-            {user.blocked_at && <Badge className="bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300">Blokiran</Badge>}
+            {user.blocked_at && <Badge className="bg-hot-50 text-hot-ink">Blokiran</Badge>}
           </p>
           <p className="truncate text-sm text-navy-500">
             {user.email}
@@ -61,7 +61,7 @@ export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
             {c && c.setup_step < 4 ? ", profil prevoznika nije završen" : ""}
           </p>
           {user.blocked_at && (
-            <p className="mt-1 text-sm text-red-700 dark:text-red-300">
+            <p className="mt-1 text-sm text-hot-ink">
               Blokiran {formatDate(user.blocked_at)}: {user.blocked_reason}
             </p>
           )}
@@ -93,7 +93,7 @@ export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
               </Button>
             ) : (
               !blocking && (
-                <button type="button" onClick={() => setBlocking(true)} className="flex items-center gap-1.5 text-sm font-medium text-red-600 hover:underline">
+                <button type="button" onClick={() => setBlocking(true)} className="flex items-center gap-1.5 text-sm font-medium text-hot-ink hover:underline">
                   <Ban className="size-4" aria-hidden />
                   Blokiraj
                 </button>
@@ -109,7 +109,7 @@ export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
             e.preventDefault();
             act(() => blockUser(user.user_id, reason), () => setBlocking(false));
           }}
-          className="flex flex-col gap-3 border border-red-200 bg-card p-4 sm:ml-14"
+          className="flex flex-col gap-3 border border-hot bg-card p-4 sm:ml-14"
         >
           <label className="flex flex-col gap-1 text-sm text-navy-700">
             Razlog (vidi ga samo administracija)
@@ -119,7 +119,7 @@ export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
             Nalog se zaključava. Otvoreni zahtjevi se otkazuju (prevoznici dobiju obavještenje), ponude na čekanju se povlače. Odblokiranje ih ne vraća.
           </p>
           <div className="flex gap-3">
-            <button type="submit" disabled={pending} className="bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60">
+            <button type="submit" disabled={pending} className="bg-hot px-4 py-2 text-sm font-semibold text-on-hot hover:bg-hot/85 disabled:opacity-60">
               Blokiraj nalog
             </button>
             <Button type="button" variant="quiet" onClick={() => setBlocking(false)} className="h-9 px-3">

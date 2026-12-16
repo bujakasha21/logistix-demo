@@ -85,7 +85,7 @@ Odluke koje se razlikuju od ChatGPT prijedloga, i zašto:
 
 ```
 Profil      GET/PATCH /me/profile · POST/PUT /me/role · GET /me/stats
-Prevoznik   GET/PATCH /me/carrier-profile · GET/POST/PUT/DELETE /me/vehicles
+Prevoznik   GET/PATCH /me/carrier-profile · GET/POST/PUT/DELETE /me/vehicles · GET/POST/DELETE /me/trips
 Katalog     GET /carriers
 Zahtjevi    GET /requests/mine · /requests/open · /requests/nearby · POST /requests
             GET /requests/{id}
@@ -134,7 +134,7 @@ Testovi: `pytest` (API), `npm test` (Vitest), `npm run test:e2e` (glavni tok u C
 15. `docker-compose` (API + Postgres), deploy frontenda i backenda, HTTPS, pravi SMTP sa LogistiX domenom.
 
 ### Kasnije (ne sad)
-Poruke između korisnika i prevoznika, povratne ture u UI-ju (API već postoji), SMS, naplata/provizija, region, mobilna aplikacija.
+Poruke između korisnika i prevoznika, SMS, naplata/provizija, region, mobilna aplikacija.
 
 ## 7. Redoslijed implementacije (grana po stavci)
 
@@ -151,5 +151,6 @@ Poruke između korisnika i prevoznika, povratne ture u UI-ju (API već postoji),
 | 10 | `feature/delete-account` ✅ | brisanje naloga iz profila | link na mail + dugme; otvoreno se briše, završeni poslovi prelaze na zajednički red `deleted-user` (`app/deletion.py`); dogovoren prevoz mora prvo proći |
 | 11 | `feature/new-ride-alerts` ✅ | prevoznik sazna za novu turu | javni zahtjev ide u zvonce prevoznicima kojima je u krugu, koji voze tu vrstu tereta i mogu ponijeti težinu (`app/matching.py`); mail dobije najviše 10 najbližih, a isključuje se u profilu (`ride_mails`) |
 | 12 | `feature/job-reminders` ✅ | podsjetnici (`app/reminders.py`) | dan prije prevoza obje strane dobiju podsjetnik, a dan poslije poziv da ocijene; zvonce + mail, svaki samo jednom |
+| 13 | `feature/empty-trips` ✅ | povratna tura (`empty_trips`) | prevoznik najavi praznu vožnju, vidi otvorene zahtjeve na tom putu i tim danima (zaobilazak do 40 % puta, najviše 60 km zračno), a za nove dobije obavještenje i kad su van njegovog kruga |
 
 Svaka stavka: backend (model → migracija → šema → router → pytest), zatim frontend, provjera u browseru, commit tek kad Davor kaže.

@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CircleCheck, Map as MapIcon, MessageSquare, type LucideIcon } from "lucide-react";
+import { ArrowRight, CircleCheck, Map as MapIcon, MessageSquare, Undo2, type LucideIcon } from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/dashboard/PageHeader";
 import { OfferBadge, Route } from "@/components/offers/parts";
 import { getCarrierProfile } from "@/lib/carrier";
-import { getMyOffers, getNearbyRequests } from "@/lib/dashboard";
+import { getEmptyTrips, getMyOffers, getNearbyRequests, type EmptyTrip } from "@/lib/dashboard";
 import { formatKm } from "@/lib/offers";
 import { requireRole } from "@/lib/profile";
 import { CATEGORIES, formatRange, type TransportRequest } from "@/lib/requests";
+import { DeleteTrip, TripForm } from "./TripForm";
 
 export const metadata: Metadata = { title: "Ture" };
 
-const VIEWS = ["nove", "ponude", "dogovoreno"] as const;
+const VIEWS = ["nove", "povratak", "ponude", "dogovoreno"] as const;
 type View = (typeof VIEWS)[number];
 
 function Row({ request, lead, aside }: { request: TransportRequest; lead: string; aside: React.ReactNode }) {
@@ -33,20 +34,58 @@ function Row({ request, lead, aside }: { request: TransportRequest; lead: string
   );
 }
 
+function Trip({ trip }: { trip: EmptyTrip }) {
+  return (
+    <section className="card p-2 sm:p-3" aria-label={`${trip.from_city} do ${trip.to_city}`}>
+      <div className="flex items-center justify-between gap-4 border-b border-navy-100 py-2 pr-1 pl-4">
+        <div className="min-w-0">
+          <h2 className="flex flex-wrap items-center gap-x-2 text-lg font-semibold text-navy-950">
+            {trip.from_city}
+            <ArrowRight className="size-[0.8em] text-accent-ink" aria-label="do" />
+            {trip.to_city}
+          </h2>
+          <p className="text-sm text-navy-500 tabular-nums">Voziš prazan {formatRange(trip.date_from, trip.date_to)}</p>
+        </div>
+        <DeleteTrip id={trip.id} route={`${trip.from_city} do ${trip.to_city}`} />
+      </div>
+      {trip.rides.length ? (
+        <ul className="flex flex-col divide-y divide-navy-100">
+          {trip.rides.map((r) => (
+            <Row
+              key={r.id}
+              request={r}
+              lead={r.detour_km ? `oko ${r.detour_km} km zaobilaska, ` : "tačno na putu, "}
+              aside={r.my_offer_status ? <OfferBadge status={r.my_offer_status} /> : <p className="font-medium text-navy-800">{CATEGORIES[r.category]}</p>}
+            />
+          ))}
+        </ul>
+      ) : (
+        <p className="px-4 py-5 text-sm text-navy-500">Na ovom putu još nema zahtjeva za te dane. Čim se pojavi, dobićeš obavještenje.</p>
+      )}
+    </section>
+  );
+}
+
 export default async function Page({ searchParams }: PageProps<"/dashboard/ture">) {
   await requireRole("carrier", "/dashboard/ture");
   const { prikaz } = await searchParams;
   const view: View = VIEWS.includes(prikaz as View) ? (prikaz as View) : "nove";
-  const [carrier, nearby, offers] = await Promise.all([getCarrierProfile(), getNearbyRequests(), getMyOffers()]);
+  const [carrier, nearby, offers, trips] = await Promise.all([getCarrierProfile(), getNearbyRequests(), getMyOffers(), getEmptyTrips()]);
 
   // One list, three views: tours to offer on, offers waiting for an answer, agreed jobs
   const fresh = nearby.filter((r) => !r.my_offer_status);
   const sent = offers.filter((o) => o.status === "pending" || o.status === "rejected").sort((a, b) => Number(a.status !== "pending") - Number(b.status !== "pending"));
   const agreed = offers.filter((o) => o.status === "accepted");
+  const today = new Date().toISOString().slice(0, 10);
+  // The next agreed job is the likely start of an empty way home
+  const nextJob = agreed.filter((o) => o.agreed_date && o.agreed_date >= today).sort((a, b) => a.agreed_date!.localeCompare(b.agreed_date!))[0];
+  const home = carrier?.base_city ?? "";
+  const start = nextJob?.request.dropoff_city ?? "";
   const area = carrier?.base_city && carrier.radius_km ? `${carrier.base_city} i ${carrier.radius_km} km okolo` : null;
 
   const tabs: { id: View; label: string; count: number; icon: LucideIcon }[] = [
     { id: "nove", label: "Nove ture", count: fresh.length, icon: MapIcon },
+    { id: "povratak", label: "Prazne vožnje", count: trips.length, icon: Undo2 },
     { id: "ponude", label: "Moje ponude", count: sent.filter((o) => o.status === "pending").length, icon: MessageSquare },
     { id: "dogovoreno", label: "Dogovoreno", count: agreed.length, icon: CircleCheck },
   ];
@@ -92,6 +131,16 @@ export default async function Page({ searchParams }: PageProps<"/dashboard/ture"
             action={{ href: "/pocetak/prevoznik?korak=3", label: area ? "Povećaj radijus" : "Postavi područje" }}
           />
         ))}
+
+      {view === "povratak" && (
+        <div className="flex flex-col gap-6">
+          {/* A new key empties the form after a drive is saved */}
+          <TripForm key={trips.map((t) => t.id).join()} today={today} from={start === home ? "" : start} to={home} />
+          {trips.map((t) => (
+            <Trip key={t.id} trip={t} />
+          ))}
+        </div>
+      )}
 
       {view === "ponude" &&
         (sent.length ? (

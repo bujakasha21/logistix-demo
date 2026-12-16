@@ -30,7 +30,7 @@ function ReviewItem({ review, given }: { review: Review; given?: boolean }) {
             {review.agreed_date && `, ${formatDate(review.agreed_date)}`}
           </span>
         </p>
-        {review.rating ? <Stars value={review.rating} /> : <span className="text-sm font-medium text-red-600">Prevoz nije obavljen</span>}
+        {review.rating ? <Stars value={review.rating} /> : <span className="text-sm font-medium text-hot-ink">Prevoz nije obavljen</span>}
       </div>
       {review.comment && <p className="text-navy-700">{review.comment}</p>}
     </li>

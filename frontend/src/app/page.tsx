@@ -18,6 +18,7 @@ import { ButtonLink } from "@/components/ui";
 import { Hero } from "@/components/home/Hero";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { RouteForm } from "@/components/home/RouteForm";
+import { GridLines } from "@/components/home/GridLines";
 import { SiteHeader } from "@/components/home/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { getSession } from "@/lib/session";
@@ -192,7 +193,8 @@ export default async function Home() {
         </section>
 
         {/* Carriers */}
-        <section id="za-prevoznike" className="on-brand scroll-mt-6 bg-brand py-20 text-white sm:py-28">
+        <section id="za-prevoznike" className="on-brand relative isolate scroll-mt-6 bg-brand py-20 text-white sm:py-28">
+          <GridLines row="top-10" />
           <div className="mx-auto grid grid-cols-[minmax(0,1fr)] max-w-6xl gap-10 px-5 sm:px-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-end">
             <div>
               <h2 className="text-4xl font-light tracking-[-0.03em] sm:text-6xl">Ti voziš? Ture iz tvog kraja dolaze same.</h2>

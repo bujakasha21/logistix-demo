@@ -129,7 +129,7 @@ export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, m
         {left !== null && priceKm !== null && (
           <div className="flex flex-col gap-1 border-t border-navy-100 pt-4">
             <p className="text-sm text-navy-500">Ostaje poslije goriva</p>
-            <p className={`text-3xl font-semibold tabular-nums ${left < 0 ? "text-red-700" : "text-navy-950"}`}>
+            <p className={`text-3xl font-semibold tabular-nums ${left < 0 ? "text-hot-ink" : "text-navy-950"}`}>
               {left < 0 && "−"}
               {formatNumber(Math.abs(left))} KM
             </p>

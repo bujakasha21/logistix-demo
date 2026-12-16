@@ -20,7 +20,7 @@ export default async function Page() {
   return (
     <OnboardingShell>
       <div className="flex max-w-md flex-col gap-5">
-        <Ban className="size-8 text-red-600 dark:text-red-400" aria-hidden />
+        <Ban className="size-8 text-hot-ink" aria-hidden />
         <h1 className="text-3xl font-bold text-navy-950">Nalog je blokiran</h1>
         <p className="text-lg text-navy-600">
           Administracija LogistiX-a je blokirala nalog {session.user.email}. Tvoji otvoreni zahtjevi i ponude su zatvoreni, a nove ne možeš objavljivati.

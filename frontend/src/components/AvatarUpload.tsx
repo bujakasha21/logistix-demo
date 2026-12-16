@@ -56,7 +56,7 @@ export function AvatarUpload({
         tabIndex={-1}
         onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
       />
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-hot-ink">{error}</p>}
     </div>
   );
 }

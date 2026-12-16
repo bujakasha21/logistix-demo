@@ -247,7 +247,7 @@ function Business({ stats, fuel }: { stats: CarrierStats; fuel: React.ReactNode 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="card flex flex-col gap-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-semibold text-navy-950">Zarada po mjesecima, u KM</h3>
+            <h3 className="font-semibold text-navy-950">Posljednji mjeseci</h3>
             {stats.avg_job_km !== null && (
               <p className="text-sm text-navy-500">
                 Prosječan posao: <span className="font-semibold text-navy-950 tabular-nums">{formatNumber(stats.avg_job_km)} KM</span>

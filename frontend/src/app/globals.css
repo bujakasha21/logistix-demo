@@ -3,14 +3,14 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  LogistiX palette: #11468F blue, #DA1212 red, #EEEEEE light gray, on cool graphite neutrals
-  (blue only where something can be clicked or is active).
+  LogistiX palette, three colors: blue #11468F, orange #FF7A1A and cool graphite neutrals. No red or green:
+  blue = can be clicked, active or done; orange = needs attention, errors and warnings included.
   Every color is a variable that light and dark mode set differently (below), so components
   use the same classes in both:
   - navy-*   neutrals (cool grays; the name stays from the first palette): 50 = panels/hover, 100 = lines, 500 = secondary text, 950 = main text
-  - accent-* the action color: buttons, links, focus (blue in light, red in dark)
-  - active   the current tab/menu item (red in light; blue fill with a white line in dark)
-  - signal   red in both modes: notifications, progress and distance lines
+  - accent-* the action color: buttons, links, focus (a brighter blue in dark)
+  - active   the current tab/menu item (blue; with a white line in dark)
+  - signal   orange: notifications, progress and distance lines
   - surface  the page background; brand = the dark graphite blocks (footer, hero, banners)
 */
 /* City dots on the home page map: a soft blink, each dot with its own duration and delay */
@@ -124,10 +124,10 @@
   --a-600: #0c3570;
   --a-ink: #11468f;
 
-  --signal: #da1212;
-  --active: #da1212;
-  --active-bg: #fbe8e8;
-  --active-ink: #b80f0f;
+  --signal: var(--hot);
+  --active: #11468f;
+  --active-bg: #e8eef7;
+  --active-ink: #11468f;
 }
 
 .dark {
@@ -155,13 +155,13 @@
   --n-900: #e8ebee;
   --n-950: #f5f6f7;
 
-  --a-50: #2a1416;
-  --a-200: #f6c4c4;
-  --a-300: #f08f8f;
-  --a-400: #ea5a5a;
-  --a-500: #da1212;
-  --a-600: #b30e0e;
-  --a-ink: #f58a8a;
+  --a-50: #12233d;
+  --a-200: #c3d3ea;
+  --a-300: #8eb4ee;
+  --a-400: #5f95e6;
+  --a-500: #2563c9;
+  --a-600: #1c4fa3;
+  --a-ink: #8ab6ff;
 
   --active: #ffffff;
   --active-bg: #11468f;
@@ -217,9 +217,8 @@ input[type="number"] {
   appearance: textfield;
 }
 
-/* Inside the app (dashboard): sharp corners like the site, a regular text weight, orange alerts */
+/* Inside the app (dashboard): sharp corners like the site, a regular text weight */
 .app {
-  --signal: var(--hot);
   font-weight: 400;
 }
 

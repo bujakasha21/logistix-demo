@@ -149,7 +149,7 @@ export default async function Page() {
           ))}
         </nav>
 
-        <SignOutButton className="self-start text-sm font-semibold text-navy-500 hover:text-red-600" />
+        <SignOutButton className="self-start text-sm font-semibold text-navy-500 hover:text-hot-ink" />
       </aside>
     </div>
   );

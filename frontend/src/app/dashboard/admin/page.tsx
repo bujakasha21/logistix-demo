@@ -42,7 +42,7 @@ export default async function Page() {
       </div>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start">
-        <Section title="Promet po mjesecima">
+        <Section title="Promet i poslovi po mjesecima">
           <p className="mb-5 text-sm text-navy-500">Cijene na koje su se dogovorili korisnici i prevoznici. Novac ne ide preko LogistiX-a.</p>
           {o.jobs_done ? <EarningsChart months={o.months} label="Promet" /> : <Empty>Još nema završenih poslova.</Empty>}
         </Section>

@@ -1,12 +1,13 @@
-"""Which carriers a request is for: by distance, by the kinds of cargo they take, and by what their vehicles can carry."""
+"""Which carriers a request is for: by distance or an empty drive they announced, by the kinds of cargo they take, and by what their vehicles can carry."""
 
+from datetime import date
 from math import asin, cos, radians, sin, sqrt
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.chat import days
-from app.models import CarrierProfile, Profile, Role, TransportRequest
+from app.models import CarrierProfile, EmptyTrip, Profile, Role, TransportRequest
 from app.notify import Mail, notify
 
 # A popular route must not turn one request into hundreds of mails; the bell has no such limit
@@ -31,6 +32,22 @@ def distance_in_area(carrier: CarrierProfile, request: TransportRequest) -> floa
     return min(distances) if distances and min(distances) <= carrier.radius_km else None
 
 
+def detour_km(trip: EmptyTrip, request: TransportRequest) -> float | None:
+    """Extra km when the request is done along the way; None when it is too far off or on other days.
+
+    Going the opposite way adds about twice the length of the request, so direction needs no check of its own.
+    """
+    if None in (request.pickup_lat, request.pickup_lng, request.dropoff_lat, request.dropoff_lng):
+        return None
+    if request.transport_date > (trip.date_to or trip.date_from) or (request.transport_date_to or request.transport_date) < trip.date_from:
+        return None
+    start, end = (trip.from_lat, trip.from_lng), (trip.to_lat, trip.to_lng)
+    pickup, dropoff = (request.pickup_lat, request.pickup_lng), (request.dropoff_lat, request.dropoff_lng)
+    direct = distance_km(*start, *end)
+    detour = distance_km(*start, *pickup) + distance_km(*pickup, *dropoff) + distance_km(*dropoff, *end) - direct
+    return detour if detour <= min(60, max(15, direct * 0.4)) else None
+
+
 def can_carry(carrier: CarrierProfile, request: TransportRequest) -> bool:
     if request.category not in carrier.services:
         return False
@@ -38,7 +55,7 @@ def can_carry(carrier: CarrierProfile, request: TransportRequest) -> bool:
 
 
 def announce(db: Session, request: TransportRequest) -> None:
-    """Tell the carriers a new public request suits about it, nearest first."""
+    """Tell the carriers a new public request suits about it: first those already driving that way, then the nearest."""
     carriers = db.scalars(
         select(CarrierProfile)
         .join(Profile)
@@ -52,19 +69,33 @@ def announce(db: Session, request: TransportRequest) -> None:
             CarrierProfile.user_id != request.customer_id,
         )
     )
-    near = [(km, c) for c in carriers if (km := distance_in_area(c, request)) is not None and can_carry(c, request)]
-    near.sort(key=lambda pair: pair[0])
+    trips: dict[str, EmptyTrip] = {}
+    for trip in db.scalars(select(EmptyTrip).where(func.coalesce(EmptyTrip.date_to, EmptyTrip.date_from) >= date.today()).order_by(EmptyTrip.date_from)):
+        if detour_km(trip, request) is not None:
+            trips.setdefault(trip.carrier_id, trip)
+    suited = [(distance_in_area(c, request), c) for c in carriers if can_carry(c, request)]
+    suited = [(km, c) for km, c in suited if km is not None or c.user_id in trips]
+    suited.sort(key=lambda pair: (pair[1].user_id not in trips, pair[0] or 0))
 
     mails = 0
-    for km, carrier in near:
+    for km, carrier in suited:
         by_mail = carrier.ride_mails and mails < MAX_MAILS
         mails += by_mail
-        where = "u tvom mjestu" if km < 1 else f"{round(km)} km od tebe"
+        if trip := trips.get(carrier.user_id):
+            title = "Tura na tvom putu"
+            where = f"na putu {trip.from_city} → {trip.to_city}"
+            fact = ("Tvoja vožnja", f"{trip.from_city} → {trip.to_city}")
+            text = "Ova tura je na putu koji si najavio/la kao prazan. Pogledaj detalje i pošalji svoju cijenu."
+        else:
+            title = "Nova tura"
+            where = "u tvom mjestu" if km < 1 else f"{round(km)} km od tebe"
+            fact = ("Udaljenost", where)
+            text = "Neko u tvom krugu traži prevoz. Pogledaj detalje i pošalji svoju cijenu."
         mail = Mail(
             route=(request.pickup_city, request.dropoff_city),
-            facts=[("Kada", days(request)), ("Udaljenost", where)],
-            text="Neko u tvom krugu traži prevoz. Pogledaj detalje i pošalji svoju cijenu.",
+            facts=[("Kada", days(request)), fact],
+            text=text,
             note=TURN_OFF,
         )
-        notify(db, carrier.user_id, "new_ride", f"Nova tura: {request.pickup_city} → {request.dropoff_city}", f"/dashboard/ture/{request.id}",
+        notify(db, carrier.user_id, "new_ride", f"{title}: {request.pickup_city} → {request.dropoff_city}", f"/dashboard/ture/{request.id}",
                f"{days(request)}, {where}. Pogledaj i pošalji ponudu.", mail if by_mail else None)

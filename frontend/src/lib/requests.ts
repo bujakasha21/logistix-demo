@@ -76,13 +76,13 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 export const STATUS: Record<RequestStatus, { label: string; className: string }> = {
-  open: { label: "Otvoren", className: "bg-accent-50 text-accent-ink" },
+  open: { label: "Otvoren", className: "bg-navy-100 text-navy-800" },
   has_offers: { label: "Ima ponuda", className: "bg-hot-50 text-hot-ink" },
-  agreed: { label: "Dogovoren", className: "bg-emerald-50 text-emerald-700" },
-  completed: { label: "Završen", className: "bg-emerald-100 text-emerald-800" },
-  rated: { label: "Ocijenjen", className: "bg-emerald-100 text-emerald-800" },
-  cancelled: { label: "Otkazan", className: "bg-gray-100 text-gray-600" },
-  expired: { label: "Istekao", className: "bg-gray-100 text-gray-600" },
+  agreed: { label: "Dogovoren", className: "bg-accent-50 text-accent-ink" },
+  completed: { label: "Završen", className: "bg-accent-500 text-white" },
+  rated: { label: "Ocijenjen", className: "bg-accent-500 text-white" },
+  cancelled: { label: "Otkazan", className: "bg-navy-50 text-navy-500" },
+  expired: { label: "Istekao", className: "bg-navy-50 text-navy-500" },
 };
 
 /** "20.12.2026." or "20.12. – 23.12.2026." */

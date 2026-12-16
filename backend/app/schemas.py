@@ -122,6 +122,42 @@ class ReturnTripOut(RequestOut):
     to_base_km: int
 
 
+class OnTheWayOut(RequestOut):
+    # Extra straight-line km the drive gets with this request
+    detour_km: int
+    my_offer_status: OfferStatus | None = None
+
+
+class EmptyTripIn(BaseModel):
+    """Both towns come from our list, because without coordinates nothing can be found on the way."""
+
+    from_city: str = Field(min_length=2, max_length=100)
+    from_lat: Decimal = Field(ge=-90, le=90)
+    from_lng: Decimal = Field(ge=-180, le=180)
+    to_city: str = Field(min_length=2, max_length=100)
+    to_lat: Decimal = Field(ge=-90, le=90)
+    to_lng: Decimal = Field(ge=-180, le=180)
+    date_from: date
+    date_to: date | None = None
+
+    @model_validator(mode="after")
+    def check(self):
+        if self.date_from < date.today() or (self.date_to and self.date_to < self.date_from):
+            raise ValueError("Datum nije ispravan.")
+        if (self.from_lat, self.from_lng) == (self.to_lat, self.to_lng):
+            raise ValueError("Polazak i dolazak su isto mjesto.")
+        return self
+
+
+class EmptyTripOut(BaseModel):
+    id: int
+    from_city: str
+    to_city: str
+    date_from: date
+    date_to: date | None
+    rides: list[OnTheWayOut]
+
+
 class MyRequestOut(RequestOut):
     pending_offers: int
 

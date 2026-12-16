@@ -1,17 +1,8 @@
 import { ChevronsDown } from "lucide-react";
+import { GridLines } from "./GridLines";
 
 // Trucks lined up at a warehouse dock (public/hero-trucks.webp)
 const HERO_PHOTO = "/hero-trucks.webp";
-
-/** A "+" where two grid lines cross */
-function Cross({ className }: { className: string }) {
-  return (
-    <span aria-hidden className={`absolute size-3 -translate-x-1/2 -translate-y-1/2 ${className}`}>
-      <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-white/50" />
-      <span className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-white/50" />
-    </span>
-  );
-}
 
 const label = "font-mono text-[11px] tracking-wide text-white/60 uppercase";
 
@@ -25,15 +16,7 @@ export function Hero({ target }: { target: string }) {
       <div aria-hidden className="absolute inset-0 -z-20 bg-cover bg-[65%_center] grayscale-[35%]" style={{ backgroundImage: `url(${HERO_PHOTO})` }} />
       <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-t from-brand via-brand/75 to-brand/35" />
 
-      {/* Grid: two vertical lines, one horizontal above the title, a large circle behind it all */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <span className="absolute inset-y-0 left-[8%] w-px bg-white/10" />
-        <span className="absolute inset-y-0 right-[8%] w-px bg-white/10" />
-        <span className="absolute inset-x-0 top-[62%] h-px bg-white/10" />
-        <span className="absolute top-1/2 left-1/2 aspect-square w-[min(110vw,68rem)] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/10" />
-        <Cross className="top-[62%] left-[8%]" />
-        <Cross className="top-[62%] right-[8%] translate-x-1/2" />
-      </div>
+      <GridLines />
 
       <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-end px-5 pt-32 pb-12 sm:px-8 sm:pb-16">
         <p className={`${label} mb-6`}>[// Prevoz i selidbe u BiH]</p>

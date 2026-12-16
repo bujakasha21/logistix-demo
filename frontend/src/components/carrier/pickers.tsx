@@ -16,7 +16,7 @@ const AreaMap = dynamic(() => import("@/components/onboarding/AreaMap").then((m)
   loading: () => <div className="h-72 bg-navy-50 sm:h-80" />,
 });
 
-const fieldError = (error?: string) => error && <p className="text-sm text-red-600">{error}</p>;
+const fieldError = (error?: string) => error && <p className="text-sm text-hot-ink">{error}</p>;
 
 /* Shared by the carrier setup steps and the Profil page */
 

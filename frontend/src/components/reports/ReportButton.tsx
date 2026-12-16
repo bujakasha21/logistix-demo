@@ -18,7 +18,7 @@ export function ReportButton({ target, id, label }: { target: ReportTarget; id: 
   if (sent) return <Alert tone="success">Prijava je poslana administratoru. Druga strana ne vidi da je prijavljena.</Alert>;
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1.5 self-start px-1 text-sm font-medium text-navy-500 hover:text-red-600">
+      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1.5 self-start px-1 text-sm font-medium text-navy-500 hover:text-hot-ink">
         <Flag className="size-4" aria-hidden />
         {label}
       </button>

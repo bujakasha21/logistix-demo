@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Fuel } from "lucide-react";
 import { FUEL_LABEL, type FuelKind, type FuelPrices } from "@/lib/analytics";
 import { formatDate } from "@/lib/requests";
+import { DieselChart } from "./DieselChart";
 
 const price = (value: string) => Number(value).toFixed(2).replace(".", ","); // always two decimals, like at the pump
 
@@ -10,7 +11,7 @@ function Change({ now, before }: { now: string; before?: string }) {
   if (Math.abs(diff) < 0.005) return <span className="text-xs text-navy-400">bez promjene</span>;
   const Icon = diff > 0 ? ArrowUp : ArrowDown;
   return (
-    <span className={`flex items-center gap-0.5 text-xs font-medium tabular-nums ${diff > 0 ? "text-red-700" : "text-emerald-700"}`}>
+    <span className={`flex items-center gap-0.5 text-xs font-medium tabular-nums ${diff > 0 ? "text-hot-ink" : "text-accent-ink"}`}>
       <Icon className="size-3" aria-hidden />
       {price(String(Math.abs(diff)))}
       <span className="sr-only">{diff > 0 ? " skuplje" : " jeftinije"} nego prije</span>
@@ -50,6 +51,7 @@ export function FuelCard({ fuel }: { fuel: FuelPrices | null }) {
           </p>
         </div>
       )}
+      <DieselChart history={fuel.diesel_history} />
       <dl className="grid grid-cols-3 gap-3 border-t border-navy-100 pt-4">
         {others.map((k) => (
           <div key={k}>

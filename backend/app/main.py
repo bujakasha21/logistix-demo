@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import admin, analytics, carrier, carriers, cron, me, messages, notifications, offers, reports, requests, reviews, stats
+from app.routers import admin, analytics, carrier, carriers, cron, me, messages, notifications, offers, reports, requests, reviews, stats, trips
 
 app = FastAPI(title="LogistiX API")
 
@@ -16,6 +16,7 @@ app.add_middleware(
 
 app.include_router(me.router)
 app.include_router(carrier.router)
+app.include_router(trips.router)
 app.include_router(carriers.router)
 app.include_router(requests.router)
 # After requests: /requests/{id} must not shadow /requests/mine, /open, /nearby

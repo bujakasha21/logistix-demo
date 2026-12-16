@@ -22,7 +22,7 @@ export function ReportRow({ report: r }: { report: AdminReport }) {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <h2 className="font-semibold text-navy-950">{REPORT_REASONS[r.reason]}</h2>
         {r.status !== "open" && (
-          <Badge className={r.status === "resolved" ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-600"}>
+          <Badge className={r.status === "resolved" ? "bg-accent-50 text-accent-ink" : "bg-navy-50 text-navy-500"}>
             {r.status === "resolved" ? "Riješeno" : "Odbačeno"}
             {r.closed_at && ` ${formatDate(r.closed_at)}`}
           </Badge>
@@ -34,7 +34,7 @@ export function ReportRow({ report: r }: { report: AdminReport }) {
         <Link href={userHref(r.subject.user_id)} className="font-semibold text-navy-950 underline underline-offset-2">
           {r.subject.name}
         </Link>{" "}
-        ({r.subject_is_carrier ? "prevoznik" : "korisnik"}, {r.subject.email}){r.subject_blocked && <span className="font-medium text-red-600">, blokiran</span>}
+        ({r.subject_is_carrier ? "prevoznik" : "korisnik"}, {r.subject.email}){r.subject_blocked && <span className="font-medium text-hot-ink">, blokiran</span>}
         {r.subject_reports > 1 && <span className="font-medium text-hot-ink">, ukupno prijava: {r.subject_reports}</span>}
       </p>
       <p className="max-w-3xl border-l-2 border-navy-200 pl-4 break-words whitespace-pre-line text-navy-800">{r.details}</p>

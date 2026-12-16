@@ -1,4 +1,5 @@
 import type { Offer } from "./offers";
+import { formatDate } from "./requests";
 
 export type MessageKind = "text" | "system" | "proposal";
 export type ProposalStatus = "pending" | "accepted" | "declined" | "superseded";
@@ -48,12 +49,33 @@ export const PROPOSAL_STATUS: Record<ProposalStatus, string> = {
   superseded: "Zamijenjen novim prijedlogom",
 };
 
+// One time zone for the server and every browser, or the first paint would differ from the next
+const ZONE = { timeZone: "Europe/Sarajevo" } as const;
+/** "2026-12-16", the calendar day in BiH */
+export const dayOf = (date: string | Date) => new Date(date).toLocaleDateString("sv-SE", ZONE);
+export const clock = (iso: string) => new Date(iso).toLocaleTimeString("sr-Latn-BA", { hour: "2-digit", minute: "2-digit", ...ZONE });
+
+/** "Danas", "Juče" or "14.12.2026.", the line between two days of a conversation */
+export function dayLabel(iso: string) {
+  const day = dayOf(iso);
+  if (day === dayOf(new Date())) return "Danas";
+  if (day === dayOf(new Date(Date.now() - 24 * 60 * 60 * 1000))) return "Juče";
+  return formatDate(day);
+}
+
 /** "14:05" today, "13.12. 14:05" earlier */
 export function messageTime(iso: string) {
-  const d = new Date(iso);
-  const time = d.toLocaleTimeString("sr-Latn-BA", { hour: "2-digit", minute: "2-digit" });
-  const today = new Date().toDateString() === d.toDateString();
-  return today ? time : `${d.getDate()}.${d.getMonth() + 1}. ${time}`;
+  const [, month, day] = dayOf(iso).split("-").map(Number);
+  return dayOf(iso) === dayOf(new Date()) ? clock(iso) : `${day}.${month}. ${clock(iso)}`;
+}
+
+const GROUP_MS = 5 * 60 * 1000;
+
+/** Two texts of one person within five minutes read as one block: one time and one photo under the last */
+export function sameGroup(a: Message | undefined, b: Message | undefined) {
+  return Boolean(
+    a && b && a.kind === "text" && b.kind === "text" && a.mine === b.mine && dayOf(a.created_at) === dayOf(b.created_at) && Math.abs(Date.parse(b.created_at) - Date.parse(a.created_at)) < GROUP_MS,
+  );
 }
 
 /** One-line preview of a message for the list */

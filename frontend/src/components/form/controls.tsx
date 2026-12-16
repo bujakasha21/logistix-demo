@@ -47,7 +47,7 @@ export function UnitInput({ id, label, unit, error, ...input }: { id: string; la
         <input id={id} type="number" inputMode="decimal" min={0} aria-invalid={Boolean(error)} className={`${inputClass} pr-10`} {...input} />
         <span className="pointer-events-none absolute right-0 bottom-3 text-sm text-navy-400">{unit}</span>
       </div>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-hot-ink">{error}</p>}
     </div>
   );
 }

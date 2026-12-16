@@ -39,7 +39,7 @@ export function ButtonLink({
 }
 
 export const inputClass =
-  "w-full rounded-none border-0 border-b border-navy-200 bg-transparent px-0 py-2.5 text-lg text-navy-950 placeholder:text-navy-300 focus:border-accent-500 aria-[invalid=true]:border-red-500";
+  "w-full rounded-none border-0 border-b border-navy-200 bg-transparent px-0 py-2.5 text-lg text-navy-950 placeholder:text-navy-300 focus:border-accent-500 aria-[invalid=true]:border-hot";
 
 export const labelClass = "text-sm font-medium text-navy-500";
 
@@ -64,7 +64,7 @@ export function Field({
         {...props}
       />
       {error ? (
-        <p id={`${id}-error`} className="text-sm text-red-600">
+        <p id={`${id}-error`} className="text-sm text-hot-ink">
           {error}
         </p>
       ) : hint ? (
@@ -99,8 +99,8 @@ export function ProgressLine({ value, inline = false }: { value: number; inline?
 
 export function Alert({ tone = "error", children }: { tone?: "error" | "success" | "info"; children: ReactNode }) {
   const styles = {
-    error: "bg-red-50 text-red-800",
-    success: "bg-emerald-50 text-emerald-800",
+    error: "bg-hot-50 text-hot-ink",
+    success: "bg-accent-50 text-accent-ink",
     info: "bg-navy-100/70 text-navy-800",
   };
   return (
