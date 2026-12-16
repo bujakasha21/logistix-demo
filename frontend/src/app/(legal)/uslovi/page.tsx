@@ -24,7 +24,8 @@ export default function Page() {
       <h2>Cijena</h2>
       <p>Korištenje platforme je trenutno besplatno za korisnike i prevoznike.</p>
 
-      <p>[DOPUNI: odgovornost, rješavanje sporova, nadležni sud, datum stupanja na snagu]</p>
+      <h2>Demo verzija</h2>
+      <p>LogistiX je demo projekat. Odredbe o odgovornosti, rješavanju sporova i nadležnom sudu biće objavljene prije pravog početka rada.</p>
     </>
   );
 }

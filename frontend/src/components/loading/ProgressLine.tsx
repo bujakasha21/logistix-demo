@@ -1,5 +1,7 @@
 "use client";
 
+// In the root layout, so the browser's offer to install is caught on any page (shown on the profile)
+import "@/lib/install";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 

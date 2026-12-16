@@ -152,5 +152,6 @@ Poruke između korisnika i prevoznika, SMS, naplata/provizija, region, mobilna a
 | 11 | `feature/new-ride-alerts` ✅ | prevoznik sazna za novu turu | javni zahtjev ide u zvonce prevoznicima kojima je u krugu, koji voze tu vrstu tereta i mogu ponijeti težinu (`app/matching.py`); mail dobije najviše 10 najbližih, a isključuje se u profilu (`ride_mails`) |
 | 12 | `feature/job-reminders` ✅ | podsjetnici (`app/reminders.py`) | dan prije prevoza obje strane dobiju podsjetnik, a dan poslije poziv da ocijene; zvonce + mail, svaki samo jednom |
 | 13 | `feature/empty-trips` ✅ | povratna tura (`empty_trips`) | prevoznik najavi praznu vožnju, vidi otvorene zahtjeve na tom putu i tim danima (zaobilazak do 40 % puta, najviše 60 km zračno), a za nove dobije obavještenje i kad su van njegovog kruga |
+| 14 | `feature/phone-app` ✅ | LogistiX na telefonu | manifest + ikonice (instalacija na početni ekran, dugme na profilu), slika za dijeljenje linka (`opengraph-image.jpg`) |
 
 Svaka stavka: backend (model → migracija → šema → router → pytest), zatim frontend, provjera u browseru, commit tek kad Davor kaže.

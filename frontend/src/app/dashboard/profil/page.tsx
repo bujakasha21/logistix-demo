@@ -12,6 +12,7 @@ import { AvatarUpload } from "@/components/AvatarUpload";
 import { CarrierSummary } from "./CarrierSummary";
 import { DeleteAccount } from "./DeleteAccount";
 import { ProfileForm } from "./ProfileForm";
+import { InstallApp } from "./InstallApp";
 import { RideMails } from "./RideMails";
 import { RoleSwitch } from "./RoleSwitch";
 
@@ -139,6 +140,8 @@ export default async function Page() {
             ))}
           </ul>
         </section>
+
+        <InstallApp />
 
         <nav aria-label="Ostalo" className="flex flex-col lg:hidden">
           {more.map((item) => (

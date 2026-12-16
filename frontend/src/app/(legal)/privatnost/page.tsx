@@ -29,7 +29,8 @@ export default function Page() {
       </p>
 
       <h2>Kontakt</h2>
-      <p>[DOPUNI: naziv vlasnika, adresa i kontakt email]</p>
+      <p>LogistiX je demo projekat i nije registrovana firma. Podaci ispod su test podaci, ne stvarni kontakt.</p>
+      <p>LogistiX Test, Test ulica 1, 71000 Sarajevo, kontakt@logistix.test</p>
     </>
   );
 }

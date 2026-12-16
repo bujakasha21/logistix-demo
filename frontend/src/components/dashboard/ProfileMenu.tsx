@@ -39,7 +39,7 @@ export function ProfileMenu({ area, name, image, compact = false }: { area: Area
         aria-label={`Nalog: ${name}`}
         className={compact ? "block rounded-full" : `flex w-full items-center gap-3 p-[3px] text-left transition-colors hover:bg-white/8 ${open ? "bg-white/8" : ""}`}
       >
-        <span className={`shrink-0 rounded-full ${compact ? `p-0.5 ring-1 ${pathname === "/dashboard/profil" ? "ring-accent-500" : "ring-transparent"}` : ""}`}>
+        <span className={`block shrink-0 rounded-full ${compact ? `p-0.5 ring-1 ${pathname === "/dashboard/profil" ? "ring-accent-500" : "ring-transparent"}` : ""}`}>
           <Avatar name={name} image={image} size={compact ? 44 : 36} />
         </span>
         {!compact && (
