@@ -158,6 +158,8 @@ class CarrierProfile(Base):
     base_lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     radius_km: Mapped[int | None] = mapped_column(Integer)
     services: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
+    # New rides in the area also by mail, not only in the bell
+    ride_mails: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     # Last finished wizard step (0-4), so the carrier can continue where they stopped
     setup_step: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
@@ -231,7 +233,7 @@ class Offer(Base):
 
     __tablename__ = "offers"
     __table_args__ = (
-        # One offer per carrier per request; a withdrawn one is reopened, not duplicated
+        # One offer per carrier per request; a withdrawn one cannot be sent again
         UniqueConstraint("request_id", "carrier_id"),
         # At most one accepted offer per request, even if two accepts run at the same moment
         Index("uq_offers_one_accepted", "request_id", unique=True, postgresql_where=text("status = 'accepted'")),
@@ -321,7 +323,7 @@ class Notification(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"), index=True)
-    # offer_new, private_request, proposal, agreed, offer_rejected, review, report
+    # new_ride, offer_new, private_request, proposal, agreed, offer_rejected, review, report
     kind: Mapped[str] = mapped_column(String(30))
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str | None] = mapped_column(Text)

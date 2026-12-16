@@ -10,6 +10,8 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const hasGoogle = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 const hasFacebook = Boolean(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET);
 
+const hello = (name: string) => `Zdravo ${name.split(" ")[0]},`;
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
   database: pool,
@@ -22,7 +24,11 @@ export const auth = betterAuth({
       await sendMail({
         to: user.email,
         subject: "Nova lozinka – LogistiX",
-        text: `Zdravo ${user.name},\n\nOtvori link da postaviš novu lozinku (važi 1 sat):\n${url}\n\nAko nisi tražio/la novu lozinku, ignoriši ovaj mail.`,
+        greeting: hello(user.name),
+        title: "Postavi novu lozinku",
+        text: "Klikni na dugme i upiši novu lozinku. Link važi 1 sat.",
+        button: { label: "Nova lozinka", url },
+        note: "Ako nisi tražio/la novu lozinku, ignoriši ovaj mail. Stara i dalje važi.",
       });
     },
   },
@@ -35,7 +41,11 @@ export const auth = betterAuth({
       await sendMail({
         to: user.email,
         subject: "Potvrdi email – LogistiX",
-        text: `Zdravo ${user.name},\n\nOtvori link da potvrdiš email adresu:\n${url}`,
+        greeting: hello(user.name),
+        title: "Potvrdi svoju email adresu",
+        text: "Još jedan klik i nalog je spreman. Poslije potvrde te odmah prijavljujemo.",
+        button: { label: "Potvrdi email", url },
+        note: "Ako nisi otvorio/la nalog na LogistiX-u, ignoriši ovaj mail.",
       });
     },
   },
@@ -48,7 +58,11 @@ export const auth = betterAuth({
         await sendMail({
           to: user.email,
           subject: "Brisanje naloga – LogistiX",
-          text: `Zdravo ${user.name},\n\nOtvori link da obrišeš nalog (važi 1 sat):\n${process.env.BETTER_AUTH_URL}/dashboard/profil/obrisi?token=${token}\n\nAko nisi tražio/la brisanje, ignoriši ovaj mail. Nalog ostaje kakav jeste.`,
+          greeting: hello(user.name),
+          title: "Brisanje naloga",
+          text: "Na sljedećoj stranici piše šta se briše, a nalog se briše tek kad tamo potvrdiš. Link važi 1 sat.",
+          button: { label: "Nastavi na brisanje", url: `${process.env.BETTER_AUTH_URL}/dashboard/profil/obrisi?token=${token}` },
+          note: "Ako nisi tražio/la brisanje, ignoriši ovaj mail. Nalog ostaje kakav jeste.",
         });
       },
       // Our data first: if the API refuses (a transport is agreed), the sign-in stays too

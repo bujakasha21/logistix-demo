@@ -2,6 +2,7 @@
 
 from datetime import date, timedelta
 
+from tests.test_carrier import PROFILE
 from tests.test_offers import REQUEST, agree, carrier, customer_with_request
 
 DAY = REQUEST["transport_date"]
@@ -116,3 +117,15 @@ def test_withdrawn_offer_closes_the_conversation(client, db):
     thread = client.get(f"/offers/{offer_id}/messages", headers=customer).json()
     assert not thread["can_write"] and not thread["can_propose"]
     assert client.post(f"/offers/{offer_id}/messages", json={"body": "Halo?"}, headers=customer).status_code == 409
+
+
+def test_each_side_sees_who_they_talk_to(client, db):
+    from tests.test_reviews import agreed_job
+
+    customer, headers, _, offer_id = agreed_job(client, db)
+    seen_by_customer = client.get(f"/offers/{offer_id}/messages", headers=customer).json()["other"]
+    seen_by_carrier = client.get(f"/offers/{offer_id}/messages", headers=headers).json()["other"]
+    assert seen_by_customer["city"] == PROFILE["base_city"] and seen_by_customer["completed_jobs"] == 1
+    assert seen_by_carrier["completed_jobs"] == 1 and seen_by_carrier["rating_average"] is None
+    # Contact comes only with the agreement, never in this card
+    assert not {"email", "phone"} & set(seen_by_carrier)

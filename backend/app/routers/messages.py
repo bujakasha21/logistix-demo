@@ -16,11 +16,12 @@ from app import limits
 from app.auth import AuthUser
 from app.chat import day, system_message
 from app.db import get_db
-from app.models import Message, MessageKind, Offer, OfferStatus, ProposalStatus, RequestStatus, TransportRequest
-from app.notify import notify
+from app.models import Message, MessageKind, Offer, OfferStatus, Profile, ProposalStatus, RequestStatus, TransportRequest
+from app.notify import Mail, notify
+from app.ratings import rating_stats
 from app.routers.offers import get_offer, get_request, is_still_open, load_offers, offers_out
 from app.users import DELETED_ID, auth_users, first_name
-from app.schemas import ConversationOut, MessageIn, MessageOut, OfferOut, ProposalIn, ThreadOut, UnreadOut
+from app.schemas import ConversationOut, MessageIn, MessageOut, OfferOut, OtherSide, ProposalIn, ThreadOut, UnreadOut
 
 router = APIRouter(tags=["messages"])
 
@@ -57,6 +58,28 @@ def other_names(db: Session, offers: list[Offer], viewer_id: str) -> dict[int, s
 def window(request: TransportRequest) -> tuple[date, date]:
     """Days a proposal may name: the request's days, from today on."""
     return max(request.transport_date, date.today()), request.transport_date_to or request.transport_date
+
+
+def other_card(db: Session, offer: Offer, viewer_id: str, name: str) -> OtherSide:
+    user_id = other_side(offer, viewer_id)
+    profile = db.get(Profile, user_id)
+    average, count = rating_stats(db, [user_id]).get(user_id, (None, 0))
+    side = Offer.carrier_id if user_id == offer.carrier_id else TransportRequest.customer_id
+    done = db.scalar(
+        select(func.count())
+        .select_from(Offer)
+        .join(TransportRequest, TransportRequest.id == Offer.request_id)
+        .where(side == user_id, Offer.status == OfferStatus.ACCEPTED, Offer.agreed_date < date.today())
+    )
+    return OtherSide(
+        name=name,
+        avatar_url=auth_users(db, [user_id])[user_id].image,
+        city=offer.carrier.base_city if user_id == offer.carrier_id else profile.city,
+        member_since=profile.created_at,
+        rating_average=average,
+        rating_count=count,
+        completed_jobs=done or 0,
+    )
 
 
 def waiting_proposal(db: Session, offer_id: int) -> Message | None:
@@ -137,10 +160,12 @@ def thread(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
     db.commit()
     first, last = window(offer.request)
     out = offers_out(db, [offer], user.id)[0]
+    name = out.carrier.display_name if is_customer(offer, user.id) else other_names(db, [offer], user.id)[offer.id]
     return ThreadOut(
         offer=out,
         as_customer=is_customer(offer, user.id),
-        other_name=out.carrier.display_name if is_customer(offer, user.id) else other_names(db, [offer], user.id)[offer.id],
+        other_name=name,
+        other=other_card(db, offer, user.id, name),
         messages=[message_out(m, user.id) for m in messages],
         can_write=offer.status in WRITABLE and other_side(offer, user.id) != DELETED_ID,
         can_propose=offer.status == OfferStatus.PENDING
@@ -195,7 +220,9 @@ def propose(offer_id: int, data: ProposalIn, user: AuthUser, db: Session = Depen
     )
     db.add(proposal)
     notify(db, other_side(offer, user.id), "proposal", f"Novi prijedlog: {data.price_km} KM, {day(data.transport_date)}", f"/dashboard/poruke/{offer.id}",
-           f"{offer.request.pickup_city} → {offer.request.dropoff_city}. Potvrdi ili predloži drugo.")
+           f"{offer.request.pickup_city} → {offer.request.dropoff_city}. Potvrdi ili predloži drugo.",
+           Mail(route=(offer.request.pickup_city, offer.request.dropoff_city), facts=[("Cijena", f"{data.price_km} KM"), ("Datum prevoza", day(data.transport_date))],
+                text="Druga strana čeka tvoj odgovor. Potvrdi jednim klikom ili predloži nešto drugo."))
     db.commit()
     return message_out(proposal, user.id)
 
@@ -233,7 +260,9 @@ def accept_proposal(message_id: int, user: AuthUser, db: Session = Depends(get_d
     system_message(db, offer.id, f"Dogovoreno: {proposal.price_km} KM, {day(proposal.transport_date)}", user.id)
     route = f"{offer.request.pickup_city} → {offer.request.dropoff_city}"
     notify(db, proposal.sender_id, "agreed", f"Dogovoreno: {proposal.price_km} KM, {day(proposal.transport_date)}", f"/dashboard/poruke/{offer.id}",
-           f"{route}. Kontakt druge strane je sad vidljiv.")
+           f"{route}. Kontakt druge strane je sad vidljiv.",
+           Mail(route=(offer.request.pickup_city, offer.request.dropoff_city), facts=[("Cijena", f"{proposal.price_km} KM"), ("Datum prevoza", day(proposal.transport_date))],
+                text="Obje strane su potvrdile. U razgovoru sada vidiš kontakt druge strane."))
     others = db.scalars(select(Offer).where(Offer.request_id == offer.request_id, Offer.id != offer.id, Offer.status == OfferStatus.PENDING))
     for other in others:
         other.status = OfferStatus.REJECTED

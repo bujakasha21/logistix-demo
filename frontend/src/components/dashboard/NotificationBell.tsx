@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarCheck, Flag, Handshake, Lock, MessageSquareText, Star, X, XCircle, type LucideIcon } from "lucide-react";
+import { Bell, CalendarCheck, Flag, Handshake, Lock, MessageSquareText, Star, Truck, X, XCircle, type LucideIcon } from "lucide-react";
 import { readAllNotifications } from "@/app/dashboard/notification-actions";
 import { startProgress } from "@/components/loading/ProgressLine";
 import { timeAgo, type Notification, type NotificationKind, type NotificationList } from "@/lib/notifications";
 
 const ICONS: Record<NotificationKind, LucideIcon> = {
+  new_ride: Truck,
   offer_new: Handshake,
   private_request: Lock,
   proposal: MessageSquareText,
@@ -69,7 +70,7 @@ export function NotificationBell({ list }: { list: NotificationList }) {
         aria-expanded={open}
         aria-label={label}
         title={label}
-        className={`relative grid size-10 place-items-center transition-colors hover:bg-navy-50 hover:text-navy-950 ${open ? "bg-navy-50 text-navy-950" : "text-navy-500"}`}
+        className={`relative grid size-10 place-items-center transition-colors hover:text-icon-hover ${open ? "text-icon-hover" : "text-navy-500"}`}
       >
         <Bell className="size-5" strokeWidth={1.75} aria-hidden />
         {count > 0 && (
@@ -115,7 +116,7 @@ export function NotificationBell({ list }: { list: NotificationList }) {
               })}
             </ul>
           ) : (
-            <p className="px-4 py-8 text-center text-sm text-navy-500">Još nema obavještenja. Ovdje stižu nove ponude, prijedlozi, dogovori i ocjene.</p>
+            <p className="px-4 py-8 text-center text-sm text-navy-500">Još nema obavještenja. Ovdje stižu nove ture, ponude, prijedlozi, dogovori i ocjene.</p>
           )}
         </div>
       )}

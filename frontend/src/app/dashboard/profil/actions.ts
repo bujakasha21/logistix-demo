@@ -22,6 +22,17 @@ export async function updateProfile(_: ProfileState, formData: FormData): Promis
   return { ok: true };
 }
 
+/** Carrier: new rides in the area also by mail, or only in the bell */
+export async function setRideMails(on: boolean): Promise<{ error?: string }> {
+  try {
+    await apiFetch("/me/carrier-profile", { method: "PATCH", body: JSON.stringify({ ride_mails: on }) });
+  } catch {
+    return { error: "Nije sačuvano. Pokušaj ponovo." };
+  }
+  revalidatePath("/dashboard/profil");
+  return {};
+}
+
 export async function switchRole(role: Role) {
   await apiFetch("/me/role", { method: "PUT", body: JSON.stringify({ role }) });
   if (role === "carrier") {

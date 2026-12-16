@@ -15,6 +15,7 @@ def kinds(client, headers) -> list[str]:
 
 def test_offer_proposal_and_agreement_reach_the_other_side(client, db, outbox):
     customer, request_id = customer_with_request(client, db)
+    outbox.clear()  # carriers already in the area heard about the request
     chosen, other = carrier(client, db), carrier(client, db)
     offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 250}, headers=chosen).json()
     client.post(f"/requests/{request_id}/offers", json={"price_km": 300}, headers=other)
@@ -70,6 +71,7 @@ def test_mark_read(client, db):
 
 def test_failed_action_sends_nothing(client, db, outbox):
     customer, request_id = customer_with_request(client, db)
+    outbox.clear()
     headers = carrier(client, db)
     client.post(f"/requests/{request_id}/cancel", headers=customer)
     assert client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=headers).status_code == 409

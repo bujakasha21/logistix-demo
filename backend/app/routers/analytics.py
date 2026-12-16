@@ -11,7 +11,8 @@ from app.auth import AuthUser
 from app.db import get_db
 from app.models import CarrierProfile, FuelPrice, Offer, OfferStatus, TransportRequest
 from app.routers.offers import get_request
-from app.routers.requests import distance_km, still_open
+from app.matching import distance_km
+from app.routers.requests import still_open
 from app.schemas import CarrierStats, FuelPrices, MonthStats, RequestOut, ReturnTripOut
 
 router = APIRouter(tags=["analytics"])

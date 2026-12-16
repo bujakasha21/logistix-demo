@@ -27,7 +27,7 @@ export function ThemeToggle({ onDark = false }: { onDark?: boolean }) {
       aria-label={dark ? "Svijetla tema" : "Tamna tema"}
       title={dark ? "Svijetla tema" : "Tamna tema"}
       className={`grid size-10 place-items-center transition-colors ${
-        onDark ? "text-navy-200 hover:bg-white/10 hover:text-white" : "text-navy-500 hover:bg-navy-50 hover:text-navy-950"
+        onDark ? "text-navy-200 hover:text-[#6aa8ff]" : "text-navy-500 hover:text-icon-hover"
       }`}
     >
       <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />

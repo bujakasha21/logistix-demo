@@ -90,5 +90,5 @@ def outbox(monkeypatch):
     from app import notify
 
     sent: list[tuple[str, str]] = []
-    monkeypatch.setattr(notify, "send", lambda to, name, title, body, link: sent.append((to, title)))
+    monkeypatch.setattr(notify, "send", lambda mails: sent.extend((m.to, m.title) for m in mails))
     return sent

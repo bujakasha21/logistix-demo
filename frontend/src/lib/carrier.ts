@@ -14,6 +14,7 @@ export type CarrierProfile = {
   base_lng: number | null;
   radius_km: number | null;
   services: string[];
+  ride_mails: boolean;
   setup_step: number;
 };
 

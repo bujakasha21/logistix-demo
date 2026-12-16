@@ -7,12 +7,15 @@ import { ArrowLeft, CalendarCheck, Handshake, SendHorizontal } from "lucide-reac
 import { rejectOffer } from "@/app/dashboard/offer-actions";
 import { answerProposal, loadThread, proposeAgreement, sendMessage } from "@/app/dashboard/poruke/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
-import { ContactCard, OfferBadge, Route } from "@/components/offers/parts";
+import { Avatar } from "@/components/dashboard/Avatar";
+import { OfferBadge, Route } from "@/components/offers/parts";
+import { ReportButton } from "@/components/reports/ReportButton";
 import { Alert, Button, inputClass, labelClass } from "@/components/ui";
 import { formatNumber } from "@/lib/format";
 import { PROPOSAL_STATUS, messageTime, type Message, type Thread } from "@/lib/messages";
 import { formatKm, parsePrice } from "@/lib/offers";
 import { formatDate } from "@/lib/requests";
+import { PersonPanel } from "./PersonPanel";
 
 // New messages from the other side show up within this time while the page is open
 const POLL_MS = 5000;
@@ -103,23 +106,24 @@ export function Conversation({ initial }: { initial: Thread }) {
   };
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-      <Link href="/dashboard/poruke" className="flex items-center gap-1.5 self-start text-sm font-medium text-navy-500 hover:text-navy-950">
-        <ArrowLeft className="size-4" aria-hidden />
-        Poruke
-      </Link>
-      <div className="card flex h-[calc(100dvh-13.5rem)] min-h-[26rem] flex-col lg:h-[calc(100dvh-10.5rem)]">
-        <div className="flex items-start justify-between gap-3 border-b border-navy-100 px-4 py-3 sm:px-5 sm:py-4">
-          <div>
-            <h1 className="text-xl font-bold text-navy-950 sm:text-2xl">{thread.other_name}</h1>
-            <Link href={requestHref} className="mt-0.5 inline-flex text-navy-500 hover:text-navy-950">
+    // The chat on the left, the other person on the right; on a phone the person comes under the chat
+    <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
+      <div className="card flex h-[calc(100dvh-11.5rem)] min-h-[26rem] flex-col lg:sticky lg:top-[6.5rem] lg:h-[calc(100dvh-8.5rem)]">
+        <div className="flex items-center gap-3 border-b border-navy-100 py-3 pr-4 pl-2 sm:pr-5">
+          <Link href="/dashboard/poruke" aria-label="Nazad na poruke" title="Nazad na poruke" className="grid size-10 shrink-0 place-items-center text-navy-500 transition-colors hover:text-icon-hover">
+            <ArrowLeft className="size-5" aria-hidden />
+          </Link>
+          <Avatar name={thread.other_name} image={thread.other.avatar_url} size={40} />
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-bold text-navy-950">{thread.other_name}</h1>
+            <Link href={requestHref} className="block text-sm text-navy-500 hover:text-navy-950">
               <Route request={offer.request} />
             </Link>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <p className="text-xl font-semibold text-navy-950 tabular-nums sm:text-2xl">{formatKm(offer.price_km)}</p>
+            <p className="text-lg font-semibold text-navy-950 tabular-nums">{formatKm(offer.price_km)}</p>
             {offer.agreed_date ? (
-              <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700">
+              <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700 dark:text-emerald-400">
                 <CalendarCheck className="size-4" aria-hidden />
                 {formatDate(offer.agreed_date)}
               </p>
@@ -137,8 +141,7 @@ export function Conversation({ initial }: { initial: Thread }) {
           }}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
-          <div className="flex flex-col gap-4 p-4 sm:p-5">
-            {offer.contact && <ContactCard title={thread.as_customer ? "Kontakt prevoznika" : "Kontakt korisnika"} contact={offer.contact} />}
+          <div className="p-4 sm:p-5">
             <ol className="flex flex-col gap-3" aria-label="Poruke">
               {thread.messages.map((m) => (
                 <MessageItem
@@ -159,15 +162,6 @@ export function Conversation({ initial }: { initial: Thread }) {
         <div className="flex max-h-[65%] shrink-0 flex-col gap-3 overflow-y-auto border-t border-navy-100 p-3 sm:px-5">
           {error && <Alert>{error}</Alert>}
           {thread.can_propose && <ProposalForm thread={thread} busy={pending} onSubmit={(price, day, done) => act(() => proposeAgreement(offer.id, price, day), done)} />}
-          {thread.as_customer && offer.status === "pending" && (
-            <ConfirmButton
-              label="Odbij ponudu"
-              question="Prevoznik više neće moći poslati ponudu, a razgovor se zatvara."
-              confirm="Da, odbij"
-              busy={pending}
-              onConfirm={() => act(() => rejectOffer(offer.id))}
-            />
-          )}
           {thread.can_write ? (
             <Composer body={draft} onChange={setDraft} onSend={send} />
           ) : (
@@ -175,6 +169,19 @@ export function Conversation({ initial }: { initial: Thread }) {
           )}
         </div>
       </div>
+
+      <PersonPanel thread={thread} requestHref={requestHref}>
+        {thread.as_customer && offer.status === "pending" && (
+          <ConfirmButton
+            label="Odbij ponudu"
+            question="Prevoznik više neće moći poslati ponudu, a razgovor se zatvara."
+            confirm="Da, odbij"
+            busy={pending}
+            onConfirm={() => act(() => rejectOffer(offer.id))}
+          />
+        )}
+        <ReportButton target="offer" id={offer.id} label={thread.as_customer ? "Prijavi prevoznika" : "Prijavi korisnika"} />
+      </PersonPanel>
     </div>
   );
 }
@@ -182,7 +189,7 @@ export function Conversation({ initial }: { initial: Thread }) {
 function Bubble({ mine, body, note }: { mine: boolean; body: string | null; note: string }) {
   return (
     <li className={`flex max-w-[85%] flex-col gap-1 ${mine ? "items-end self-end" : "items-start self-start"}`}>
-      <p className={`max-w-full rounded-2xl px-4 py-2.5 wrap-anywhere whitespace-pre-line ${mine ? "rounded-br-md bg-accent-500 text-white" : "rounded-bl-md bg-navy-100 text-navy-950"}`}>{body}</p>
+      <p className={`max-w-full rounded-[1.25rem] px-4 py-2.5 wrap-anywhere whitespace-pre-line ${mine ? "rounded-br-[0.375rem] bg-accent-500 text-white" : "rounded-bl-[0.375rem] bg-navy-100 text-navy-950"}`}>{body}</p>
       <span className="text-xs text-navy-400 tabular-nums">{note}</span>
     </li>
   );
@@ -211,7 +218,7 @@ function MessageItem({
     const waiting = m.proposal_status === "pending";
     const agreed = m.proposal_status === "accepted";
     return (
-      <li className={`flex flex-col gap-4 border p-4 sm:p-5 ${agreed ? "border-emerald-300" : waiting ? "border-accent-500" : "border-navy-100 opacity-60"}`}>
+      <li className={`flex flex-col gap-4 rounded-[1.25rem] border p-4 sm:p-5 ${agreed ? "border-emerald-300 dark:border-emerald-800" : waiting ? "border-accent-500" : "border-navy-100 opacity-60"}`}>
         <p className="flex items-center gap-2 text-sm font-medium text-navy-500">
           <Handshake className="size-4 text-accent-ink" aria-hidden />
           {m.mine ? "Tvoj prijedlog dogovora" : `${otherName} predlaže dogovor`}
@@ -220,11 +227,11 @@ function MessageItem({
         <dl className="grid grid-cols-2 gap-4">
           <div>
             <dt className={labelClass}>Cijena</dt>
-            <dd className="text-lg font-semibold sm:text-2xl text-navy-950 tabular-nums">{formatKm(m.price_km ?? 0)}</dd>
+            <dd className="text-lg font-semibold text-navy-950 sm:text-2xl tabular-nums">{formatKm(m.price_km ?? 0)}</dd>
           </div>
           <div>
             <dt className={labelClass}>Datum prevoza</dt>
-            <dd className="text-lg font-semibold sm:text-2xl text-navy-950 tabular-nums">{m.transport_date && formatDate(m.transport_date)}</dd>
+            <dd className="text-lg font-semibold text-navy-950 sm:text-2xl tabular-nums">{m.transport_date && formatDate(m.transport_date)}</dd>
           </div>
         </dl>
         {waiting && !m.mine ? (
@@ -237,7 +244,7 @@ function MessageItem({
             </button>
           </div>
         ) : (
-          <p className={`text-sm font-medium ${agreed ? "text-emerald-700" : "text-navy-500"}`}>
+          <p className={`text-sm font-medium ${agreed ? "text-emerald-700 dark:text-emerald-400" : "text-navy-500"}`}>
             {waiting ? `Čeka da ${otherName} potvrdi.` : PROPOSAL_STATUS[m.proposal_status ?? "pending"]}
           </p>
         )}
@@ -340,7 +347,7 @@ function ProposalForm({ thread, busy, onSubmit }: { thread: Thread; busy: boolea
 function Composer({ body, onChange, onSend }: { body: string; onChange: (body: string) => void; onSend: () => void }) {
   return (
     <form
-      className="flex items-end gap-3"
+      className="flex items-center gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         onSend();
@@ -363,10 +370,10 @@ function Composer({ body, onChange, onSend }: { body: string; onChange: (body: s
           }
         }}
         placeholder="Napiši poruku"
-        className={`${inputClass} field-sizing-content max-h-32 min-w-0 flex-1 resize-none`}
+        className="field-sizing-content max-h-32 min-w-0 flex-1 resize-none rounded-[1.5rem] border border-navy-200 bg-transparent px-5 py-2.5 text-base text-navy-950 placeholder:text-navy-400 focus:border-accent-500"
       />
-      <Button type="submit" disabled={!body.trim()} aria-label="Pošalji poruku" className="h-12 px-4">
-        <SendHorizontal className="size-4" aria-hidden />
+      <Button type="submit" disabled={!body.trim()} aria-label="Pošalji poruku" className="size-12 shrink-0 rounded-full! p-0!">
+        <SendHorizontal className="size-5" aria-hidden />
       </Button>
     </form>
   );

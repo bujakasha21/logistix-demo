@@ -12,6 +12,7 @@ import { AvatarUpload } from "@/components/AvatarUpload";
 import { CarrierSummary } from "./CarrierSummary";
 import { DeleteAccount } from "./DeleteAccount";
 import { ProfileForm } from "./ProfileForm";
+import { RideMails } from "./RideMails";
 import { RoleSwitch } from "./RoleSwitch";
 
 export const metadata: Metadata = { title: "Profil" };
@@ -68,6 +69,13 @@ export default async function Page() {
         </section>
 
         {carrier && carrierReady && <CarrierSummary carrier={carrier} vehicles={vehicles} phone={profile.phone} />}
+
+        {carrier && carrierReady && (
+          <section className="card p-5 sm:p-6">
+            <h2 className="mb-4 text-lg font-semibold text-navy-950">Obavještenja</h2>
+            <RideMails on={carrier.ride_mails} />
+          </section>
+        )}
 
         {area !== "admin" && (
           <section className="card p-5 sm:p-6">

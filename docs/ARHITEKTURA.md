@@ -149,5 +149,6 @@ Poruke između korisnika i prevoznika, povratne ture u UI-ju (API već postoji),
 | 8 | `feature/admin` ✅ | admin (E12) | `is_admin` na profilu (daje se samo skriptom `scripts.make_admin`), blokada = 423 na svakom endpointu + otkaz otvorenog, potvrda JIB-a |
 | 9 | `chore/tests-deploy`, `feature/fuel-cron` ✅ | testovi, limiti, deploy (F13–F15) | Vercel + Neon u Frankfurtu (`docs/DEPLOY.md`); limit prijave po IP-u radi i live (Vercel prepiše lažni X-Forwarded-For, provjereno 16.12.2026), akcije po nalogu (`rate_events`), cijene goriva svaki dan preko Vercel crona |
 | 10 | `feature/delete-account` ✅ | brisanje naloga iz profila | link na mail + dugme; otvoreno se briše, završeni poslovi prelaze na zajednički red `deleted-user` (`app/deletion.py`); dogovoren prevoz mora prvo proći |
+| 11 | `feature/new-ride-alerts` ✅ | prevoznik sazna za novu turu | javni zahtjev ide u zvonce prevoznicima kojima je u krugu, koji voze tu vrstu tereta i mogu ponijeti težinu (`app/matching.py`); mail dobije najviše 10 najbližih, a isključuje se u profilu (`ride_mails`) |
 
 Svaka stavka: backend (model → migracija → šema → router → pytest), zatim frontend, provjera u browseru, commit tek kad Davor kaže.

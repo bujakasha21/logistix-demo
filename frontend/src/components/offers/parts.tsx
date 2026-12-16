@@ -153,18 +153,18 @@ export function VehicleLine({ vehicle }: { vehicle: Vehicle }) {
 /** The other side's details after an accepted offer */
 export function ContactCard({ title, contact }: { title: string; contact: Contact }) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5">
-      <p className="text-sm font-semibold text-emerald-800">{title}</p>
+    <div className="flex flex-col gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 dark:border-emerald-800 dark:bg-emerald-950/60">
+      <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-300">{title}</p>
       <p className="text-lg font-semibold text-navy-950">{contact.name}</p>
       <div className="flex flex-col gap-2 text-sm">
         {contact.phone && (
           <a href={`tel:${contact.phone.replace(/\s/g, "")}`} className="flex items-center gap-2 font-medium text-navy-900 hover:text-accent-ink">
-            <Phone className="size-4 text-emerald-700" aria-hidden />
+            <Phone className="size-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
             {contact.phone}
           </a>
         )}
         <a href={`mailto:${contact.email}`} className="flex items-center gap-2 font-medium text-navy-900 hover:text-accent-ink">
-          <Mail className="size-4 text-emerald-700" aria-hidden />
+          <Mail className="size-4 text-emerald-700 dark:text-emerald-400" aria-hidden />
           {contact.email}
         </a>
       </div>

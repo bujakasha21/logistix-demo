@@ -18,9 +18,10 @@ from app.chat import system_message
 from app.ratings import rating_stats
 from app.db import get_db
 from app.models import CarrierProfile, Message, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest, Vehicle
-from app.routers.requests import OPEN, distance_km, expire_overdue
+from app.matching import distance_km
+from app.routers.requests import OPEN, expire_overdue
 from app.schemas import Contact, OfferCarrier, OfferIn, OfferOut, RequestDetail, RequestOut, VehicleOut
-from app.notify import notify
+from app.notify import Mail, notify
 from app.users import DELETED_ID, auth_users, first_name
 
 router = APIRouter(tags=["offers"])
@@ -221,7 +222,9 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
         db.add(Message(offer_id=offer.id, sender_id=user.id, body=note))
     name = carrier.display_name or auth_users(db, [user.id])[user.id].name or "Prevoznik"
     notify(db, request.customer_id, "offer_new", f"Nova ponuda: {data.price_km} KM", f"/dashboard/zahtjevi/{request.id}",
-           f"{name} za {request.pickup_city} → {request.dropoff_city}.")
+           f"{name} za {request.pickup_city} → {request.dropoff_city}.",
+           Mail(route=(request.pickup_city, request.dropoff_city), facts=[("Cijena", f"{data.price_km} KM"), ("Prevoznik", name)],
+                text="Pogledaj ponudu, pa se u razgovoru dogovori o cijeni i danu ili je odbij."))
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 

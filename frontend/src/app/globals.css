@@ -64,6 +64,9 @@
   /* Accent-colored text and icons: readable on the page background in both modes */
   --color-accent-ink: var(--a-ink);
 
+  /* Icon buttons in the top bar turn this blue on hover, in both modes */
+  --color-icon-hover: var(--icon-hover);
+
   --color-surface: var(--surface);
   /* The app: a light gray page with white cards on it */
   --color-app: var(--app-bg);
@@ -111,6 +114,7 @@
   --hot-ink: #b04a00;
   --on-hot: #1f0e00;
   --brand: #161c22;
+  --icon-hover: #1d63c4;
 
   --a-50: #e8eef7;
   --a-200: #c3d3ea;
@@ -137,6 +141,7 @@
   --hot-ink: #ffa866;
   --on-hot: #1f0e00;
   --brand: #07090c;
+  --icon-hover: #6aa8ff;
 
   --n-50: #151b22;
   --n-100: #222a33;

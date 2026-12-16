@@ -7,55 +7,114 @@ the mail is printed to the API's log instead.
 
 import logging
 import smtplib
+from dataclasses import dataclass, field
 from email.message import EmailMessage
 
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.mail_template import render
 from app.models import Notification
 from app.users import DELETED_ID, auth_users
 
 log = logging.getLogger("logistix.mail")
 
 
-def notify(db: Session, user_id: str, kind: str, title: str, link: str, body: str | None = None) -> None:
+# What the button in the mail says, by kind of notification
+BUTTONS = {
+    "new_ride": "Pogledaj turu",
+    "private_request": "Pošalji ponudu",
+    "offer_new": "Pogledaj ponudu",
+    "proposal": "Odgovori na prijedlog",
+    "agreed": "Otvori razgovor",
+    "review": "Otvori ocjene",
+    "report": "Otvori prijave",
+}
+
+
+@dataclass
+class Mail:
+    """What a mail has besides the notification's title, text and link."""
+
+    # From and to, as one big line
+    route: tuple[str, str] | None = None
+    facts: list[tuple[str, str]] = field(default_factory=list)
+    # Instead of the notification's text, when the facts already say it
+    text: str | None = None
+    note: str | None = None
+
+
+@dataclass
+class Waiting:
+    to: str
+    name: str | None
+    kind: str
+    title: str
+    link: str
+    body: str | None
+    mail: Mail
+
+    def message(self) -> EmailMessage:
+        greeting = f"Zdravo{' ' + self.name.split()[0] if self.name else ''},"
+        url, button = f"{settings.app_url}{self.link}", BUTTONS.get(self.kind, "Otvori LogistiX")
+        text, m = self.mail.text or self.body, self.mail
+        facts = "\n".join(f"{label}: {value}" for label, value in ([("Relacija", " → ".join(m.route))] if m.route else []) + m.facts)
+        message = EmailMessage()
+        message["From"] = settings.mail_from or f"LogistiX <{settings.smtp_user}>"
+        message["To"] = self.to
+        message["Subject"] = self.title
+        message.set_content("\n\n".join(part for part in (greeting, self.title, text, facts, f"{button}: {url}", m.note, "LogistiX") if part))
+        message.add_alternative(
+            render(greeting=greeting, title=self.title, text=text, button=(button, url), route=m.route, facts=m.facts, note=m.note), subtype="html"
+        )
+        return message
+
+
+def notify(db: Session, user_id: str, kind: str, title: str, link: str, body: str | None = None, mail: Mail | None = Mail()) -> None:
+    """`mail=None`: only in the bell."""
     if user_id == DELETED_ID:
         return
     db.add(Notification(user_id=user_id, kind=kind, title=title, body=body, link=link))
+    if mail is None:
+        return
     # The address is read now: no SQL can run once the commit is done
     user = auth_users(db, [user_id]).get(user_id)
     if user is not None and user.email:
-        db.info.setdefault("mails", []).append((user.email, user.name, title, body, link))
+        db.info.setdefault("mails", []).append(Waiting(user.email, user.name, kind, title, link, body, mail))
 
 
-def send(to: str, name: str | None, title: str, body: str | None, link: str) -> None:
-    text = f"Zdravo{' ' + name.split()[0] if name else ''},\n\n{title}\n{body + chr(10) if body else ''}\nOtvori: {settings.app_url}{link}\n\nLogistiX"
-    if not (settings.smtp_user and settings.smtp_pass) or to.endswith(".test"):
-        log.warning("📧 Mail za %s\nNaslov: %s\n%s", to, title, text)
+def send(mails: list[Waiting]) -> None:
+    """All mails of one action over one connection: signing in to the mail server is the slow part."""
+    real = []
+    for mail in mails:
+        if not (settings.smtp_user and settings.smtp_pass) or mail.to.endswith(".test"):
+            log.warning("📧 Mail za %s\nNaslov: %s\n%s", mail.to, mail.title, mail.message().get_body(("plain",)).get_content())
+        else:
+            real.append(mail)
+    if not real:
         return
-    mail = EmailMessage()
-    mail["From"] = settings.mail_from or f"LogistiX <{settings.smtp_user}>"
-    mail["To"] = to
-    mail["Subject"] = title
-    mail.set_content(text)
     try:
         client = smtplib.SMTP_SSL if settings.smtp_port == 465 else smtplib.SMTP
         with client(settings.smtp_host, settings.smtp_port, timeout=20) as smtp:
             if settings.smtp_port != 465:
                 smtp.starttls()
             smtp.login(settings.smtp_user, settings.smtp_pass)
-            smtp.send_message(mail)
+            for mail in real:
+                try:
+                    smtp.send_message(mail.message())
+                except (smtplib.SMTPResponseException, smtplib.SMTPRecipientsRefused):  # One bad address must not stop the rest
+                    log.exception("Mail za %s nije poslan", mail.to)
     except Exception:  # A failed mail must not break the action that caused it
-        log.exception("Mail za %s nije poslan", to)
+        log.exception("Mailovi nisu poslani: %s", len(real))
 
 
 @event.listens_for(Session, "after_commit")
 def _send_after_commit(db: Session) -> None:
     # Sent before the API answers, not in a background thread: on Vercel the function is
     # stopped as soon as it has answered, and a thread would be cut off with the mail unsent.
-    for mail in db.info.pop("mails", []):
-        send(*mail)
+    if mails := db.info.pop("mails", []):
+        send(mails)
 
 
 @event.listens_for(Session, "after_rollback")

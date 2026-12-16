@@ -15,11 +15,22 @@ export type Message = {
   mine: boolean;
 };
 
+export type OtherSide = {
+  name: string;
+  avatar_url: string | null;
+  city: string | null;
+  member_since: string;
+  rating_average: number | null;
+  rating_count: number;
+  completed_jobs: number;
+};
+
 export type Thread = {
   offer: Offer;
   /** The viewer is the customer of the request (otherwise the carrier) */
   as_customer: boolean;
   other_name: string;
+  other: OtherSide;
   messages: Message[];
   can_write: boolean;
   can_propose: boolean;

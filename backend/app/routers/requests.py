@@ -1,5 +1,4 @@
 from datetime import date
-from math import asin, cos, radians, sin, sqrt
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_, select, update
@@ -7,10 +6,11 @@ from sqlalchemy.orm import Session
 
 from app import limits
 from app.auth import AuthUser
-from app.chat import system_message
+from app.chat import days, system_message
 from app.db import get_db
+from app.matching import announce, distance_in_area
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest
-from app.notify import notify
+from app.notify import Mail, notify
 from app.schemas import MyRequestOut, NearbyRequestOut, RequestCreate, RequestOut
 
 router = APIRouter(prefix="/requests", tags=["requests"])
@@ -92,13 +92,6 @@ def still_open(viewer_id: str):
     )
 
 
-def distance_km(lat1, lng1, lat2, lng2) -> float:
-    """Great-circle (haversine) distance."""
-    lat1, lng1, lat2, lng2 = map(lambda v: radians(float(v)), (lat1, lng1, lat2, lng2))
-    a = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lng2 - lng1) / 2) ** 2
-    return 2 * 6371 * asin(sqrt(a))
-
-
 @router.get("/open", response_model=list[RequestOut])
 def open_requests(user: AuthUser, db: Session = Depends(get_db), limit: int = 50):
     """Every open request. No customer details: contact comes with an accepted offer."""
@@ -111,19 +104,16 @@ def nearby_requests(user: AuthUser, db: Session = Depends(get_db)):
     carrier = db.get(CarrierProfile, user.id)
     if carrier is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Samo prevoznici vide ture u svom području.")
-    if carrier.base_lat is None or carrier.base_lng is None or not carrier.radius_km:
-        return []
 
     offered = dict(db.execute(select(Offer.request_id, Offer.status).where(Offer.carrier_id == user.id)).all())
     found = []
     for request in db.scalars(still_open(user.id).limit(500)):
-        ends = [(request.pickup_lat, request.pickup_lng), (request.dropoff_lat, request.dropoff_lng)]
-        distances = [distance_km(carrier.base_lat, carrier.base_lng, lat, lng) for lat, lng in ends if lat is not None and lng is not None]
-        if distances and min(distances) <= carrier.radius_km:
+        distance = distance_in_area(carrier, request)
+        if distance is not None:
             found.append(
                 NearbyRequestOut(
                     **RequestOut.model_validate(request).model_dump(),
-                    distance_km=round(min(distances)),
+                    distance_km=round(distance),
                     my_offer_status=offered.get(request.id),
                 )
             )
@@ -144,7 +134,10 @@ def create_request(data: RequestCreate, user: AuthUser, db: Session = Depends(ge
     db.flush()
     if request.target_carrier_id:
         notify(db, request.target_carrier_id, "private_request", "Novi zahtjev samo za tebe", f"/dashboard/ture/{request.id}",
-               f"{request.pickup_city} → {request.dropoff_city}: korisnik traži tvoju cijenu.")
+               f"{request.pickup_city} → {request.dropoff_city}: korisnik traži tvoju cijenu.",
+               Mail(route=(request.pickup_city, request.dropoff_city), facts=[("Kada", days(request))], text="Korisnik je izabrao baš tebe i čeka tvoju cijenu. Ovaj zahtjev ne vidi nijedan drugi prevoznik."))
+    else:
+        announce(db, request)
     db.commit()
     db.refresh(request)
     return request

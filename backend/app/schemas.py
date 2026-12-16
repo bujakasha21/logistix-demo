@@ -138,6 +138,7 @@ class CarrierProfileOut(ORMModel):
     base_lng: Decimal | None
     radius_km: int | None
     services: list[RequestCategory]
+    ride_mails: bool
     setup_step: int
 
 
@@ -150,6 +151,7 @@ class CarrierProfileUpdate(BaseModel):
     base_lng: Decimal | None = Field(default=None, ge=-180, le=180)
     radius_km: int | None = Field(default=None, ge=10, le=300)
     services: list[RequestCategory] | None = None
+    ride_mails: bool | None = None
     setup_step: int | None = Field(default=None, ge=0, le=4)
 
 
@@ -334,12 +336,26 @@ class MessageOut(ORMModel):
     mine: bool = False
 
 
+class OtherSide(BaseModel):
+    """Who the viewer is talking to. Phone and email are in the offer's contact, once they agree."""
+
+    name: str
+    avatar_url: str | None
+    city: str | None
+    member_since: datetime
+    rating_average: float | None
+    rating_count: int
+    # Agreed jobs whose day has passed
+    completed_jobs: int
+
+
 class ThreadOut(BaseModel):
     offer: OfferOut
     # The viewer is the customer of the request (otherwise the carrier)
     as_customer: bool
     # Carrier's name for the customer; the customer's first name for the carrier
     other_name: str
+    other: OtherSide
     messages: list[MessageOut]
     # Messages while the offer is waiting or agreed; proposals only while it waits and the request is open
     can_write: bool

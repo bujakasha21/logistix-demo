@@ -15,6 +15,8 @@ test.afterAll(async () => {
   // The report goes away with its users, but the real admin's bell would keep the line about it
   await db.query(`DELETE FROM notifications WHERE kind = 'report' AND created_at > $1`, [started]);
   // The finished job now belongs to the shared "deleted user", so it does not go away with the e2e accounts
+  // and the demo carriers in the area have heard about it
+  await db.query(`DELETE FROM notifications WHERE kind = 'new_ride' AND created_at > $1`, [started]);
   await db.query(`DELETE FROM requests WHERE customer_id = 'deleted-user' AND created_at > $1`, [started]);
   await db.end();
 });
@@ -36,13 +38,30 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   const requestId = await db.query(`SELECT id FROM requests WHERE cargo = $1`, [cargo]).then((r) => r.rows[0].id);
 
   // 2. The carrier finds it and sends an offer
-  await carrier.goto(`/dashboard/ture/${requestId}`);
+  // and hears about it in the bell, which leads to it
+  await carrier.goto("/dashboard");
+  await carrier.getByRole("button", { name: /Obavještenja, 1 nepročitan/ }).click();
+  await carrier.screenshot({ path: "e2e/.results/nova-tura.png" });
+  await carrier.getByText("Nova tura: Tuzla → Zenica").click();
+  await expect(carrier).toHaveURL(new RegExp(`/dashboard/ture/${requestId}$`));
   await expect(carrier.getByText(cargo)).toBeVisible();
   await carrier.locator("#offer-price").fill("180");
   await carrier.getByRole("button", { name: "Pošalji ponudu" }).click();
   await expect(carrier.getByText("Tvoja ponuda")).toBeVisible();
   const { rows } = await db.query(`SELECT id FROM offers WHERE request_id = $1`, [requestId]);
   const offerId = rows[0].id;
+
+  // New rides by mail can be turned off, and it stays off
+  await carrier.goto("/dashboard/profil");
+  const mails = carrier.getByRole("switch", { name: /Nove ture i na mail/ });
+  await expect(mails).toBeChecked();
+  await carrier.getByText("Nove ture i na mail").click();
+  await expect(mails).not.toBeChecked();
+  await expect(mails).toBeEnabled();
+  await carrier.reload();
+  await expect(mails).not.toBeChecked();
+  await carrier.getByRole("heading", { name: "Obavještenja" }).scrollIntoViewIfNeeded();
+  await carrier.screenshot({ path: "e2e/.results/profil-mail.png" });
 
   // 3. The customer sees the offer in the bell
   await customer.goto("/dashboard");
@@ -65,12 +84,15 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await expect(carrier.getByRole("button", { name: "Dogovori se" })).toHaveCount(0);
 
   await customer.goto(`/dashboard/poruke/${offerId}`);
+  // Beside the chat: who the carrier is
+  await expect(customer.getByRole("complementary", { name: "Prevoznik" }).getByText("Pogledaj profil")).toBeVisible();
   // The customer could also refuse; it asks first
   await customer.getByRole("button", { name: "Odbij ponudu" }).click();
   await expect(customer.getByRole("button", { name: "Da, odbij" })).toBeVisible();
   await customer.getByRole("button", { name: "Odustani" }).click();
 
   // Many messages: each one sent is in view at the end of the panel, and the page itself does not move
+  await customer.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   const pageTop = () => customer.evaluate(() => window.scrollY);
   const top = await pageTop();
   for (let i = 1; i <= 9; i++) {
