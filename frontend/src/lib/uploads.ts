@@ -11,12 +11,13 @@ const inBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 
+// 4 MB, under what Vercel accepts; the browser shrinks every photo first (lib/upload-image.ts), so people do not meet it
 export const UPLOADS = {
-  avatars: { route: "/api/avatars", maxMb: 2 },
-  vehicles: { route: "/api/vehicle-photos", maxMb: 5 },
-  requests: { route: "/api/request-photos", maxMb: 5 },
+  avatars: { route: "/api/avatars", maxMb: 4 },
+  vehicles: { route: "/api/vehicle-photos", maxMb: 4 },
+  requests: { route: "/api/request-photos", maxMb: 4 },
   // Evidence in a report: private, see the route
-  reports: { route: "/api/report-photos", maxMb: 5 },
+  reports: { route: "/api/report-photos", maxMb: 4 },
 } as const;
 type Folder = keyof typeof UPLOADS;
 

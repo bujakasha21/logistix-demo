@@ -441,7 +441,7 @@ export function CarrierOnboarding({
                       <p className="text-sm text-navy-500">
                         {form.image
                           ? "Ovako te vide korisnici."
-                          : "JPG, PNG ili WebP, najviše 2 MB."}
+                          : "JPG, PNG ili WebP."}
                       </p>
                     </div>
                   </div>

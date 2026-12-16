@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 import { Avatar } from "@/components/dashboard/Avatar";
+import { uploadImage } from "@/lib/upload-image";
 
 export function AvatarUpload({
   name,
@@ -24,13 +25,10 @@ export function AvatarUpload({
   const upload = async (file: File) => {
     setBusy(true);
     setError("");
-    const body = new FormData();
-    body.append("file", file);
-    const res = await fetch("/api/avatar", { method: "POST", body });
-    const data = await res.json().catch(() => null);
+    const { url, error: problem } = await uploadImage("/api/avatar", file);
     setBusy(false);
-    if (!res.ok) return setError(data?.error ?? "Slika nije sačuvana.");
-    onUploaded?.(data.image);
+    if (problem !== undefined) return setError(problem);
+    onUploaded?.(url);
     router.refresh();
   };
 

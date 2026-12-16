@@ -6,6 +6,7 @@ import { deleteVehicle, saveVehicle } from "@/app/dashboard/vozila/actions";
 import { Switch, Tile, UnitInput, pillClass } from "@/components/form/controls";
 import { Alert, Button, Field } from "@/components/ui";
 import type { Vehicle, VehicleInput } from "@/lib/carrier";
+import { uploadImage } from "@/lib/upload-image";
 import { formatNumber } from "@/lib/format";
 import { VEHICLES, VEHICLE_ICONS } from "@/lib/vehicles";
 
@@ -177,17 +178,10 @@ export function VehicleManager({
 
   const upload = async (file: File) => {
     setUploading(true);
-    const body = new FormData();
-    body.append("file", file);
-    const res = await fetch("/api/vehicle-photo", { method: "POST", body });
-    const data = await res.json().catch(() => null);
+    const { url, error } = await uploadImage("/api/vehicle-photo", file);
     setUploading(false);
-    if (!res.ok)
-      return setErrors((e) => ({
-        ...e,
-        image: data?.error ?? "Slika nije sačuvana.",
-      }));
-    set("image", data.image);
+    setErrors((e) => ({ ...e, image: error }));
+    if (url) set("image", url);
   };
 
   const save = () => {

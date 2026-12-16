@@ -1,4 +1,6 @@
 import { expect, test, type Browser } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import sharp from "sharp";
 import { connect } from "./db";
 
 const db = connect();
@@ -10,6 +12,19 @@ const asUser = (browser: Browser, file: string) => browser.newContext({ storageS
 const cargo = `E2E ormar i 5 kutija ${Date.now().toString(36)}`;
 
 const started = new Date();
+
+/** Like a phone's: 12 megapixels, too big for the server, stored lying on its side and with the place in it */
+const phonePhoto = async () => {
+  const [width, height] = [4032, 3024];
+  const photo = await sharp(randomBytes((width / 4) * (height / 4)), { raw: { width: width / 4, height: height / 4, channels: 1 } })
+    .resize(width, height)
+    .withExif({ IFD3: { GPSLatitudeRef: "N", GPSLatitude: "43/1 51/1 0/1" } })
+    .withMetadata({ orientation: 6 })
+    .jpeg({ quality: 100 })
+    .toBuffer();
+  expect(photo.length).toBeGreaterThan(4 * 1024 * 1024);
+  return photo;
+};
 
 test.afterAll(async () => {
   // The report goes away with its users, but the real admin's bell would keep the line about it
@@ -175,7 +190,7 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
 
   // They add a picture as evidence; the admin asks back (no admin account here, so straight into the database)
   await customer.getByRole("link", { name: "Dodaj slike kao dokaz" }).click();
-  await customer.getByLabel("Slike uz poruku", { exact: true }).setInputFiles("public/icons/icon-192.png");
+  await customer.getByLabel("Slike uz poruku", { exact: true }).setInputFiles({ name: "IMG_0001.jpg", mimeType: "image/jpeg", buffer: await phonePhoto() });
   await expect(customer.getByRole("button", { name: "Ukloni sliku" })).toBeVisible();
   await customer.locator("#message").fill("Evo slike oglasa");
   await customer.getByRole("button", { name: "Pošalji poruku" }).click();
@@ -184,7 +199,13 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await expect(customer.locator("#message")).toHaveValue("");
   // Only the two ends of the conversation can open the picture
   const photo = (await sent.getAttribute("href"))!;
-  expect((await customer.request.get(photo)).status()).toBe(200);
+  const stored = await customer.request.get(photo);
+  expect(stored.status()).toBe(200);
+  // The browser made it smaller, turned it the right way up and left out where it was taken
+  const bytes = await stored.body();
+  const meta = await sharp(bytes).metadata();
+  expect([meta.width, meta.height, meta.exif]).toEqual([1800, 2400, undefined]);
+  expect(bytes.length).toBeLessThan(4 * 1024 * 1024);
   expect((await carrier.request.get(photo)).status()).toBe(404);
   await db.query(`INSERT INTO report_messages (report_id, person_id, from_admin, body) SELECT id, reporter_id, true, 'Kad se to desilo?' FROM reports WHERE offer_id = $1`, [offerId]);
   await customer.goto("/dashboard/prijave");

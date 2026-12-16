@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { MAX_PHOTOS } from "./requests";
+import { uploadImage } from "./upload-image";
 
 /** Photos being attached: each is uploaded right away to `endpoint`, and only its URL is sent later */
 export function usePhotos(endpoint: string, initial: string[] = []) {
@@ -13,15 +14,12 @@ export function usePhotos(endpoint: string, initial: string[] = []) {
     setError("");
     setUploading(true);
     for (const file of Array.from(files).slice(0, MAX_PHOTOS - photos.length)) {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch(endpoint, { method: "POST", body }).catch(() => null);
-      const data = await res?.json().catch(() => null);
-      if (!res?.ok) {
-        setError(data?.error ?? "Slika nije sačuvana.");
+      const { url, error: problem } = await uploadImage(endpoint, file);
+      if (problem !== undefined) {
+        setError(problem);
         break;
       }
-      setPhotos((list) => [...list, data.image]);
+      setPhotos((list) => [...list, url]);
     }
     setUploading(false);
   };

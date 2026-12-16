@@ -154,5 +154,6 @@ Poruke između korisnika i prevoznika, SMS, naplata/provizija, region, mobilna a
 | 13 | `feature/empty-trips` ✅ | povratna tura (`empty_trips`) | prevoznik najavi praznu vožnju, vidi otvorene zahtjeve na tom putu i tim danima (zaobilazak do 40 % puta, najviše 60 km zračno), a za nove dobije obavještenje i kad su van njegovog kruga |
 | 14 | `feature/phone-app` ✅ | LogistiX na telefonu | manifest + ikonice (instalacija na početni ekran, dugme na profilu), slika za dijeljenje linka (`opengraph-image.jpg`) |
 | 15 | `feature/report-chat` ✅ | Dokazi uz prijavu | `report_messages`: admin odvojeno piše i onom ko je prijavio i prijavljenom, slike kao dokaz (privatne), činjenice o nalozima |
+| 16 | `feature/small-photos` ✅ | Slike s telefona | `lib/upload-image.ts`: preglednik smanji svaku sliku (najviše 2400 px) i skine podatke o lokaciji prije slanja |
 
 Svaka stavka: backend (model → migracija → šema → router → pytest), zatim frontend, provjera u browseru, commit tek kad Davor kaže.
