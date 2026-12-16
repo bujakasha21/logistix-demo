@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import admin, analytics, carrier, carriers, me, messages, notifications, offers, reports, requests, reviews, stats
+from app.routers import admin, analytics, carrier, carriers, cron, me, messages, notifications, offers, reports, requests, reviews, stats
 
 app = FastAPI(title="LogistiX API")
 
@@ -27,6 +27,7 @@ app.include_router(stats.router)
 app.include_router(notifications.router)
 app.include_router(reports.router)
 app.include_router(admin.router)
+app.include_router(cron.router)
 
 
 @app.get("/health")

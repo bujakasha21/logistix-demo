@@ -2,7 +2,7 @@
 
 A freight request board for Bosnia and Herzegovina: people who need to ship something post a request (from, to, cargo, date), and carriers browse open requests. I'm building it to learn Python and FastAPI next to the Next.js I use every day. The UI and field names are in Serbian, for the local market.
 
-> **Status:** early prototype. PostgreSQL and sign-in (email, Google, Facebook) work locally; no deployment yet. Product plan: `docs/PLAN.md`.
+> **Status:** working demo, live at https://logistix-web-tau.vercel.app (Vercel + Neon, see `docs/DEPLOY.md`). Product plan: `docs/PLAN.md`.
 
 ## What I'm learning
 - Designing a REST API in FastAPI and modelling data with Pydantic
@@ -12,10 +12,10 @@ A freight request board for Bosnia and Herzegovina: people who need to ship some
 ## Next steps
 - [x] PostgreSQL with SQLAlchemy and Alembic migrations
 - [x] Accounts with two roles: shipper and carrier
-- [ ] Carriers send offers on a request; status goes open → in progress → closed
+- [x] Carriers send offers on a request, both sides agree in the chat and rate each other
 - [x] API URL from environment variables instead of hard-coded localhost
-- [ ] Tests: pytest for the API, Vitest for the frontend
-- [ ] docker-compose for API + database, then deploy
+- [x] Tests: pytest for the API, Vitest and Playwright for the frontend
+- [x] Deploy
 
 ## Run locally
 **One-time setup:**

@@ -27,7 +27,7 @@ export function FuelCard({ fuel }: { fuel: FuelPrices | null }) {
           <Fuel className="size-4 text-accent-ink" aria-hidden />
           Cijene goriva
         </h2>
-        <p className="text-sm text-navy-500">Još nema preuzetih cijena. Pokreni preuzimanje na serveru.</p>
+        <p className="text-sm text-navy-500">Trenutno nema podataka o cijenama goriva.</p>
       </section>
     );
   }

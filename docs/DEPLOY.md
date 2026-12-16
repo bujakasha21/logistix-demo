@@ -11,7 +11,8 @@ Sve na besplatnim planovima: **dva Vercel projekta** iz istog GitHub repoa, **Ne
 Šta je u kodu već prilagođeno serverless okruženju:
 - slike idu u privatni Blob kad postoji `BLOB_READ_WRITE_TOKEN`, a adrese ostaju `/api/...` (lokalno disk);
 - mailovi se šalju prije nego API odgovori (na Vercelu se funkcija gasi čim odgovori);
-- API ne drži otvorene konekcije između zahtjeva (`VERCEL=1` → NullPool), a `postgres://` adresu
+- obje aplikacije rade u Frankfurtu (`regions` u `vercel.json`), pored baze; iz SAD je svaki upit oko 0,1 s sporiji;
+- API drži konekcije najviše minut i provjerava ih prije upotrebe (`VERCEL=1`, `app/db.py`), a `postgres://` adresu
   baze sam pretvara u `postgresql+psycopg://`.
 
 ## 1. Vercel nalog i baza
@@ -56,5 +57,6 @@ Poslije prve registracije: `DATABASE_URL="<neon url>" ADMIN_EMAILS=<mail> .venv/
 Demo podaci po želji: `DATABASE_URL="<neon url>" .venv/bin/python -m scripts.seed_demo --carrier <mail prevoznika>`.
 
 ## Šta nije automatski
-- Cijene goriva (`scripts.fetch_fuel_prices`) se pokreću ručno, isto sa `DATABASE_URL` na Neon.
+- Nove migracije: `alembic upgrade head` sa Neon adresom **prije** pusha na `main`, jer push odmah pušta kod live.
+- Cijene goriva preuzima Vercel cron svako jutro (`/cron/fuel-prices`); ručno: `scripts.fetch_fuel_prices` sa `DATABASE_URL` na Neon.
 - Vercel prvi zahtjev poslije pauze budi funkciju, pa traje sekundu-dvije duže.

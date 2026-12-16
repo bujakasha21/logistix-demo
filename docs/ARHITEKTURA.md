@@ -78,9 +78,8 @@ Odluke koje se razlikuju od ChatGPT prijedloga, i zašto:
 | `messages` | ponuda, pošiljalac, vrsta (tekst / sistem / prijedlog), cijena + dan za prijedlog, status prijedloga | ✅ |
 | `fuel_prices` | dnevne cijene goriva (dashboard prevoznika) | ✅ |
 | `reviews` | ponuda, autor, o kome, da li je obavljeno, 1–5, komentar; objava računata (obje strane ili 14 dana) | ✅ |
+| `reports` | ko, koga, razlog, opis, uz koji zahtjev ili ponudu, status (otvorena / riješena / odbačena) | ✅ |
 | `notifications` | user, tip, naslov, tekst, link, `read_at`; isti tekst ide i mailom (backend, poslije commita) | ✅ |
-
-Polja koja fale na `requests`: `description` (detalji: sprat, lift), `size` (garsonjera / dvosoban / nekoliko komada…), `weight_kg`, `budget_km` (opciono), `completed_at`, `cancelled_at`.
 
 ## 5. API (šta postoji)
 
@@ -93,13 +92,18 @@ Zahtjevi    GET /requests/mine · /requests/open · /requests/nearby · POST /re
 Ponude      POST/GET /requests/{id}/offers · POST /offers/{id}/accept|reject|withdraw · GET /me/offers
 Analitika   GET /me/carrier-stats · /fuel-prices/latest · /requests/{id}/return-trips
 Javno       GET /stats/public
+Dogovor     GET /me/conversations · /me/unread · GET/POST /offers/{id}/messages
+Ocjene      GET /me/reviews · /me/reviews/due · POST /offers/{id}/review
+Prijave     POST /reports
+Admin       GET /admin/overview · /admin/jobs · /admin/reports
+Raspored    GET /cron/fuel-prices (Vercel, jednom dnevno)
 ```
 
-Testovi: 31 pytest test prolazi (auth, profil, prevoznik, ponude, analitika).
+Testovi: `pytest` (API), `npm test` (Vitest), `npm run test:e2e` (glavni tok u Chromeu).
 
 ## 6. Šta fali (po važnosti)
 
-> **Stanje 14.12.2026.:** A1–A3, B4–B6 i C7 su gotovi. Završetak posla ne ide preko dugmeta „Prevoz obavljen“, nego preko ocjene: dan poslije dogovorenog dana obje strane odgovore „da li je prevoz obavljen?“ i ocijene jedna drugu. Dogovor se ne prihvata automatski: ponuda postaje dogovor tek kad jedna strana u razgovoru predloži cijenu i dan, a druga potvrdi.
+> **Stanje 16.12.2026.:** sve stavke A–F su gotove, osim `docker-compose` (nije potreban: lokalno radi `npm run dev`, live je Vercel + Neon) i slanja maila sa LogistiX domene. Završetak posla ne ide preko dugmeta „Prevoz obavljen“, nego preko ocjene: dan poslije dogovorenog dana obje strane odgovore „da li je prevoz obavljen?“ i ocijene jedna drugu. Dogovor se ne prihvata automatski: ponuda postaje dogovor tek kad jedna strana u razgovoru predloži cijenu i dan, a druga potvrdi.
 
 ### A. Rupe u postojećem toku (bug ili rizik)
 1. **Prihvatanje ponude nije zaključano.** Dva istovremena „Prihvati“ na isti zahtjev mogu proći oba. Treba `SELECT … FOR UPDATE` na zahtjevu + test.
@@ -142,6 +146,6 @@ Poruke između korisnika i prevoznika, povratne ture u UI-ju (API već postoji),
 | 6 | `feature/carrier-public-profile` ✅ | javni profil + privatni zahtjev (C8, C9) | privatni zahtjev vidi i nudi samo izabrani prevoznik |
 | 7 | `feature/notifications` ✅ | zvonce + mail (D10, D11) | ponuda, privatni zahtjev, prijedlog, dogovor, odbijanje, ocjena; mail tek poslije commita, nikad na .test |
 | 8 | `feature/admin` ✅ | admin (E12) | `is_admin` na profilu (daje se samo skriptom `scripts.make_admin`), blokada = 423 na svakom endpointu + otkaz otvorenog, potvrda JIB-a |
-| 9 | `chore/tests-deploy` (dio) | testovi, rate limit, docker, deploy (F13–F15) | ✅ Vitest za lib, Playwright glavni tok (`npm run test:e2e`, Chrome sa mašine), limit prijave po IP-u (Better Auth, baza) i akcija po nalogu (`rate_events`); ⏳ docker + deploy: treba izabrati hosting, iza proxyja podesiti `trustedProxies` jer se X-Forwarded-For inače može lažirati |
+| 9 | `chore/tests-deploy`, `feature/fuel-cron` ✅ | testovi, limiti, deploy (F13–F15) | Vercel + Neon u Frankfurtu (`docs/DEPLOY.md`); limit prijave po IP-u radi i live (Vercel prepiše lažni X-Forwarded-For, provjereno 16.12.2026), akcije po nalogu (`rate_events`), cijene goriva svaki dan preko Vercel crona |
 
 Svaka stavka: backend (model → migracija → šema → router → pytest), zatim frontend, provjera u browseru, commit tek kad Davor kaže.

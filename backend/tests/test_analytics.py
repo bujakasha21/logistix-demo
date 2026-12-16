@@ -1,8 +1,12 @@
 from datetime import date, timedelta
 from decimal import Decimal
 
-from app.models import TransportRequest
-from scripts.fetch_fuel_prices import parse
+import httpx
+from sqlalchemy import delete
+
+from app import fuel
+from app.fuel import parse
+from app.models import FuelPrice, TransportRequest
 from tests.test_offers import REQUEST, agree, carrier, customer_with_request
 
 PAGE = """<p>Datum ažuriranja <strong>11.12.2026</strong></p><table id="tablepress-58"><thead><tr><th>GORIVO</th><th>CIJENA</th></tr></thead>
@@ -14,6 +18,27 @@ def test_parse_fuel_page():
     day, prices = parse(PAGE)
     assert day == date(2026, 12, 11)
     assert prices == {"diesel": Decimal("3.47"), "petrol95": Decimal("2.84")}
+
+
+def test_fuel_cron_fetches_once_a_day(client, db, monkeypatch):
+    db.execute(delete(FuelPrice))
+    calls = []
+
+    def source(url, **_):
+        calls.append(url)
+        return httpx.Response(200, text=PAGE, request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(fuel.httpx, "get", source)
+    assert client.get("/cron/fuel-prices").status_code == 204
+    assert client.get("/cron/fuel-prices").status_code == 204
+    assert len(calls) == 1
+    assert client.get("/fuel-prices/latest", headers=carrier(client, db)).json()["prices"]["diesel"] == "3.47"
+
+
+def test_fuel_cron_reports_a_changed_page(client, db, monkeypatch):
+    db.execute(delete(FuelPrice))
+    monkeypatch.setattr(fuel.httpx, "get", lambda url, **_: httpx.Response(200, text="<p>novo</p>", request=httpx.Request("GET", url)))
+    assert client.get("/cron/fuel-prices").status_code == 502
 
 
 def test_carrier_stats_count_done_and_upcoming(client, db):
