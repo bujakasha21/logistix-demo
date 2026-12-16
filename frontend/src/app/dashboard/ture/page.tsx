@@ -40,7 +40,7 @@ export default async function Page({ searchParams }: PageProps<"/dashboard/ture"
   const [carrier, nearby, offers] = await Promise.all([getCarrierProfile(), getNearbyRequests(), getMyOffers()]);
 
   // One list, three views: tours to offer on, offers waiting for an answer, agreed jobs
-  const fresh = nearby.filter((r) => !r.my_offer_status || r.my_offer_status === "withdrawn");
+  const fresh = nearby.filter((r) => !r.my_offer_status);
   const sent = offers.filter((o) => o.status === "pending" || o.status === "rejected").sort((a, b) => Number(a.status !== "pending") - Number(b.status !== "pending"));
   const agreed = offers.filter((o) => o.status === "accepted");
   const area = carrier?.base_city && carrier.radius_km ? `${carrier.base_city} i ${carrier.radius_km} km okolo` : null;

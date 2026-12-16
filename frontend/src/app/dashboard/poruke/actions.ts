@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Thread } from "@/lib/messages";
+import type { Message, Thread } from "@/lib/messages";
 import { ApiError, apiFetch } from "@/lib/session";
 
 type Result = { error?: string };
@@ -26,8 +26,14 @@ export async function loadThread(offerId: number): Promise<Thread | null> {
   }
 }
 
-export async function sendMessage(offerId: number, body: string) {
-  return run(`/offers/${offerId}/messages`, { body });
+/** Returns the saved message. No revalidation: the conversation adds it itself, and nothing else on the page changes */
+export async function sendMessage(offerId: number, body: string): Promise<{ message?: Message; error?: string }> {
+  try {
+    return { message: await apiFetch<Message>(`/offers/${offerId}/messages`, { method: "POST", body: JSON.stringify({ body }) }) };
+  } catch (error) {
+    if (error instanceof ApiError && error.status !== 500) return { error: error.message };
+    return { error: "Poruka nije poslana. Pokušaj ponovo." };
+  }
 }
 
 /** Price and day; the other side confirms or declines */

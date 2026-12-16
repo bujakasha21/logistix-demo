@@ -16,7 +16,7 @@ async function run(path: string, init?: RequestInit): Promise<Result> {
   return {};
 }
 
-/** Carrier: send a new offer, change a pending one, or send again after withdrawing */
+/** Carrier: one offer per request */
 export async function sendOffer(requestId: number, data: { price_km: number; vehicle_id: number | null; message: string }) {
   return run(`/requests/${requestId}/offers`, { body: JSON.stringify(data) });
 }

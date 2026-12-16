@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { CircleCheck, Clock, MessagesSquare, XCircle } from "lucide-react";
 import { sendOffer, withdrawOffer } from "@/app/dashboard/offer-actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { Alert, Button, ButtonLink, inputClass, labelClass } from "@/components/ui";
 import type { Vehicle } from "@/lib/carrier";
-import { formatNumber } from "@/lib/format";
 import { formatKm, parsePrice, type Offer } from "@/lib/offers";
 import { formatDate } from "@/lib/requests";
 import { ContactCard, VehicleLine } from "./parts";
@@ -14,7 +14,7 @@ import { ContactCard, VehicleLine } from "./parts";
 const box = "card flex flex-col gap-5 p-5 sm:p-6";
 
 /**
- * The carrier's side of a request: send a price, change or withdraw it while the customer decides,
+ * The carrier's side of a request: send one price, then wait for the answer (or withdraw it),
  * and see the customer's contact once it is accepted.
  */
 export function OfferPanel({
@@ -31,10 +31,9 @@ export function OfferPanel({
   vehicles: Vehicle[];
   customerName: string;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [price, setPrice] = useState(offer ? formatNumber(offer.price_km) : "");
-  const [vehicleId, setVehicleId] = useState<number | null>(offer?.vehicle?.id ?? vehicles[0]?.id ?? null);
-  const [message, setMessage] = useState(offer?.message ?? "");
+  const [price, setPrice] = useState("");
+  const [vehicleId, setVehicleId] = useState<number | null>(vehicles[0]?.id ?? null);
+  const [message, setMessage] = useState("");
   const [priceError, setPriceError] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -53,7 +52,6 @@ export function OfferPanel({
               , <strong className="text-navy-950">{formatDate(offer.agreed_date)}</strong>
             </>
           )}
-          .
         </p>
         {offer.contact && <ContactCard title="Kontakt korisnika" contact={offer.contact} />}
         <ButtonLink href={`/dashboard/poruke/${offer.id}`} variant="quiet" className="self-start">
@@ -85,7 +83,7 @@ export function OfferPanel({
       setError(result.error ?? "");
     });
 
-  if (offer?.status === "pending" && !editing) {
+  if (offer?.status === "pending") {
     return (
       <div className={box}>
         <div className="flex items-start justify-between gap-4">
@@ -106,13 +104,17 @@ export function OfferPanel({
             <MessagesSquare className="size-4" aria-hidden />
             Razgovor i dogovor
           </ButtonLink>
-          <Button type="button" variant="quiet" onClick={() => setEditing(true)} disabled={!open || pending}>
-            Izmijeni ponudu
-          </Button>
-          <button type="button" onClick={withdraw} disabled={pending} className="text-sm font-medium text-navy-500 hover:text-red-600 disabled:opacity-50">
-            Povuci ponudu
-          </button>
+          <ConfirmButton label="Povuci ponudu" question="Za ovaj zahtjev nećeš moći poslati novu ponudu." confirm="Da, povuci" busy={pending} onConfirm={withdraw} />
         </div>
+      </div>
+    );
+  }
+
+  if (offer?.status === "withdrawn") {
+    return (
+      <div className={box}>
+        <p className="font-semibold text-navy-950">Povukao/la si ponudu za ovaj zahtjev.</p>
+        <p className="text-navy-600">Na jedan zahtjev se šalje samo jedna ponuda.</p>
       </div>
     );
   }
@@ -132,11 +134,9 @@ export function OfferPanel({
       document.getElementById("offer-price")?.focus();
       return;
     }
-    setError("");
     start(async () => {
       const result = await sendOffer(requestId, { price_km: value, vehicle_id: vehicleId, message });
-      if (result.error) return setError(result.error);
-      setEditing(false);
+      setError(result.error ?? "");
     });
   };
 
@@ -150,8 +150,8 @@ export function OfferPanel({
       className={box}
     >
       <div>
-        <h2 className="text-xl font-semibold text-navy-950">{offer?.status === "pending" ? "Izmijeni ponudu" : "Pošalji ponudu"}</h2>
-        <p className="mt-1 text-sm text-navy-500">Cijena za cijeli prevoz. Poslije razgovarate sa {customerName}, a kad oboje potvrdite cijenu i datum, vidite kontakte jedno drugog.</p>
+        <h2 className="text-xl font-semibold text-navy-950">Pošalji ponudu</h2>
+        <p className="mt-1 text-sm text-navy-500">Cijena za cijeli prevoz. Ponuda se šalje jednom. Poslije razgovarate sa {customerName}, a kad oboje potvrdite cijenu i datum, vidite kontakte jedno drugog.</p>
       </div>
 
       <div className="flex flex-col gap-1">
@@ -214,13 +214,8 @@ export function OfferPanel({
 
       <div className="flex flex-wrap items-center gap-5">
         <Button type="submit" loading={pending} className="h-12 px-7">
-          {offer?.status === "pending" ? "Sačuvaj izmjene" : "Pošalji ponudu"}
+          Pošalji ponudu
         </Button>
-        {editing && (
-          <button type="button" onClick={() => setEditing(false)} className="text-sm font-medium text-navy-500 hover:text-navy-950">
-            Odustani
-          </button>
-        )}
       </div>
     </form>
   );

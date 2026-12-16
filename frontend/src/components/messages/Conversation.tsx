@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { ArrowLeft, CalendarCheck, Handshake, SendHorizontal } from "lucide-react";
+import { rejectOffer } from "@/app/dashboard/offer-actions";
 import { answerProposal, loadThread, proposeAgreement, sendMessage } from "@/app/dashboard/poruke/actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { ContactCard, OfferBadge, Route } from "@/components/offers/parts";
 import { Alert, Button, inputClass, labelClass } from "@/components/ui";
 import { formatNumber } from "@/lib/format";
@@ -15,19 +17,34 @@ import { formatDate } from "@/lib/requests";
 // New messages from the other side show up within this time while the page is open
 const POLL_MS = 5000;
 
-/** Conversation on one offer: messages, and the price-and-day agreement both sides confirm */
+// Closer to the end than this counts as "at the end": new messages then pull the list down
+const NEAR_END_PX = 80;
+
+/**
+ * Conversation on one offer: messages, and the price-and-day agreement both sides confirm.
+ * The messages scroll inside their own panel, with the text field always under them; the page itself stays still.
+ */
 export function Conversation({ initial }: { initial: Thread }) {
   const [thread, setThread] = useState(initial);
+  // Shown at once, before the server has answered
+  const [sending, setSending] = useState<{ key: number; body: string }[]>([]);
+  const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
-  const end = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const atEnd = useRef(true);
+  // Grows with everything the user does, so an answer that was asked for earlier cannot undo it
+  const version = useRef(0);
   const router = useRouter();
   const { offer } = thread;
   const requestHref = thread.as_customer ? `/dashboard/zahtjevi/${offer.request.id}` : `/dashboard/ture/${offer.request.id}`;
 
   const reload = async () => {
-    const fresh = await loadThread(offer.id);
-    if (fresh) setThread(fresh);
+    const asked = version.current;
+    const next = await loadThread(offer.id);
+    if (!next || asked !== version.current) return;
+    // Nothing new: keep the same object, so nothing is drawn again
+    setThread((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
   };
 
   // Opening the conversation marked it read; refresh so the menu's unread count drops
@@ -43,37 +60,64 @@ export function Conversation({ initial }: { initial: Thread }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [offer.id]);
 
-  // Keep the newest message in view
-  const count = thread.messages.length;
-  // Braces: newer browsers return a promise from scrollIntoView, which must not become the effect's cleanup
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [count]);
+  // Stay at the newest message when one arrives or the panel gets shorter (a long text being typed),
+  // unless the user has scrolled up to read. Runs before the browser paints, so nothing jumps.
+  useLayoutEffect(() => {
+    const panel = list.current!;
+    const follow = () => {
+      if (atEnd.current) panel.scrollTop = panel.scrollHeight;
+    };
+    follow();
+    const observer = new ResizeObserver(follow);
+    observer.observe(panel);
+    observer.observe(panel.firstElementChild!);
+    return () => observer.disconnect();
+  }, []);
 
   const act = (run: () => Promise<{ error?: string }>, onDone?: () => void) =>
     start(async () => {
+      version.current++;
       const result = await run();
       setError(result.error ?? "");
       if (!result.error) onDone?.();
       await reload();
     });
 
+  const send = async () => {
+    const body = draft.trim();
+    if (!body) return;
+    const key = ++version.current;
+    atEnd.current = true;
+    setDraft("");
+    setError("");
+    setSending((all) => [...all, { key, body }]);
+    const { message, error: problem } = await sendMessage(offer.id, body);
+    version.current++;
+    setSending((all) => all.filter((m) => m.key !== key));
+    if (message) setThread((now) => ({ ...now, messages: [...now.messages.filter((m) => m.id !== message.id), message] }));
+    else {
+      setError(problem ?? "Poruka nije poslana. Pokušaj ponovo.");
+      // Give the text back, unless something new is being typed
+      setDraft((now) => now || body);
+    }
+  };
+
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-4">
-        <Link href="/dashboard/poruke" className="flex items-center gap-1.5 self-start text-sm font-medium text-navy-500 hover:text-navy-950">
-          <ArrowLeft className="size-4" aria-hidden />
-          Poruke
-        </Link>
-        <div className="card flex flex-wrap items-end justify-between gap-3 p-5">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+      <Link href="/dashboard/poruke" className="flex items-center gap-1.5 self-start text-sm font-medium text-navy-500 hover:text-navy-950">
+        <ArrowLeft className="size-4" aria-hidden />
+        Poruke
+      </Link>
+      <div className="card flex h-[calc(100dvh-13.5rem)] min-h-[26rem] flex-col lg:h-[calc(100dvh-10.5rem)]">
+        <div className="flex items-start justify-between gap-3 border-b border-navy-100 px-4 py-3 sm:px-5 sm:py-4">
           <div>
-            <h1 className="text-2xl font-bold text-navy-950">{thread.other_name}</h1>
-            <Link href={requestHref} className="mt-1 inline-flex text-navy-500 hover:text-navy-950">
+            <h1 className="text-xl font-bold text-navy-950 sm:text-2xl">{thread.other_name}</h1>
+            <Link href={requestHref} className="mt-0.5 inline-flex text-navy-500 hover:text-navy-950">
               <Route request={offer.request} />
             </Link>
           </div>
-          <div className="flex flex-col items-end gap-1.5">
-            <p className="text-2xl font-semibold text-navy-950 tabular-nums">{formatKm(offer.price_km)}</p>
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            <p className="text-xl font-semibold text-navy-950 tabular-nums sm:text-2xl">{formatKm(offer.price_km)}</p>
             {offer.agreed_date ? (
               <p className="flex items-center gap-1.5 text-sm font-medium text-emerald-700">
                 <CalendarCheck className="size-4" aria-hidden />
@@ -84,33 +128,63 @@ export function Conversation({ initial }: { initial: Thread }) {
             )}
           </div>
         </div>
+
+        <div
+          ref={list}
+          onScroll={(e) => {
+            const p = e.currentTarget;
+            atEnd.current = p.scrollHeight - p.scrollTop - p.clientHeight < NEAR_END_PX;
+          }}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
+          <div className="flex flex-col gap-4 p-4 sm:p-5">
+            {offer.contact && <ContactCard title={thread.as_customer ? "Kontakt prevoznika" : "Kontakt korisnika"} contact={offer.contact} />}
+            <ol className="flex flex-col gap-3" aria-label="Poruke">
+              {thread.messages.map((m) => (
+                <MessageItem
+                  key={m.id}
+                  message={m}
+                  otherName={thread.other_name}
+                  busy={pending}
+                  onAnswer={(answer) => act(() => answerProposal(m.id, answer))}
+                />
+              ))}
+              {sending.map((m) => (
+                <Bubble key={`s${m.key}`} mine body={m.body} note="Šalje se" />
+              ))}
+            </ol>
+          </div>
+        </div>
+
+        <div className="flex max-h-[65%] shrink-0 flex-col gap-3 overflow-y-auto border-t border-navy-100 p-3 sm:px-5">
+          {error && <Alert>{error}</Alert>}
+          {thread.can_propose && <ProposalForm thread={thread} busy={pending} onSubmit={(price, day, done) => act(() => proposeAgreement(offer.id, price, day), done)} />}
+          {thread.as_customer && offer.status === "pending" && (
+            <ConfirmButton
+              label="Odbij ponudu"
+              question="Prevoznik više neće moći poslati ponudu, a razgovor se zatvara."
+              confirm="Da, odbij"
+              busy={pending}
+              onConfirm={() => act(() => rejectOffer(offer.id))}
+            />
+          )}
+          {thread.can_write ? (
+            <Composer body={draft} onChange={setDraft} onSend={send} />
+          ) : (
+            <p className="py-1 text-sm text-navy-500">{offer.status === "accepted" ? "Razgovor je zatvoren jer je druga strana obrisala nalog." : "Razgovor je zatvoren jer ponuda više nije aktivna."}</p>
+          )}
+        </div>
       </div>
-
-      {offer.contact && <ContactCard title={thread.as_customer ? "Kontakt prevoznika" : "Kontakt korisnika"} contact={offer.contact} />}
-
-      <ol className="flex flex-col gap-3" aria-label="Poruke">
-        {thread.messages.map((m) => (
-          <MessageItem
-            key={m.id}
-            message={m}
-            otherName={thread.other_name}
-            busy={pending}
-            onAnswer={(answer) => act(() => answerProposal(m.id, answer))}
-          />
-        ))}
-      </ol>
-      <div ref={end} />
-
-      {error && <Alert>{error}</Alert>}
-
-      {thread.can_propose && <ProposalForm thread={thread} busy={pending} onSubmit={(price, day, done) => act(() => proposeAgreement(offer.id, price, day), done)} />}
-
-      {thread.can_write ? (
-        <Composer busy={pending} onSend={(body, done) => act(() => sendMessage(offer.id, body), done)} />
-      ) : (
-        <p className="border-t border-navy-100 pt-4 text-sm text-navy-500">{offer.status === "accepted" ? "Razgovor je zatvoren jer je druga strana obrisala nalog." : "Razgovor je zatvoren jer ponuda više nije aktivna."}</p>
-      )}
     </div>
+  );
+}
+
+function Bubble({ mine, body, note }: { mine: boolean; body: string | null; note: string }) {
+  return (
+    <li className={`flex max-w-[85%] flex-col gap-1 ${mine ? "items-end self-end" : "items-start self-start"}`}>
+      <p className={`max-w-full rounded-2xl px-4 py-2.5 wrap-anywhere whitespace-pre-line ${mine ? "rounded-br-md bg-accent-500 text-white" : "rounded-bl-md bg-navy-100 text-navy-950"}`}>{body}</p>
+      <span className="text-xs text-navy-400 tabular-nums">{note}</span>
+    </li>
   );
 }
 
@@ -137,20 +211,20 @@ function MessageItem({
     const waiting = m.proposal_status === "pending";
     const agreed = m.proposal_status === "accepted";
     return (
-      <li className={`flex flex-col gap-4 border p-5 ${agreed ? "border-emerald-300" : waiting ? "border-accent-500" : "border-navy-100 opacity-60"}`}>
+      <li className={`flex flex-col gap-4 border p-4 sm:p-5 ${agreed ? "border-emerald-300" : waiting ? "border-accent-500" : "border-navy-100 opacity-60"}`}>
         <p className="flex items-center gap-2 text-sm font-medium text-navy-500">
           <Handshake className="size-4 text-accent-ink" aria-hidden />
           {m.mine ? "Tvoj prijedlog dogovora" : `${otherName} predlaže dogovor`}
-          <span className="ml-auto text-xs text-navy-400 tabular-nums">{messageTime(m.created_at)}</span>
+          <span className="ml-auto shrink-0 text-xs text-navy-400 tabular-nums">{messageTime(m.created_at)}</span>
         </p>
         <dl className="grid grid-cols-2 gap-4">
           <div>
             <dt className={labelClass}>Cijena</dt>
-            <dd className="text-2xl font-semibold text-navy-950 tabular-nums">{formatKm(m.price_km ?? 0)}</dd>
+            <dd className="text-lg font-semibold sm:text-2xl text-navy-950 tabular-nums">{formatKm(m.price_km ?? 0)}</dd>
           </div>
           <div>
             <dt className={labelClass}>Datum prevoza</dt>
-            <dd className="text-2xl font-semibold text-navy-950 tabular-nums">{m.transport_date && formatDate(m.transport_date)}</dd>
+            <dd className="text-lg font-semibold sm:text-2xl text-navy-950 tabular-nums">{m.transport_date && formatDate(m.transport_date)}</dd>
           </div>
         </dl>
         {waiting && !m.mine ? (
@@ -171,12 +245,7 @@ function MessageItem({
     );
   }
 
-  return (
-    <li className={`flex max-w-[85%] flex-col gap-1 ${m.mine ? "items-end self-end" : "items-start self-start"}`}>
-      <p className={`rounded-2xl px-4 py-2.5 whitespace-pre-line ${m.mine ? "rounded-br-md bg-accent-500 text-white" : "rounded-bl-md bg-navy-100 text-navy-950"}`}>{m.body}</p>
-      <span className="text-xs text-navy-400 tabular-nums">{messageTime(m.created_at)}</span>
-    </li>
-  );
+  return <Bubble mine={m.mine} body={m.body} note={messageTime(m.created_at)} />;
 }
 
 const WEEKDAYS = ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"];
@@ -204,7 +273,7 @@ function ProposalForm({ thread, busy, onSubmit }: { thread: Thread; busy: boolea
 
   if (!open) {
     return (
-      <div className="flex flex-col gap-3 rounded-2xl bg-accent-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl bg-accent-50 p-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-navy-700">Dogovorili ste se? Izaberi dan i cijenu, a {thread.other_name} potvrdi jednim klikom.</p>
         <Button type="button" onClick={() => setOpen(true)} className="shrink-0">
           <Handshake className="size-4" aria-hidden />
@@ -216,7 +285,7 @@ function ProposalForm({ thread, busy, onSubmit }: { thread: Thread; busy: boolea
 
   return (
     <form
-      className="flex flex-col gap-6 rounded-2xl border border-accent-300 bg-card p-5"
+      className="flex flex-col gap-6 rounded-2xl border border-accent-300 bg-card p-4"
       onSubmit={(e) => {
         e.preventDefault();
         const value = parsePrice(price);
@@ -268,18 +337,13 @@ function ProposalForm({ thread, busy, onSubmit }: { thread: Thread; busy: boolea
   );
 }
 
-function Composer({ busy, onSend }: { busy: boolean; onSend: (body: string, done: () => void) => void }) {
-  const [body, setBody] = useState("");
-  const send = () => {
-    const text = body.trim();
-    if (text) onSend(text, () => setBody(""));
-  };
+function Composer({ body, onChange, onSend }: { body: string; onChange: (body: string) => void; onSend: () => void }) {
   return (
     <form
-      className="sticky bottom-20 flex items-end gap-3 rounded-2xl border border-navy-100 bg-card p-3 lg:bottom-4"
+      className="flex items-end gap-3"
       onSubmit={(e) => {
         e.preventDefault();
-        send();
+        onSend();
       }}
     >
       <label htmlFor="message" className="sr-only">
@@ -290,18 +354,18 @@ function Composer({ busy, onSend }: { busy: boolean; onSend: (body: string, done
         rows={1}
         value={body}
         maxLength={2000}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
           // Enter sends, Shift+Enter starts a new line
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            send();
+            onSend();
           }
         }}
         placeholder="Napiši poruku"
-        className={`${inputClass} field-sizing-content max-h-40 resize-none`}
+        className={`${inputClass} field-sizing-content max-h-32 min-w-0 flex-1 resize-none`}
       />
-      <Button type="submit" loading={busy} disabled={!body.trim()} aria-label="Pošalji poruku" className="h-12 px-4">
+      <Button type="submit" disabled={!body.trim()} aria-label="Pošalji poruku" className="h-12 px-4">
         <SendHorizontal className="size-4" aria-hidden />
       </Button>
     </form>

@@ -48,6 +48,11 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await customer.goto("/dashboard");
   await customer.getByRole("button", { name: /Obavještenja, 1 nepročitan/ }).click();
   await expect(customer.getByText("Nova ponuda: 180 KM")).toBeVisible();
+  // Opening it is reading it: the count is gone now and after a reload
+  await expect(customer.getByRole("button", { name: "Obavještenja", exact: true })).toBeVisible();
+  await expect.poll(() => db.query(`SELECT count(*)::int AS n FROM notifications WHERE read_at IS NULL AND link = $1`, [`/dashboard/zahtjevi/${requestId}`]).then((r) => r.rows[0].n)).toBe(0);
+  await customer.reload();
+  await expect(customer.getByRole("button", { name: "Obavještenja", exact: true })).toBeVisible();
 
   // 4. In the chat the carrier proposes a day and price, the customer confirms
   await carrier.goto(`/dashboard/poruke/${offerId}`);
@@ -55,8 +60,30 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await carrier.locator("input[name=proposal-day]").first().check({ force: true });
   await carrier.locator("#proposal-price").fill("170");
   await carrier.getByRole("button", { name: "Pošalji na potvrdu" }).click();
+  // One waiting proposal: the carrier now waits for the answer
+  await expect(carrier.getByText("Tvoj prijedlog dogovora")).toBeVisible();
+  await expect(carrier.getByRole("button", { name: "Dogovori se" })).toHaveCount(0);
 
   await customer.goto(`/dashboard/poruke/${offerId}`);
+  // The customer could also refuse; it asks first
+  await customer.getByRole("button", { name: "Odbij ponudu" }).click();
+  await expect(customer.getByRole("button", { name: "Da, odbij" })).toBeVisible();
+  await customer.getByRole("button", { name: "Odustani" }).click();
+
+  // Many messages: each one sent is in view at the end of the panel, and the page itself does not move
+  const pageTop = () => customer.evaluate(() => window.scrollY);
+  const top = await pageTop();
+  for (let i = 1; i <= 9; i++) {
+    await customer.locator("#message").fill(`Poruka broj ${i}`);
+    await customer.locator("#message").press("Enter");
+    await expect(customer.getByText(`Poruka broj ${i}`, { exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  await expect(customer.getByText("Šalje se")).toHaveCount(0);
+  await expect(customer.getByText("Poruka broj 9", { exact: true })).toHaveCount(1);
+  await expect(customer.getByText("Poruka broj 9", { exact: true })).toBeInViewport({ ratio: 1 });
+  expect(await pageTop()).toBe(top);
+  await customer.screenshot({ path: "e2e/.results/razgovor.png" });
+
   await customer.getByRole("button", { name: "Potvrđujem dogovor" }).click();
   await expect(customer.getByText(/Dogovoreno/).first()).toBeVisible();
   const agreed = await db.query(`SELECT status, price_km FROM offers WHERE id = $1`, [offerId]);
@@ -92,6 +119,15 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await expect(customer.getByText("Prijava je poslana administratoru", { exact: false })).toBeVisible();
   const reports = await db.query(`SELECT status, reason FROM reports WHERE offer_id = $1`, [offerId]);
   expect(reports.rows).toEqual([{ status: "open", reason: "other" }]);
+
+  // A long message being typed, or sent, wraps inside the column instead of widening it
+  const column = async () => (await customer.locator("form", { has: customer.locator("#message") }).boundingBox())!.width;
+  const width = await column();
+  await customer.locator("#message").fill(`Ormar je na trećem spratu bez lifta i treba ga rastaviti prije nošenja. ${"dugarijec".repeat(30)}`);
+  expect(await column()).toBe(width);
+  await customer.getByRole("button", { name: "Pošalji poruku" }).click();
+  await expect(customer.locator("#message")).toHaveValue("");
+  expect(await column()).toBe(width);
 
   // 8. The customer deletes their account: the link from the mail, then the button; the carrier keeps the job
   const customerId = await db.query(`SELECT customer_id FROM requests WHERE id = $1`, [requestId]).then((r) => r.rows[0].customer_id);

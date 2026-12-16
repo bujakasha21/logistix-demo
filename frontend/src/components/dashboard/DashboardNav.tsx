@@ -4,10 +4,11 @@ import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, MapPin, Plus, Search, Truck, UserRound } from "lucide-react";
+import { ChevronDown, MapPin, Search, Truck, UserRound } from "lucide-react";
 import { ButtonLink, Logo } from "@/components/ui";
 import type { NotificationList } from "@/lib/notifications";
 import { Avatar } from "./Avatar";
+import { NewRequestButton } from "./NewRequestButton";
 import { NotificationBell } from "./NotificationBell";
 import { SignOutButton } from "./SignOutButton";
 import { NAV, ROLE_LABEL, type Area, type NavItem } from "./nav";
@@ -147,10 +148,7 @@ export function TopNav({
           ) : (
             area === "customer" && (
               <span className="hidden sm:block">
-                <ButtonLink href="/dashboard/zahtjevi/novi" className="h-10 px-4">
-                  <Plus className="size-4" aria-hidden />
-                  Novi zahtjev
-                </ButtonLink>
+                <NewRequestButton />
               </span>
             )
           )}

@@ -85,11 +85,18 @@ def test_reject_and_withdraw_update_request_status(client, db):
     assert client.post(f"/offers/{b['id']}/withdraw", headers=second).json()["status"] == "withdrawn"
     assert client.get(f"/requests/{request_id}", headers=customer).json()["status"] == "open"
 
-    # Sending again after withdrawing reopens the same offer with the new price
-    again = client.post(f"/requests/{request_id}/offers", json={"price_km": 110}, headers=second).json()
-    assert again["id"] == b["id"] and again["status"] == "pending" and again["price_km"] == 110
-    # A rejected carrier cannot try again
-    assert client.post(f"/requests/{request_id}/offers", json={"price_km": 90}, headers=first).status_code == 409
+    # One offer per request: neither a rejected nor a withdrawn one can be sent again
+    for headers in (first, second):
+        assert client.post(f"/requests/{request_id}/offers", json={"price_km": 90}, headers=headers).status_code == 409
+
+
+def test_waiting_offer_cannot_be_sent_again(client, db):
+    customer, request_id = customer_with_request(client, db)
+    driver = carrier(client, db)
+    assert client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=driver).status_code == 201
+    second = client.post(f"/requests/{request_id}/offers", json={"price_km": 90}, headers=driver)
+    assert second.status_code == 409 and "Sačekaj" in second.json()["detail"]
+    assert [o["price_km"] for o in client.get(f"/requests/{request_id}/offers", headers=customer).json()] == [100]
 
 
 def test_only_the_right_side_can_act(client, db):
@@ -139,7 +146,7 @@ def test_database_allows_one_accepted_offer_per_request(client, db):
 def test_accept_and_send_lock_the_request(client, db, action):
     """Accepting and sending lock the request row, so two clicks at once run one after the other."""
     customer, request_id = customer_with_request(client, db)
-    first = carrier(client, db)
+    first, second = carrier(client, db), carrier(client, db)
     offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=first).json()
     proposal = client.post(f"/offers/{offer['id']}/proposals", json={"price_km": 100, "transport_date": REQUEST["transport_date"]}, headers=first).json()
 
@@ -150,7 +157,7 @@ def test_accept_and_send_lock_the_request(client, db, action):
         if action == "accept":
             assert client.post(f"/messages/{proposal['id']}/accept", headers=customer).status_code == 200
         else:
-            assert client.post(f"/requests/{request_id}/offers", json={"price_km": 90}, headers=first).status_code == 201
+            assert client.post(f"/requests/{request_id}/offers", json={"price_km": 90}, headers=second).status_code == 201
     finally:
         event.remove(engine, "before_cursor_execute", listener)
 

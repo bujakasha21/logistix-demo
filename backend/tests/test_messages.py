@@ -91,6 +91,18 @@ def test_new_proposal_replaces_the_old_one(client, db):
     assert client.post(f"/messages/{counter['id']}/accept", headers=customer).status_code == 409
 
 
+def test_one_waiting_proposal_per_side(client, db):
+    customer, headers, _, offer_id = offer_between(client, db)
+    send = lambda price, side: client.post(f"/offers/{offer_id}/proposals", json={"price_km": price, "transport_date": DAY}, headers=side)  # noqa: E731
+    can_propose = lambda side: client.get(f"/offers/{offer_id}/messages", headers=side).json()["can_propose"]  # noqa: E731
+    first = send(200, headers)
+    assert first.status_code == 201 and send(210, headers).status_code == 409
+    assert not can_propose(headers) and can_propose(customer)
+    # After an answer the same side may propose again
+    client.post(f"/messages/{first.json()['id']}/decline", headers=customer)
+    assert can_propose(headers) and send(190, headers).status_code == 201
+
+
 def test_proposal_day_must_fit_the_request(client, db):
     customer, _, _, offer_id = offer_between(client, db)
     later = (date.fromisoformat(DAY) + timedelta(days=1)).isoformat()

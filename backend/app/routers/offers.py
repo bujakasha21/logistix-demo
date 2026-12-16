@@ -173,9 +173,17 @@ def clashing_jobs(db: Session, carrier_id: str, request: TransportRequest) -> in
     return sum(1 for o in jobs if o.request.transport_date <= end and (o.request.transport_date_to or o.request.transport_date) >= start)
 
 
+ALREADY_SENT = {
+    OfferStatus.PENDING: "Ponudu si već poslao. Sačekaj odgovor korisnika.",
+    OfferStatus.WITHDRAWN: "Povukao si ponudu za ovaj zahtjev, pa ne možeš poslati novu.",
+    OfferStatus.ACCEPTED: "Korisnik je već odgovorio na tvoju ponudu.",
+    OfferStatus.REJECTED: "Korisnik je već odgovorio na tvoju ponudu.",
+}
+
+
 @router.post("/requests/{request_id}/offers", response_model=OfferOut, status_code=status.HTTP_201_CREATED)
 def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Depends(get_db)):
-    """Send an offer, change a pending one, or send again after withdrawing."""
+    """One offer per request: after it the carrier waits for the answer; another price is agreed in the conversation."""
     profile = db.get(Profile, user.id)
     carrier = db.get(CarrierProfile, user.id)
     if profile is None or profile.role != Role.CARRIER or carrier is None:
@@ -197,30 +205,23 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Vozilo ne postoji.")
 
     offer = db.scalar(select(Offer).where(Offer.request_id == request.id, Offer.carrier_id == user.id))
-    if offer and offer.status in (OfferStatus.ACCEPTED, OfferStatus.REJECTED):
-        raise HTTPException(status.HTTP_409_CONFLICT, "Korisnik je već odgovorio na tvoju ponudu.")
+    if offer is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, ALREADY_SENT[offer.status])
     limits.check(db, user.id, "offer")
-    event = "Ponuda poslata" if offer is None else "Ponuda ponovo poslata" if offer.status == OfferStatus.WITHDRAWN else "Ponuda izmijenjena"
-    if offer is None:
-        offer = Offer(request_id=request.id, carrier_id=user.id)
-        db.add(offer)
     note = (data.message or "").strip() or None
-    is_new_note = note and note != offer.message
-    offer.price_km = data.price_km
-    offer.vehicle_id = data.vehicle_id
-    offer.message = note
-    offer.status = OfferStatus.PENDING
+    offer = Offer(
+        request_id=request.id, carrier_id=user.id, price_km=data.price_km, vehicle_id=data.vehicle_id, message=note, status=OfferStatus.PENDING
+    )
+    db.add(offer)
     refresh_request_status(db, request)
     db.flush()
     # The offer opens the conversation; its note is the carrier's first message
-    system_message(db, offer.id, f"{event}: {data.price_km} KM.", user.id)
-    if is_new_note:
+    system_message(db, offer.id, f"Ponuda poslata: {data.price_km} KM.", user.id)
+    if note:
         db.add(Message(offer_id=offer.id, sender_id=user.id, body=note))
-    # A new price on a waiting offer is not news; a new or re-sent offer is
-    if event != "Ponuda izmijenjena":
-        name = carrier.display_name or auth_users(db, [user.id])[user.id].name or "Prevoznik"
-        notify(db, request.customer_id, "offer_new", f"Nova ponuda: {data.price_km} KM", f"/dashboard/zahtjevi/{request.id}",
-               f"{name} za {request.pickup_city} → {request.dropoff_city}.")
+    name = carrier.display_name or auth_users(db, [user.id])[user.id].name or "Prevoznik"
+    notify(db, request.customer_id, "offer_new", f"Nova ponuda: {data.price_km} KM", f"/dashboard/zahtjevi/{request.id}",
+           f"{name} za {request.pickup_city} → {request.dropoff_city}.")
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 

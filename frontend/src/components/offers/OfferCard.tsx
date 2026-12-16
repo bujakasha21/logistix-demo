@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { BadgeCheck, CalendarCheck, MapPin, MessagesSquare, Star } from "lucide-react";
 import { rejectOffer } from "@/app/dashboard/offer-actions";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { Alert, ButtonLink } from "@/components/ui";
 import { formatKm, type Offer } from "@/lib/offers";
@@ -77,9 +78,7 @@ export function OfferCard({ offer, canDecide }: { offer: Offer; canDecide: boole
             {offer.status === "pending" ? "Razgovor i dogovor" : "Razgovor"}
           </ButtonLink>
           {offer.status === "pending" && (
-            <button type="button" onClick={reject} disabled={pending} className="text-sm font-medium text-navy-500 hover:text-red-600 disabled:opacity-50">
-              Odbij
-            </button>
+            <ConfirmButton label="Odbij ponudu" question="Prevoznik više neće moći poslati ponudu." confirm="Da, odbij" busy={pending} onConfirm={reject} />
           )}
         </div>
       )}

@@ -22,7 +22,7 @@ def test_offer_proposal_and_agreement_reach_the_other_side(client, db, outbox):
     customer_bell = bell(client, customer)
     assert [n["kind"] for n in customer_bell["items"]] == ["offer_new", "offer_new"] and customer_bell["unread"] == 2
     assert customer_bell["items"][0]["link"] == f"/dashboard/zahtjevi/{request_id}"
-    # Changing the price of a waiting offer is not news
+    # A second offer on the same request is refused and notifies nobody
     client.post(f"/requests/{request_id}/offers", json={"price_km": 240}, headers=chosen)
     assert len(bell(client, customer)["items"]) == 2
 

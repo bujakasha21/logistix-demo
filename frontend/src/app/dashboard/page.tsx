@@ -61,7 +61,7 @@ export default async function Page() {
   const agreedOffers = offers.filter((o) => o.status === "accepted");
   const nextJob = agreedOffers.map((o) => o.agreed_date).filter((d): d is string => !!d && d >= today).sort()[0];
   const unfinished = carrierView && (carrier?.setup_step ?? 0) < 4;
-  const fresh = nearby.filter((r) => !r.my_offer_status || r.my_offer_status === "withdrawn");
+  const fresh = nearby.filter((r) => !r.my_offer_status);
   const newToday = fresh.filter((r) => r.created_at.slice(0, 10) === today).length;
   const openMine = mine.filter((r) => r.status === "open" || r.status === "has_offers");
   const withOffers = openMine.filter((r) => r.pending_offers > 0).length;

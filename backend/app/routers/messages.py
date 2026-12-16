@@ -1,7 +1,7 @@
 """Conversation on an offer and the agreement both sides confirm.
 
 Either side proposes a price and a day inside the request's window; the other side confirms or
-declines. A newer proposal replaces a waiting one. Once one is confirmed the offer is accepted at
+declines, or proposes something else. Until then the first side waits. Once one is confirmed the offer is accepted at
 that price and day, the other offers are rejected and the request is agreed.
 """
 
@@ -57,6 +57,10 @@ def other_names(db: Session, offers: list[Offer], viewer_id: str) -> dict[int, s
 def window(request: TransportRequest) -> tuple[date, date]:
     """Days a proposal may name: the request's days, from today on."""
     return max(request.transport_date, date.today()), request.transport_date_to or request.transport_date
+
+
+def waiting_proposal(db: Session, offer_id: int) -> Message | None:
+    return db.scalar(select(Message).where(Message.offer_id == offer_id, Message.proposal_status == ProposalStatus.PENDING))
 
 
 def message_out(message: Message, viewer_id: str) -> MessageOut:
@@ -139,7 +143,9 @@ def thread(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
         other_name=out.carrier.display_name if is_customer(offer, user.id) else other_names(db, [offer], user.id)[offer.id],
         messages=[message_out(m, user.id) for m in messages],
         can_write=offer.status in WRITABLE and other_side(offer, user.id) != DELETED_ID,
-        can_propose=offer.status == OfferStatus.PENDING and is_still_open(offer.request),
+        can_propose=offer.status == OfferStatus.PENDING
+        and is_still_open(offer.request)
+        and not any(m.proposal_status == ProposalStatus.PENDING and m.sender_id == user.id for m in messages),
         date_from=first,
         date_to=last,
     )
@@ -159,10 +165,16 @@ def send_message(offer_id: int, data: MessageIn, user: AuthUser, db: Session = D
 
 @router.post("/offers/{offer_id}/proposals", response_model=MessageOut, status_code=status.HTTP_201_CREATED)
 def propose(offer_id: int, data: ProposalIn, user: AuthUser, db: Session = Depends(get_db)):
-    """Propose a price and a day; a waiting proposal in this conversation is replaced."""
+    """Propose a price and a day, then wait for the answer. Proposing back counts as an answer and replaces the waiting one."""
     offer = own_offer(db, offer_id, user.id)
+    # Locked, so a double click sends one proposal
+    get_request(db, offer.request_id, lock=True)
+    db.refresh(offer)
     if offer.status != OfferStatus.PENDING or not is_still_open(offer.request):
         raise HTTPException(status.HTTP_409_CONFLICT, "Za ovu ponudu se više ne može dogovarati.")
+    waiting = waiting_proposal(db, offer.id)
+    if waiting is not None and waiting.sender_id == user.id:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Tvoj prijedlog čeka odgovor druge strane.")
     first, last = window(offer.request)
     if not first <= data.transport_date <= last:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Datum mora biti između {day(first)} i {day(last)}")

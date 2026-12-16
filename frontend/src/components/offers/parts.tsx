@@ -57,7 +57,7 @@ export function RequestHeader({ request, back, badge }: { request: TransportRequ
   );
 }
 
-/** Each fact gets an icon, so the tiles read at a glance */
+/** Each fact gets an icon, so the list reads at a glance */
 const FACT_ICONS: Record<string, LucideIcon> = {
   Datum: CalendarDays,
   Vrsta: Package,
@@ -71,7 +71,7 @@ const FACT_ICONS: Record<string, LucideIcon> = {
   Nošenje: HandHelping,
 };
 
-/** Key facts of a request: a card of icon tiles, then what is moved and the photos */
+/** Key facts of a request: two in a row with their icons, then what is moved and the photos */
 export function RequestFacts({ request, extra = [] }: { request: TransportRequest; extra?: [string, ReactNode][] }) {
   const rows: [string, ReactNode][] = [
     ["Datum", formatRange(request.transport_date, request.transport_date_to)],
@@ -86,7 +86,7 @@ export function RequestFacts({ request, extra = [] }: { request: TransportReques
       ["Budžet", request.budget_km && `do ${formatNumber(request.budget_km)} KM`],
       ["Utovar", floorText(request.pickup_floor, request.pickup_elevator)],
       ["Istovar", floorText(request.dropoff_floor, request.dropoff_elevator)],
-      ["Nošenje", request.needs_help && "Treba pomoć oko nošenja"],
+      ["Nošenje", request.needs_help && "Treba pomoć"],
     ] as [string, ReactNode][]
   ).filter(([, value]) => value);
   rows.push(...details);
@@ -95,14 +95,12 @@ export function RequestFacts({ request, extra = [] }: { request: TransportReques
       <h2 id="detalji" className="text-lg font-semibold text-navy-950">
         Detalji prevoza
       </h2>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-5">
         {rows.map(([label, value]) => {
           const Icon = FACT_ICONS[label] ?? Package;
           return (
-            <div key={label} className="flex items-start gap-3 border border-navy-100 p-3.5">
-              <span className="grid size-9 shrink-0 place-items-center bg-hot-50 text-hot-ink">
-                <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
-              </span>
+            <div key={label} className="flex items-start gap-3">
+              <Icon className="mt-0.5 size-5 shrink-0 text-hot-ink" strokeWidth={1.75} aria-hidden />
               <div className="min-w-0">
                 <dt className="text-xs font-medium text-navy-500">{label}</dt>
                 <dd className="mt-0.5 font-semibold text-navy-950 tabular-nums">{value}</dd>
@@ -113,7 +111,7 @@ export function RequestFacts({ request, extra = [] }: { request: TransportReques
       </dl>
       <div>
         <p className={labelClass}>Šta se prevozi</p>
-        <p className="mt-1 whitespace-pre-line text-navy-900">{request.cargo}</p>
+        <p className="mt-1 wrap-anywhere whitespace-pre-line text-navy-900">{request.cargo}</p>
       </div>
       {request.photos?.length > 0 && (
         <div>
