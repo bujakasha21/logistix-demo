@@ -19,6 +19,8 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: "/dashboard/ponude", label: "Ponude", icon: MessageSquare, mobile: true },
     { href: "/dashboard/poruke", label: "Poruke", icon: MessagesSquare, mobile: true, unread: true },
     { href: "/dashboard/ocjene", label: "Ocjene", icon: Star },
+    // Not in the side menu: in the account menu, and on phones below Profil
+    { href: "/dashboard/prijave", label: "Moje prijave", icon: Flag },
     { href: "/dashboard/profil", label: "Profil", icon: UserRound, mobile: true },
   ],
   carrier: [
@@ -41,6 +43,8 @@ export const NAV: Record<Area, NavItem[]> = {
     { href: "/dashboard/poruke", label: "Poruke", icon: MessagesSquare, mobile: true, unread: true },
     { href: "/dashboard/vozila", label: "Vozila", icon: Truck, mobile: true },
     { href: "/dashboard/ocjene", label: "Ocjene", icon: Star },
+    // Not in the side menu: in the account menu, and on phones below Profil
+    { href: "/dashboard/prijave", label: "Moje prijave", icon: Flag },
     { href: "/dashboard/profil", label: "Profil", icon: UserRound, mobile: true },
   ],
   admin: [

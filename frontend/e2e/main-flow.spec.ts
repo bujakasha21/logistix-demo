@@ -13,7 +13,7 @@ const started = new Date();
 
 test.afterAll(async () => {
   // The report goes away with its users, but the real admin's bell would keep the line about it
-  await db.query(`DELETE FROM notifications WHERE kind = 'report' AND created_at > $1`, [started]);
+  await db.query(`DELETE FROM notifications WHERE kind IN ('report', 'report_message') AND created_at > $1`, [started]);
   // The finished job now belongs to the shared "deleted user", so it does not go away with the e2e accounts
   // and the demo carriers in the area have heard about it
   await db.query(`DELETE FROM notifications WHERE kind = 'new_ride' AND created_at > $1`, [started]);
@@ -172,6 +172,29 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await expect(customer.getByText("Prijava je poslana administratoru", { exact: false })).toBeVisible();
   const reports = await db.query(`SELECT status, reason FROM reports WHERE offer_id = $1`, [offerId]);
   expect(reports.rows).toEqual([{ status: "open", reason: "other" }]);
+
+  // They add a picture as evidence; the admin asks back (no admin account here, so straight into the database)
+  await customer.getByRole("link", { name: "Dodaj slike kao dokaz" }).click();
+  await customer.getByLabel("Slike uz poruku", { exact: true }).setInputFiles("public/icons/icon-192.png");
+  await expect(customer.getByRole("button", { name: "Ukloni sliku" })).toBeVisible();
+  await customer.locator("#message").fill("Evo slike oglasa");
+  await customer.getByRole("button", { name: "Pošalji poruku" }).click();
+  const sent = customer.getByRole("list", { name: "Poruke" }).getByRole("link");
+  await expect(sent).toHaveCount(1);
+  await expect(customer.locator("#message")).toHaveValue("");
+  // Only the two ends of the conversation can open the picture
+  const photo = (await sent.getAttribute("href"))!;
+  expect((await customer.request.get(photo)).status()).toBe(200);
+  expect((await carrier.request.get(photo)).status()).toBe(404);
+  await db.query(`INSERT INTO report_messages (report_id, person_id, from_admin, body) SELECT id, reporter_id, true, 'Kad se to desilo?' FROM reports WHERE offer_id = $1`, [offerId]);
+  await customer.goto("/dashboard/prijave");
+  await expect(customer.getByText("Čeka tvoj odgovor")).toBeVisible();
+  await customer.setViewportSize({ width: 390, height: 800 });
+  await customer.getByRole("link", { name: /Prijava: / }).click();
+  await expect(customer.getByText("Kad se to desilo?")).toBeVisible();
+  await customer.screenshot({ path: "e2e/.results/prijava-mobil.png" });
+  await customer.setViewportSize({ width: 1280, height: 720 });
+  await customer.goto(`/dashboard/poruke/${offerId}`);
 
   // A long message being typed, or sent, wraps inside the column instead of widening it
   const column = async () => (await customer.locator("form", { has: customer.locator("#message") }).boundingBox())!.width;

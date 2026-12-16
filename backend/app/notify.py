@@ -31,7 +31,9 @@ BUTTONS = {
     "tomorrow": "Otvori razgovor",
     "rate_job": "Ocijeni prevoz",
     "review": "Otvori ocjene",
-    "report": "Otvori prijave",
+    "report": "Otvori prijavu",
+    "report_message": "Otvori razgovor",
+    "report_closed": "Otvori prijavu",
 }
 
 

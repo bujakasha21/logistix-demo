@@ -18,6 +18,8 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   rate_job: Star,
   review: Star,
   report: Flag,
+  report_message: MessageSquareText,
+  report_closed: Flag,
 };
 
 /** The bell in the top bar: unread count, and the newest notifications in a panel */

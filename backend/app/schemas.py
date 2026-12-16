@@ -11,6 +11,7 @@ from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, Re
 # Request photos are our own uploads only; the file name pattern matches what the web app saves
 MAX_PHOTOS = 5
 PHOTO_URL = r"^/api/request-photos/[\w-]+\.(jpg|png|webp)$"
+REPORT_PHOTO_URL = r"^/api/report-photos/[\w-]+\.(jpg|png|webp)$"
 
 
 class ORMModel(BaseModel):
@@ -29,6 +30,7 @@ class DeletedFiles(BaseModel):
 
     vehicles: list[str]
     requests: list[str]
+    reports: list[str]
 
 
 class ProfileOut(ORMModel):
@@ -582,6 +584,104 @@ class AdminReport(BaseModel):
     # profile, request or conversation
     source: Literal["profile", "request", "conversation"]
     route: str | None
+    # One of the two wrote last and waits for the admin
+    to_answer: bool
+
+
+class ReportCreated(BaseModel):
+    id: int
+
+
+class ReportMessageIn(BaseModel):
+    """Text, photos or both."""
+
+    body: str = Field(default="", max_length=2000)
+    photos: list[Annotated[str, Field(pattern=REPORT_PHOTO_URL)]] = Field(default_factory=list, max_length=MAX_PHOTOS)
+
+    @model_validator(mode="after")
+    def not_empty(self):
+        self.body = self.body.strip()
+        if not self.body and not self.photos:
+            raise ValueError("Poruka je prazna.")
+        return self
+
+
+class AdminReportMessageIn(ReportMessageIn):
+    to: Literal["reporter", "subject"]
+
+
+class ReportMessageOut(ORMModel):
+    id: int
+    from_admin: bool
+    body: str
+    photos: list[str]
+    created_at: datetime
+
+
+class MyReport(BaseModel):
+    """A report the user sent, or (`about_me`) one the admin asks them about. About the second kind they
+    learn only that the admin wrote to them: no reason, no text and no reporter."""
+
+    id: int
+    about_me: bool
+    subject_name: str | None
+    reason: ReportReason | None
+    details: str | None
+    # For `about_me` only open or not: how it ended is between the admin and the reporter
+    status: ReportStatus
+    created_at: datetime
+    # The admin wrote last and waits for an answer
+    to_answer: bool
+
+
+class MyReportThread(MyReport):
+    messages: list[ReportMessageOut]
+
+
+class ReportFacts(BaseModel):
+    """What the app itself knows about a person, to weigh their word against."""
+
+    role: Role
+    is_admin: bool
+    blocked: bool
+    member_since: datetime
+    email_verified: bool
+    has_phone: bool
+    # Other accounts with the same phone number
+    phone_shared_with: int
+    company_verified: bool
+    completed_jobs: int
+    cancelled_requests: int
+    rating_average: float | None
+    rating_count: int
+    # Different people who reported them
+    reported_by: int
+    reports_sent: int
+    reports_sent_dismissed: int
+
+
+class ReportedMessage(BaseModel):
+    """A line of the conversation the report was sent from."""
+
+    id: int
+    # null: the app itself
+    author: Literal["reporter", "subject"] | None
+    kind: MessageKind
+    body: str | None
+    price_km: int | None
+    transport_date: date | None
+    proposal_status: ProposalStatus | None
+    created_at: datetime
+
+
+class AdminReportDetail(AdminReport):
+    reporter_facts: ReportFacts
+    subject_facts: ReportFacts
+    reporter_messages: list[ReportMessageOut]
+    subject_messages: list[ReportMessageOut]
+    conversation: list[ReportedMessage]
+    agreed_km: int | None
+    agreed_date: date | None
 
 
 class ReportClose(BaseModel):

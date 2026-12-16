@@ -1,62 +1,41 @@
-"use client";
-
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/offers/parts";
-import { Alert, Button } from "@/components/ui";
 import { REPORT_REASONS, type AdminReport } from "@/lib/admin";
 import { formatDate } from "@/lib/requests";
-import { closeReport } from "../actions";
 
-const SOURCE = { profile: "sa profila prevoznika", request: "sa zahtjeva", conversation: "iz razgovora" };
-
-/** One report: who, about whom, what they wrote, and closing it */
-export function ReportRow({ report: r }: { report: AdminReport }) {
-  const [error, setError] = useState("");
-  const [pending, start] = useTransition();
-  const close = (status: "resolved" | "dismissed") => start(async () => setError((await closeReport(r.id, status)).error ?? ""));
-  const userHref = (id: string) => `/dashboard/admin/korisnici?q=${encodeURIComponent(id)}`;
-
+/** Waiting for the admin, or how it ended */
+export function ReportBadge({ report: r }: { report: AdminReport }) {
+  if (r.to_answer) return <Badge className="bg-hot-50 text-hot-ink">Novi odgovor</Badge>;
+  if (r.status === "open") return null;
   return (
-    <li className="flex flex-col gap-3 px-4 py-5 sm:px-5">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="font-semibold text-navy-950">{REPORT_REASONS[r.reason]}</h2>
-        {r.status !== "open" && (
-          <Badge className={r.status === "resolved" ? "bg-accent-50 text-accent-ink" : "bg-navy-50 text-navy-500"}>
-            {r.status === "resolved" ? "Riješeno" : "Odbačeno"}
-            {r.closed_at && ` ${formatDate(r.closed_at)}`}
-          </Badge>
-        )}
-        <span className="text-sm text-navy-400 sm:ml-auto">{formatDate(r.created_at)}</span>
-      </div>
-      <p className="text-sm text-navy-500">
-        Prijavljen je{" "}
-        <Link href={userHref(r.subject.user_id)} className="font-semibold text-navy-950 underline underline-offset-2">
-          {r.subject.name}
-        </Link>{" "}
-        ({r.subject_is_carrier ? "prevoznik" : "korisnik"}, {r.subject.email}){r.subject_blocked && <span className="font-medium text-hot-ink">, blokiran</span>}
-        {r.subject_reports > 1 && <span className="font-medium text-hot-ink">, ukupno prijava: {r.subject_reports}</span>}
-      </p>
-      <p className="max-w-3xl border-l-2 border-navy-200 pl-4 break-words whitespace-pre-line text-navy-800">{r.details}</p>
-      <p className="text-sm text-navy-500">
-        Poslao{" "}
-        <Link href={userHref(r.reporter.user_id)} className="font-medium text-navy-800 hover:underline">
-          {r.reporter.name}
-        </Link>{" "}
-        {SOURCE[r.source]}
-        {r.route && `, ${r.route}`}
-      </p>
-      {r.status === "open" && (
-        <div className="flex flex-wrap gap-3">
-          <Button type="button" loading={pending} onClick={() => close("resolved")} className="h-9 px-4">
-            Označi kao riješeno
-          </Button>
-          <Button type="button" variant="quiet" disabled={pending} onClick={() => close("dismissed")} className="h-9 px-4">
-            Odbaci prijavu
-          </Button>
+    <Badge className={r.status === "resolved" ? "bg-accent-50 text-accent-ink" : "bg-navy-50 text-navy-500"}>
+      {r.status === "resolved" ? "Riješeno" : "Odbačeno"}
+      {r.closed_at && ` ${formatDate(r.closed_at)}`}
+    </Badge>
+  );
+}
+
+/** One report in the list; everything else is on its page */
+export function ReportRow({ report: r }: { report: AdminReport }) {
+  return (
+    <li>
+      <Link href={`/dashboard/admin/prijave/${r.id}`} className="group flex items-center gap-4 px-4 py-5 hover:bg-navy-50 sm:px-5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 className="font-semibold text-navy-950">{REPORT_REASONS[r.reason]}</h2>
+            <ReportBadge report={r} />
+            <span className="text-sm text-navy-500 sm:ml-auto">{formatDate(r.created_at)}</span>
+          </div>
+          <p className="text-sm text-navy-500">
+            <span className="font-medium text-navy-800">{r.reporter.name}</span> prijavljuje: <span className="font-medium text-navy-800">{r.subject.name}</span>
+            {r.subject_blocked && <span className="font-medium text-hot-ink">, blokiran</span>}
+            {r.subject_reports > 1 && <span className="font-medium text-hot-ink">, ukupno prijava: {r.subject_reports}</span>}
+          </p>
+          <p className="line-clamp-2 wrap-anywhere text-navy-800">{r.details}</p>
         </div>
-      )}
-      {error && <Alert>{error}</Alert>}
+        <ChevronRight className="size-4 shrink-0 text-navy-400 group-hover:text-icon-hover" aria-hidden />
+      </Link>
     </li>
   );
 }

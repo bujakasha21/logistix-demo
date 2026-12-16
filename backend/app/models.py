@@ -341,7 +341,7 @@ class Notification(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"), index=True)
-    # new_ride, offer_new, private_request, proposal, agreed, offer_rejected, tomorrow, rate_job, review, report
+    # new_ride, offer_new, private_request, proposal, agreed, offer_rejected, tomorrow, rate_job, review, report, report_message, report_closed
     kind: Mapped[str] = mapped_column(String(30))
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str | None] = mapped_column(Text)
@@ -374,6 +374,23 @@ class Report(Base):
     closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     request: Mapped[TransportRequest | None] = relationship()
+
+
+class ReportMessage(Base):
+    """The admin's conversation about a report. Each of the two people has their own; neither sees the other's."""
+
+    __tablename__ = "report_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    # Whose conversation it is: the reporter's or the reported person's
+    person_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"))
+    from_admin: Mapped[bool] = mapped_column(Boolean)
+    # May be empty when there are photos
+    body: Mapped[str] = mapped_column(Text)
+    # Evidence: URLs of our own uploads (/api/report-photos/...)
+    photos: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class RateEvent(Base):

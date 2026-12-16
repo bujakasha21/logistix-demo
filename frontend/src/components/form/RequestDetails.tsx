@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { inputClass, labelClass } from "@/components/ui";
 import { MAX_PHOTOS, SIZES, type TransportRequest } from "@/lib/requests";
+import { usePhotos } from "@/lib/use-photos";
 
 const chip =
   "cursor-pointer rounded-lg border border-transparent bg-navy-50 px-3 py-2.5 text-sm font-medium text-navy-700 hover:text-navy-950 has-[:checked]:border-accent-500 has-[:checked]:text-navy-950 has-[:focus-visible]:border-accent-500";
@@ -47,28 +48,8 @@ function Floor({ name, label, floor, elevator }: { name: "pickup" | "dropoff"; l
 
 /** Photos are uploaded right away; their URLs go with the form as hidden fields */
 function Photos({ initial }: { initial: string[] }) {
-  const [photos, setPhotos] = useState(initial);
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState("");
+  const { photos, uploading, error, add, remove } = usePhotos("/api/request-photo", initial);
   const input = useRef<HTMLInputElement>(null);
-
-  const upload = async (files: FileList) => {
-    setError("");
-    setUploading(true);
-    for (const file of Array.from(files).slice(0, MAX_PHOTOS - photos.length)) {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/request-photo", { method: "POST", body });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error ?? "Slika nije sačuvana.");
-        break;
-      }
-      setPhotos((list) => [...list, data.image]);
-    }
-    setUploading(false);
-    if (input.current) input.current.value = "";
-  };
 
   return (
     <div className="flex flex-col gap-2">
@@ -83,7 +64,7 @@ function Photos({ initial }: { initial: string[] }) {
             <input type="hidden" name="photos" value={url} />
             <button
               type="button"
-              onClick={() => setPhotos((list) => list.filter((p) => p !== url))}
+              onClick={() => remove(url)}
               className="absolute top-1 right-1 grid size-6 place-items-center bg-navy-950/70 text-white hover:bg-navy-950"
               aria-label="Ukloni fotografiju"
             >
@@ -112,7 +93,12 @@ function Photos({ initial }: { initial: string[] }) {
         accept="image/jpeg,image/png,image/webp"
         className="sr-only"
         tabIndex={-1}
-        onChange={(e) => e.target.files?.length && upload(e.target.files)}
+        onChange={async (e) => {
+          const field = e.currentTarget;
+          if (field.files?.length) await add(field.files);
+          // So the same photo can be picked again
+          field.value = "";
+        }}
       />
       {error && <p className="text-sm text-hot-ink">{error}</p>}
     </div>

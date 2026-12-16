@@ -119,7 +119,7 @@ def test_images_are_reported(client, db):
     customer, request_id = customer_with_request(client, db)
     db.get(TransportRequest, request_id).photos = ["/api/request-photos/a.jpg"]
     db.flush()
-    assert client.delete("/me", headers=customer).json() == {"vehicles": [], "requests": ["/api/request-photos/a.jpg"]}
+    assert client.delete("/me", headers=customer).json() == {"vehicles": [], "requests": ["/api/request-photos/a.jpg"], "reports": []}
 
 
 def test_admin_cannot_be_deleted(client, db, monkeypatch):

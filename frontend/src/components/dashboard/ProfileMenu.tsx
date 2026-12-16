@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronsUpDown, MapPin, Truck, UserRound } from "lucide-react";
+import { ChevronsUpDown, Flag, MapPin, Truck, UserRound } from "lucide-react";
 import { Avatar } from "./Avatar";
 import { SignOutButton } from "./SignOutButton";
 import { ROLE_LABEL, type Area } from "./nav";
@@ -69,6 +69,12 @@ export function ProfileMenu({ area, name, image, compact = false }: { area: Area
                 Vozila
               </Link>
             </>
+          )}
+          {area !== "admin" && (
+            <Link role="menuitem" href="/dashboard/prijave" className={item}>
+              <Flag className="size-4 text-navy-400" aria-hidden />
+              Moje prijave
+            </Link>
           )}
           <div className="my-2 h-px bg-navy-100" />
           <SignOutButton className="w-full px-4 py-2.5 text-left text-sm font-medium text-navy-500 hover:bg-navy-50 hover:text-hot-ink" />

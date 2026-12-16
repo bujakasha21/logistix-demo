@@ -20,15 +20,12 @@ from app.schemas import (
     AdminCarrier,
     AdminJob,
     AdminOverview,
-    AdminReport,
     AdminUser,
     BlockIn,
     MonthStats,
-    ReportClose,
-    ReportPerson,
     VerifyIn,
 )
-from app.users import DELETED_ID, auth_users
+from app.users import DELETED_ID
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -253,59 +250,3 @@ def jobs(_: Admin, db: Session = Depends(get_db), q: str = ""):
             )
         )
     return result
-
-
-def report_rows(db: Session, *where) -> list[AdminReport]:
-    """Reports with both people, the open ones first."""
-    rows = db.scalars(
-        select(Report)
-        .options(selectinload(Report.request))
-        .where(*where)
-        .order_by((Report.status != ReportStatus.OPEN), Report.created_at.desc())
-        .limit(300)
-    ).all()
-    people = auth_users(db, [uid for r in rows for uid in (r.reporter_id, r.subject_id)])
-    subjects = {p.user_id: p for p in db.scalars(select(Profile).where(Profile.user_id.in_([r.subject_id for r in rows])))}
-    totals = dict(db.execute(select(Report.subject_id, func.count()).group_by(Report.subject_id)).all())
-
-    def person(user_id: str) -> ReportPerson:
-        user = people.get(user_id)
-        return ReportPerson(user_id=user_id, name=(user and user.name) or "Bez imena", email=user.email if user else None)
-
-    return [
-        AdminReport(
-            id=r.id,
-            reporter=person(r.reporter_id),
-            subject=person(r.subject_id),
-            subject_blocked=subjects[r.subject_id].blocked_at is not None,
-            subject_is_carrier=subjects[r.subject_id].role == Role.CARRIER,
-            subject_reports=totals[r.subject_id],
-            reason=r.reason,
-            details=r.details,
-            status=r.status,
-            created_at=r.created_at,
-            closed_at=r.closed_at,
-            source="conversation" if r.offer_id else "request" if r.request_id else "profile",
-            route=f"{r.request.pickup_city} → {r.request.dropoff_city}" if r.request else None,
-        )
-        for r in rows
-    ]
-
-
-@router.get("/reports", response_model=list[AdminReport])
-def reports(_: Admin, db: Session = Depends(get_db)):
-    return report_rows(db)
-
-
-@router.post("/reports/{report_id}/close", response_model=AdminReport)
-def close_report(report_id: int, data: ReportClose, _: Admin, db: Session = Depends(get_db)):
-    """Mark a report resolved or dismissed. Blocking the person is a separate step."""
-    report = db.get(Report, report_id, with_for_update=True)
-    if report is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Prijava ne postoji.")
-    if data.status == ReportStatus.OPEN or report.status != ReportStatus.OPEN:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Prijava je već zatvorena.")
-    report.status = data.status
-    report.closed_at = datetime.now(timezone.utc)
-    db.commit()
-    return report_rows(db, Report.id == report_id)[0]

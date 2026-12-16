@@ -12,7 +12,7 @@ from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.chat import system_message
-from app.models import CarrierProfile, Message, MessageKind, Offer, OfferStatus, Profile, RequestStatus, Review, TransportRequest, Vehicle
+from app.models import CarrierProfile, Message, MessageKind, Offer, OfferStatus, Profile, Report, ReportMessage, RequestStatus, Review, TransportRequest, Vehicle
 from app.notify import notify
 from app.routers.admin import is_admin
 from app.routers.analytics import job_day
@@ -58,7 +58,7 @@ def delete_account(db: Session, user_id: str) -> DeletedFiles:
     """Returns the uploaded images that belonged to the account, for the web app to remove."""
     profile = db.get(Profile, user_id, with_for_update=True)
     if profile is None:  # Never picked a role, or an earlier try got this far
-        return DeletedFiles(vehicles=[], requests=[])
+        return DeletedFiles(vehicles=[], requests=[], reports=[])
     if is_admin(db, profile):
         raise HTTPException(status.HTTP_409_CONFLICT, "Administratorski nalog se ne može obrisati.")
 
@@ -74,6 +74,14 @@ def delete_account(db: Session, user_id: str) -> DeletedFiles:
     files = DeletedFiles(
         vehicles=[v for v in db.scalars(select(Vehicle.image).where(Vehicle.carrier_id == user_id)) if v],
         requests=[photo for r in requests if r.customer_id == user_id for photo in r.photos],
+        # Reports by and about the account go with it, and so does everything sent as evidence in them
+        reports=[
+            photo
+            for photos in db.scalars(
+                select(ReportMessage.photos).join(Report, Report.id == ReportMessage.report_id).where(or_(Report.reporter_id == user_id, Report.subject_id == user_id))
+            )
+            for photo in photos
+        ],
     )
 
     still_open = [r for r in requests if r.status in OPEN]

@@ -1,5 +1,7 @@
 import type { MonthStats } from "./analytics";
+import type { Message } from "./messages";
 import type { Role } from "./profile";
+import type { ReportMessage } from "./reports";
 import type { RequestStatus } from "./requests";
 
 export type AdminUser = {
@@ -80,6 +82,41 @@ export type AdminReport = {
   closed_at: string | null;
   source: "profile" | "request" | "conversation";
   route: string | null;
+  /** One of the two wrote last and waits for the admin */
+  to_answer: boolean;
+};
+
+/** What the app itself knows about someone */
+export type ReportFacts = {
+  role: Role;
+  is_admin: boolean;
+  blocked: boolean;
+  member_since: string;
+  email_verified: boolean;
+  has_phone: boolean;
+  phone_shared_with: number;
+  company_verified: boolean;
+  completed_jobs: number;
+  cancelled_requests: number;
+  rating_average: number | null;
+  rating_count: number;
+  /** Different people */
+  reported_by: number;
+  reports_sent: number;
+  reports_sent_dismissed: number;
+};
+
+/** A line of the conversation the report was sent from; author null: the app itself */
+export type ReportedMessage = Pick<Message, "id" | "kind" | "body" | "price_km" | "transport_date" | "proposal_status" | "created_at"> & { author: "reporter" | "subject" | null };
+
+export type AdminReportDetail = AdminReport & {
+  reporter_facts: ReportFacts;
+  subject_facts: ReportFacts;
+  reporter_messages: ReportMessage[];
+  subject_messages: ReportMessage[];
+  conversation: ReportedMessage[];
+  agreed_km: number | null;
+  agreed_date: string | null;
 };
 
 export const REPORT_REASONS = {

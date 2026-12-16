@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Building2, CalendarDays, HandHelping, Layers, Lock, Mail, MessageSquare, Navigation, Package, Phone, Wallet, Weight, type LucideIcon } from "lucide-react";
+import { ArrowRight, Building2, CalendarDays, HandHelping, Layers, Lock, Mail, MessageSquare, Navigation, Package, Phone, Wallet, Weight, type LucideIcon } from "lucide-react";
+import { BackLink } from "@/components/dashboard/BackLink";
 import { labelClass } from "@/components/ui";
 import { OFFER_STATUS, type Contact, type OfferStatus } from "@/lib/offers";
 import { CATEGORIES, SIZES, STATUS, floorText, formatRange, type TransportRequest } from "@/lib/requests";
@@ -43,10 +43,7 @@ export function Route({ request, className = "" }: { request: TransportRequest; 
 export function RequestHeader({ request, back, badge }: { request: TransportRequest; back: { href: string; label: string }; badge?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-col gap-3">
-      <Link href={back.href} className="flex items-center gap-1.5 self-start text-sm font-medium text-navy-500 hover:text-navy-950">
-        <ArrowLeft className="size-4" aria-hidden />
-        {back.label}
-      </Link>
+      <BackLink href={back.href}>{back.label}</BackLink>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold text-navy-950 sm:text-3xl">
           <Route request={request} />

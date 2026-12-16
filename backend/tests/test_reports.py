@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 from sqlalchemy import update
 
-from app.models import Offer, Review
+from app.models import Offer, Profile, Review
 from tests.test_admin import admin, admin_list  # noqa: F401  (the fixture keeps the real ADMIN_EMAILS out)
 from tests.test_carrier import new_user
 from tests.test_carrier_public import private_request, uid
@@ -25,8 +25,9 @@ def test_report_reaches_the_admin(client, db, admin_list, outbox):  # noqa: F811
     outbox.clear()
 
     # From a conversation the report is about the other side
-    assert send(client, customer, "offer", offer["id"]).status_code == 204
-    row = client.get("/admin/reports", headers=headers).json()[0]
+    sent = send(client, customer, "offer", offer["id"])
+    assert sent.status_code == 201
+    row = next(r for r in client.get("/admin/reports", headers=headers).json() if r["id"] == sent.json()["id"])
     assert (row["reporter"]["user_id"], row["subject"]["user_id"]) == (uid(customer), uid(driver))
     assert row["source"] == "conversation" and row["status"] == "open" and row["route"] == "Tuzla → Sarajevo"
     assert client.get("/me/notifications", headers=headers).json()["items"][0]["kind"] == "report"
@@ -41,14 +42,14 @@ def test_report_reaches_the_admin(client, db, admin_list, outbox):  # noqa: F811
     assert client.post(close, json={"status": "open"}, headers=headers).status_code == 409
     assert client.post(close, json={"status": "resolved"}, headers=headers).json()["closed_at"] is not None
     assert client.post(close, json={"status": "dismissed"}, headers=headers).status_code == 409
-    assert send(client, customer, "carrier", uid(driver)).status_code == 204
+    assert send(client, customer, "carrier", uid(driver)).status_code == 201
     assert [r["subject_reports"] for r in client.get("/admin/reports", headers=headers).json() if r["subject"]["user_id"] == uid(driver)] == [2, 2]
 
 
 def test_only_what_the_user_sees_can_be_reported(client, db):
     customer, chosen, other, request_id = private_request(client, db)
     assert send(client, other, "request", request_id).status_code == 404
-    assert send(client, chosen, "request", request_id).status_code == 204
+    assert send(client, chosen, "request", request_id).status_code == 201
     offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=chosen).json()
     assert send(client, other, "offer", offer["id"]).status_code == 404
     assert send(client, customer, "request", request_id).status_code == 409  # their own
@@ -89,3 +90,101 @@ def test_overview_and_jobs(client, db, admin_list):  # noqa: F811
     db.add(Review(offer_id=offer["id"], author_id=uid(customer), subject_id=uid(driver), happened=False))
     db.flush()
     assert client.get("/admin/overview", headers=headers).json()["done_km"] == before["done_km"]
+
+
+def reported(client, db, admin_list):  # noqa: F811
+    """The admin, the reporter (customer), the reported carrier, and a report from their conversation."""
+    headers = admin(client, db, admin_list)
+    customer, request_id = customer_with_request(client, db)
+    driver = carrier(client, db)
+    offer = client.post(f"/requests/{request_id}/offers", json={"price_km": 100}, headers=driver).json()
+    client.post(f"/offers/{offer['id']}/messages", json={"body": "Uplati mi unaprijed"}, headers=driver)
+    return headers, customer, driver, send(client, customer, "offer", offer["id"]).json()["id"]
+
+
+def write(client, headers, report_id, to=None, **data):
+    path = f"/admin/reports/{report_id}/messages" if to else f"/me/reports/{report_id}/messages"
+    return client.post(path, json={**data, **({"to": to} if to else {})}, headers=headers)
+
+
+def test_admin_talks_to_the_reporter(client, db, admin_list, outbox):  # noqa: F811
+    headers, customer, driver, rid = reported(client, db, admin_list)
+    outbox.clear()
+    assert write(client, headers, rid, "reporter", body="Imaš li sliku?").status_code == 201
+    assert write(client, headers, rid, "reporter", body="Ili poruku?").status_code == 201
+    # Two messages, one line in the bell and one mail, and no text of theirs in it
+    assert len(outbox) == 1 and "sliku" not in str(outbox)
+    mine = client.get("/me/reports", headers=customer).json()
+    assert [(r["id"], r["to_answer"], r["about_me"]) for r in mine] == [(rid, True, False)]
+
+    photo = f"/api/report-photos/{uid(customer)}-abc.png"
+    assert write(client, customer, rid, body="  ", photos=[]).status_code == 422
+    assert write(client, customer, rid, photos=[f"/api/report-photos/{uid(driver)}-abc.png"]).status_code == 422  # not their upload
+    assert write(client, customer, rid, photos=[photo]).status_code == 201
+    detail = client.get(f"/admin/reports/{rid}", headers=headers).json()
+    assert detail["to_answer"] and detail["reporter_messages"][-1]["photos"] == [photo] and detail["subject_messages"] == []
+    assert client.get("/me/reports", headers=customer).json()[0]["to_answer"] is False
+
+    # Evidence: the reporter and the admin only
+    seen = lambda who: client.get(f"/report-photos/{photo.split('/')[-1]}", headers=who).status_code
+    assert (seen(customer), seen(headers), seen(driver)) == (204, 204, 404)
+
+    client.post(f"/admin/reports/{rid}/close", json={"status": "dismissed"}, headers=headers)
+    assert client.get("/me/notifications", headers=customer).json()["items"][0]["kind"] == "report_closed"
+    assert write(client, customer, rid, body="Još nešto").status_code == 409
+    assert write(client, headers, rid, "reporter", body="Još nešto").status_code == 409
+
+
+def test_the_reported_person_learns_only_what_the_admin_writes(client, db, admin_list):  # noqa: F811
+    headers, customer, driver, rid = reported(client, db, admin_list)
+    assert client.get("/me/reports", headers=driver).json() == []
+    assert client.get(f"/me/reports/{rid}", headers=driver).status_code == 404
+    assert write(client, driver, rid, body="Nisam ja").status_code == 404
+
+    write(client, headers, rid, "reporter", body="Tajno pitanje")
+    write(client, headers, rid, "subject", body="Objasni nam")
+    thread = client.get(f"/me/reports/{rid}", headers=driver)
+    assert [m["body"] for m in thread.json()["messages"]] == ["Objasni nam"]
+    assert thread.json()["about_me"] and (thread.json()["reason"], thread.json()["details"], thread.json()["subject_name"]) == (None, None, None)
+    assert BODY["details"] not in thread.text and uid(customer) not in thread.text
+    assert write(client, driver, rid, body="Sve je dogovoreno").status_code == 201
+    assert "Sve je dogovoreno" not in client.get(f"/me/reports/{rid}", headers=customer).text
+    # How it ended is not their business either
+    client.post(f"/admin/reports/{rid}/close", json={"status": "dismissed"}, headers=headers)
+    assert client.get(f"/me/reports/{rid}", headers=driver).json()["status"] == "resolved"
+
+
+def test_only_the_two_people_and_the_admin(client, db, admin_list):  # noqa: F811
+    headers, customer, driver, rid = reported(client, db, admin_list)
+    stranger = carrier(client, db)
+    assert client.get(f"/me/reports/{rid}", headers=stranger).status_code == 404
+    assert write(client, stranger, rid, body="Halo").status_code == 404
+    for who in (stranger, customer, driver):
+        assert client.get(f"/admin/reports/{rid}", headers=who).status_code == 404
+        assert write(client, who, rid, "subject", body="Halo").status_code == 404
+    assert client.get("/report-photos/nema.png", headers=headers).status_code == 404
+    # A blocked account cannot answer, so there is no point in asking
+    client.post(f"/admin/users/{uid(driver)}/block", json={"reason": "Prevara"}, headers=headers)
+    assert write(client, headers, rid, "subject", body="Halo").status_code == 409
+
+
+def test_admin_sees_the_facts_and_the_reported_conversation(client, db, admin_list):  # noqa: F811
+    headers, customer, driver, rid = reported(client, db, admin_list)
+    twin = carrier(client, db)
+    db.execute(update(Profile).where(Profile.user_id == uid(driver)).values(phone="065 123 456"))
+    db.execute(update(Profile).where(Profile.user_id == uid(twin)).values(phone="+387 65 123 456"))
+    detail = client.get(f"/admin/reports/{rid}", headers=headers).json()
+    assert ("subject", "Uplati mi unaprijed") in [(m["author"], m["body"]) for m in detail["conversation"]]
+    facts = detail["subject_facts"]
+    assert facts["phone_shared_with"] == 1 and facts["reported_by"] == 1 and facts["email_verified"] and facts["completed_jobs"] == 0
+    assert detail["reporter_facts"]["reports_sent"] == 1
+    # A report from the profile opens no conversation
+    other = send(client, twin, "carrier", uid(driver)).json()["id"]
+    assert client.get(f"/admin/reports/{other}", headers=headers).json()["conversation"] == []
+
+
+def test_evidence_goes_away_with_the_account(client, db, admin_list):  # noqa: F811
+    _, customer, _, rid = reported(client, db, admin_list)
+    photo = f"/api/report-photos/{uid(customer)}-abc.png"
+    write(client, customer, rid, photos=[photo])
+    assert client.delete("/me", headers=customer).json()["reports"] == [photo]

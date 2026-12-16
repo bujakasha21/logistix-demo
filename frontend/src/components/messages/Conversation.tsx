@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, CalendarCheck, Handshake } from "lucide-react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
+import { ArrowDown, ArrowLeft, CalendarCheck, Handshake } from "lucide-react";
 import { rejectOffer } from "@/app/dashboard/offer-actions";
 import { answerProposal, loadThread, proposeAgreement, sendMessage } from "@/app/dashboard/poruke/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -15,6 +15,7 @@ import { formatNumber } from "@/lib/format";
 import { PROPOSAL_STATUS, clock, dayLabel, dayOf, sameGroup, type Message, type OtherSide, type Thread } from "@/lib/messages";
 import { formatKm, parsePrice } from "@/lib/offers";
 import { formatDate } from "@/lib/requests";
+import { Bubble, Composer, DayLine } from "./parts";
 import { PersonPanel } from "./PersonPanel";
 
 // New messages from the other side show up within this time while the page is open
@@ -219,30 +220,6 @@ export function Conversation({ initial }: { initial: Thread }) {
   );
 }
 
-/** Text in the middle of a hairline: a new day */
-function DayLine({ children }: { children: ReactNode }) {
-  return (
-    <li className="flex items-center gap-4 py-4 text-xs font-medium text-navy-500 first:pt-0">
-      <span className="h-px flex-1 bg-navy-100" aria-hidden />
-      {children}
-      <span className="h-px flex-1 bg-navy-100" aria-hidden />
-    </li>
-  );
-}
-
-/** `photo`: whose it is, beside the last bubble of their block; without `note` the next bubble belongs to the same block */
-function Bubble({ mine, body, note, follows = false, photo }: { mine: boolean; body: string | null; note?: string; follows?: boolean; photo?: ReactNode }) {
-  return (
-    <li className={`flex max-w-[85%] gap-2.5 sm:max-w-[75%] ${follows ? "pt-1" : "pt-3"} ${mine ? "self-end" : "self-start"}`}>
-      {!mine && <span className="w-7 shrink-0 self-end pb-5">{note && photo}</span>}
-      <div className={`flex min-w-0 flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
-        <p className={`max-w-full rounded-[1.125rem] px-4 py-2.5 wrap-anywhere whitespace-pre-line ${mine ? "bg-accent-500 text-white" : "bg-navy-100 text-navy-950"}`}>{body}</p>
-        {note && <span className="px-1 text-xs text-navy-500 tabular-nums">{note}</span>}
-      </div>
-    </li>
-  );
-}
-
 function MessageItem({
   message: m,
   follows,
@@ -380,45 +357,6 @@ function ProposalForm({ thread, busy, onClose, onSubmit }: { thread: Thread; bus
         <button type="button" onClick={onClose} className="text-sm font-medium text-navy-500 hover:text-navy-950">
           Odustani
         </button>
-      </div>
-    </form>
-  );
-}
-
-/** One rounded box: the text on top, under it the actions (`children`) and the round send button; without actions all in one row */
-function Composer({ body, onChange, onSend, children }: { body: string; onChange: (body: string) => void; onSend: () => void; children?: ReactNode }) {
-  return (
-    <form
-      className={`flex gap-1 rounded-[1.5rem] ${children ? "flex-col" : "items-end"} border border-navy-200 bg-navy-50 p-2 transition-colors focus-within:border-accent-500`}
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSend();
-      }}
-    >
-      <label htmlFor="message" className="sr-only">
-        Poruka
-      </label>
-      <textarea
-        id="message"
-        rows={1}
-        value={body}
-        maxLength={2000}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          // Enter sends, Shift+Enter starts a new line
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            onSend();
-          }
-        }}
-        placeholder="Napiši poruku"
-        className="field-sizing-content max-h-32 min-h-10 w-full min-w-0 resize-none bg-transparent px-3 py-2 text-base text-navy-950 placeholder:text-navy-500"
-      />
-      <div className="flex items-center gap-2">
-        {children}
-        <Button type="submit" disabled={!body.trim()} aria-label="Pošalji poruku" className="ml-auto size-9 shrink-0 rounded-full! p-0!">
-          <ArrowUp className="size-[18px]" aria-hidden />
-        </Button>
       </div>
     </form>
   );

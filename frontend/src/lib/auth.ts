@@ -68,10 +68,11 @@ export const auth = betterAuth({
       // Our data first: if the API refuses (a transport is agreed), the sign-in stays too
       beforeDelete: async () => {
         const { apiFetch } = await import("./session");
-        const files = await apiFetch<{ vehicles: string[]; requests: string[] }>("/me", { method: "DELETE" });
+        const files = await apiFetch<{ vehicles: string[]; requests: string[]; reports: string[] }>("/me", { method: "DELETE" });
         await Promise.all([
           ...files.vehicles.map((url) => removeImage("vehicles", url)),
           ...files.requests.map((url) => removeImage("requests", url)),
+          ...files.reports.map((url) => removeImage("reports", url)),
         ]);
       },
       afterDelete: (user) => removeImage("avatars", user.image),

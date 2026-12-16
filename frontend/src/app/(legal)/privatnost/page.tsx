@@ -21,7 +21,7 @@ export default function Page() {
 
       <h2>Ko vidi tvoje podatke</h2>
       <p>Telefon je vidljiv drugoj strani tek kad dogovorite posao. Podatke ne prodajemo.</p>
-      <p>Administrator vidi naloge, zahtjeve, dogovorene cijene i prijave koje korisnici pošalju. Druga strana ne vidi ko ju je prijavio.</p>
+      <p>Administrator vidi naloge, zahtjeve, dogovorene cijene i prijave koje korisnici pošalju. Ako prijaviš nekoga iz razgovora, administrator vidi i taj razgovor, a ostale ne. O prijavi može pisati i tebi i prijavljenoj osobi, ali joj ne govori ko ju je prijavio. Slike koje pošalješ kao dokaz vidiš samo ti i administrator.</p>
 
       <h2>Brisanje podataka</h2>
       <p>

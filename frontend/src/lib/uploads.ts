@@ -15,6 +15,8 @@ export const UPLOADS = {
   avatars: { route: "/api/avatars", maxMb: 2 },
   vehicles: { route: "/api/vehicle-photos", maxMb: 5 },
   requests: { route: "/api/request-photos", maxMb: 5 },
+  // Evidence in a report: private, see the route
+  reports: { route: "/api/report-photos", maxMb: 5 },
 } as const;
 type Folder = keyof typeof UPLOADS;
 
@@ -41,11 +43,12 @@ export async function removeImage(folder: Folder, url: string | null | undefined
   else await unlink(path.join(ROOT, folder, name)).catch(() => {});
 }
 
-export async function serveImage(folder: Folder, file: string) {
+/** `secret`: not for shared caches; the route has already checked who is asking */
+export async function serveImage(folder: Folder, file: string, secret = false) {
   // Only our own file names: no folders, no other extensions
   if (!/^[\w-]+\.(jpg|png|webp)$/.test(file)) return new Response(null, { status: 404 });
   // File names are random and never reused, so the browser and Vercel's CDN may keep them for good
-  const headers = { "Content-Type": MIME[file.split(".").pop()!], "Cache-Control": "public, max-age=31536000, immutable" };
+  const headers = { "Content-Type": MIME[file.split(".").pop()!], "Cache-Control": secret ? "private, no-store" : "public, max-age=31536000, immutable" };
   try {
     if (inBlob()) {
       const blob = await get(`${folder}/${file}`, { access: "private" });

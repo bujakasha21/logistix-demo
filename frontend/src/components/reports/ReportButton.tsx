@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { Flag } from "lucide-react";
 import { sendReport, type ReportTarget } from "@/app/dashboard/report-actions";
@@ -9,13 +10,21 @@ import { REPORT_REASONS, type ReportReason } from "@/lib/admin";
 /** A quiet link that opens the report form in place */
 export function ReportButton({ target, id, label }: { target: ReportTarget; id: string | number; label: string }) {
   const [open, setOpen] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<number | null>(null);
   const [reason, setReason] = useState<ReportReason | "">("");
   const [details, setDetails] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
 
-  if (sent) return <Alert tone="success">Prijava je poslana administratoru. Druga strana ne vidi da je prijavljena.</Alert>;
+  if (sent !== null)
+    return (
+      <Alert tone="success">
+        Prijava je poslana administratoru. Druga strana neće saznati ko je prijavio.{" "}
+        <Link href={`/dashboard/prijave/${sent}`} className="font-semibold underline underline-offset-2">
+          Dodaj slike kao dokaz
+        </Link>
+      </Alert>
+    );
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1.5 self-start px-1 text-sm font-medium text-navy-500 hover:text-hot-ink">
@@ -32,14 +41,14 @@ export function ReportButton({ target, id, label }: { target: ReportTarget; id: 
         start(async () => {
           const result = await sendReport(target, String(id), reason, details);
           setError(result.error ?? "");
-          if (!result.error) setSent(true);
+          if (result.id !== undefined) setSent(result.id);
         });
       }}
       className="card flex flex-col gap-5 p-5 sm:p-6"
     >
       <div>
         <h2 className="text-lg font-semibold text-navy-950">{label}</h2>
-        <p className="mt-1 text-sm text-navy-500">Prijavu čita samo administrator.</p>
+        <p className="mt-1 text-sm text-navy-500">Prijavu čita samo administrator{target === "offer" && ", a uz nju i ovaj razgovor"}. Slike možeš dodati kad je pošalješ.</p>
       </div>
       <fieldset className="flex flex-col gap-2.5">
         <legend className={`${labelClass} mb-2`}>Razlog</legend>
