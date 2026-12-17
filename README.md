@@ -1,21 +1,25 @@
-# LogistiX (learning project, work in progress)
+# LogistiX
 
-A freight request board for Bosnia and Herzegovina: people who need to ship something post a request (from, to, cargo, date), and carriers browse open requests. I'm building it to learn Python and FastAPI next to the Next.js I use every day. The UI and field names are in Serbian, for the local market.
+A freight marketplace for Bosnia and Herzegovina. People who need to ship something post a request (from, to, cargo, date), carriers in that area send offers, and both sides agree on the price and day in the chat. The UI is in Serbian, for the local market.
 
-> **Status:** working demo, live at https://logistix-web-tau.vercel.app (Vercel + Neon, see `docs/DEPLOY.md`). Product plan: `docs/PLAN.md`.
+**Live demo:** https://logistix-web-tau.vercel.app
 
-## What I'm learning
-- Designing a REST API in FastAPI and modelling data with Pydantic
-- Running a separate Python backend behind a Next.js frontend
-- Next: persistence, migrations and auth in the Python ecosystem
+## Features
+- Two roles, shipper and carrier, plus an admin panel for reports and account moderation
+- Carrier matching by distance, announced empty trips, cargo type and vehicle capacity
+- Offers and chat, with price and day proposals that the other side confirms
+- Two-way reviews, published when both sides have rated or after 14 days
+- Notifications in the app and by email, with daily reminders before and after a transport
 
-## Next steps
-- [x] PostgreSQL with SQLAlchemy and Alembic migrations
-- [x] Accounts with two roles: shipper and carrier
-- [x] Carriers send offers on a request, both sides agree in the chat and rate each other
-- [x] API URL from environment variables instead of hard-coded localhost
-- [x] Tests: pytest for the API, Vitest and Playwright for the frontend
-- [x] Deploy
+## How it is built
+- **Next.js** frontend with Better Auth, and a separate **FastAPI** backend that owns the business rules
+- FastAPI verifies short-lived JWTs against the public keys from Better Auth (JWKS), so the two share no secret
+- PostgreSQL with SQLAlchemy models and Alembic migrations
+- Row locks on requests and reports, so two simultaneous actions cannot both go through
+- Reminder jobs are idempotent: running them again sends nothing twice
+- Tests: pytest for the API, Vitest and Playwright for the frontend
+
+Deployed on Vercel and Neon, see `docs/DEPLOY.md`. Product plan: `docs/PLAN.md`.
 
 ## Run locally
 **One-time setup:**
