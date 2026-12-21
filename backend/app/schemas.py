@@ -72,6 +72,7 @@ class RequestCreate(BaseModel):
     dropoff_floor: int | None = Field(default=None, ge=0, le=30)
     dropoff_elevator: bool | None = None
     needs_help: bool = False
+    urgent: bool = False
     photos: list[Annotated[str, Field(pattern=PHOTO_URL)]] = Field(default_factory=list, max_length=MAX_PHOTOS)
     # Set only when publishing; an edit keeps the request's audience
     target_carrier_id: str | None = Field(default=None, max_length=100)
@@ -101,6 +102,7 @@ class RequestOut(ORMModel):
     dropoff_floor: int | None = None
     dropoff_elevator: bool | None = None
     needs_help: bool = False
+    urgent: bool = False
     photos: list[str] = []
     target_carrier_id: str | None = None
     status: RequestStatus

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, BadgeCheck, MapPin, type LucideIcon } from "lucide-react";
 import type { CarrierCard } from "@/lib/dashboard";
 import { CATEGORIES, formatRange, type TransportRequest } from "@/lib/requests";
-import { VEHICLES } from "@/lib/vehicles";
+import { VEHICLES, payloadClass } from "@/lib/vehicles";
 import { Avatar } from "./Avatar";
 import { formatNumber } from "@/lib/format";
 
@@ -80,7 +80,7 @@ export function CarrierList({ carriers }: { carriers: CarrierCard[] }) {
             </p>
             <p className="truncate text-sm text-navy-500">
               {[...new Set(c.vehicles)].map((v) => VEHICLES[v] ?? v).join(", ") || "Bez vozila"}
-              {c.max_payload_kg ? `, do ${formatNumber(c.max_payload_kg)} kg` : ""}
+              {c.max_payload_kg ? `, ${payloadClass(c.max_payload_kg).toLowerCase()}` : ""}
             </p>
           </div>
           {c.base_city && (

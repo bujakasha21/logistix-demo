@@ -1,3 +1,9 @@
+from datetime import date, timedelta
+
+# A fixed date turns into the past and the API refuses it
+TOMORROW = (date.today() + timedelta(days=1)).isoformat()
+
+
 def test_profile_missing_until_role_is_chosen(client, headers):
     assert client.get("/me/profile", headers=headers).status_code == 404
 
@@ -28,7 +34,7 @@ def test_only_customers_create_requests(client, headers):
         "cargo": "Dvosoban stan",
         "pickup_city": "Tuzla",
         "dropoff_city": "Sarajevo",
-        "transport_date": "2026-12-20",
+        "transport_date": TOMORROW,
     }
     assert client.post("/requests", json=body, headers=headers).status_code == 403
 
@@ -40,7 +46,7 @@ def test_customer_creates_and_lists_requests(client, headers):
         "cargo": "Kauč i ormar",
         "pickup_city": "Mostar",
         "dropoff_city": "Zenica",
-        "transport_date": "2026-12-20",
+        "transport_date": TOMORROW,
     }
     created = client.post("/requests", json=body, headers=headers)
     assert created.status_code == 201

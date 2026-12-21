@@ -3,8 +3,8 @@ import { ArrowRight, Building2, CalendarDays, HandHelping, Layers, Lock, Mail, M
 import { BackLink } from "@/components/dashboard/BackLink";
 import { labelClass } from "@/components/ui";
 import { OFFER_STATUS, type Contact, type OfferStatus } from "@/lib/offers";
-import { CATEGORIES, SIZES, STATUS, floorText, formatRange, type TransportRequest } from "@/lib/requests";
-import { VEHICLES, VEHICLE_ICONS } from "@/lib/vehicles";
+import { CATEGORIES, CATEGORY_ICONS, SIZES, STATUS, floorText, formatRange, type TransportRequest } from "@/lib/requests";
+import { VEHICLES, VEHICLE_ICONS, payloadClass } from "@/lib/vehicles";
 import { formatNumber } from "@/lib/format";
 import type { Vehicle } from "@/lib/carrier";
 
@@ -17,6 +17,38 @@ export const OfferBadge = ({ status }: { status: OfferStatus }) => <Badge classN
 export const RequestBadge = ({ request }: { request: TransportRequest }) => (
   <Badge className={STATUS[request.status].className}>{STATUS[request.status].label}</Badge>
 );
+
+/** The first photo of the request, or the cargo kind's icon when there is none */
+export function RequestThumb({ request, className = "size-16" }: { request: TransportRequest; className?: string }) {
+  if (request.photos[0])
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={request.photos[0]} alt="" loading="lazy" className={`${className} shrink-0 object-cover`} />;
+  const Icon = CATEGORY_ICONS[request.category] ?? Package;
+  return (
+    <span className={`${className} flex shrink-0 items-center justify-center text-navy-300`}>
+      <Icon className="size-7" strokeWidth={1.5} aria-hidden />
+    </span>
+  );
+}
+
+/** A bolt with sharp corners; Lucide's is rounded */
+export function UrgentBolt({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden>
+      <path d="M15 1 4 14h7l-3 9 12-13h-7l2-9Z" />
+    </svg>
+  );
+}
+
+/** The customer needs it soon: carriers see it first */
+export function UrgentTag() {
+  return (
+    <span className="inline-flex items-center gap-0.5 text-xs font-bold tracking-wider text-urgent">
+      <UrgentBolt className="size-4" />
+      HITNO
+    </span>
+  );
+}
 
 /** A request sent from a carrier's profile: only that carrier sees it */
 export function PrivateTag() {
@@ -34,6 +66,7 @@ export function Route({ request, className = "" }: { request: TransportRequest; 
       {request.pickup_city}
       <ArrowRight className="size-[0.8em] text-accent-ink" aria-label="do" />
       {request.dropoff_city}
+      {request.urgent && <UrgentTag />}
       {request.target_carrier_id && <PrivateTag />}
     </span>
   );
@@ -140,7 +173,7 @@ export function VehicleLine({ vehicle }: { vehicle: Vehicle }) {
       <span className="min-w-0 text-sm">
         <span className="block truncate font-semibold text-navy-950">{vehicle.name || VEHICLES[vehicle.type]}</span>
         <span className="block truncate text-navy-500">
-          {VEHICLES[vehicle.type]}, {formatNumber(vehicle.payload_kg)} kg{vehicle.has_lift ? ", rampa" : ""}
+          {VEHICLES[vehicle.type]}, {payloadClass(vehicle.payload_kg)}{vehicle.has_lift ? ", rampa" : ""}
         </span>
       </span>
     </span>

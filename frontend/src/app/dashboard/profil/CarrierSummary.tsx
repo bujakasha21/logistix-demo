@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/ui";
 import type { CarrierProfile, Vehicle } from "@/lib/carrier";
 import { formatNumber } from "@/lib/format";
 import { CATEGORIES, CATEGORY_ICONS } from "@/lib/requests";
-import { VEHICLES, VEHICLE_ICONS } from "@/lib/vehicles";
+import { VEHICLES, VEHICLE_ICONS, payloadClass } from "@/lib/vehicles";
 
 // The widest circle the area step allows; the bar shows the radius against it
 const MAX_RADIUS_KM = 300;
@@ -72,7 +72,7 @@ export function CarrierSummary({ carrier, vehicles, phone }: { carrier: CarrierP
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{v.name || VEHICLES[v.type]}</span>
                     <span className="block text-xs text-navy-500">
-                      {VEHICLES[v.type]}, {formatNumber(v.payload_kg)} kg
+                      {VEHICLES[v.type]}, {payloadClass(v.payload_kg)}
                     </span>
                   </span>
                 </li>

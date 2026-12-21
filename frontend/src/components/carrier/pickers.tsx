@@ -118,12 +118,14 @@ export function AreaPicker({ area, onChange, points, error }: { area: Area; onCh
 
 
 export function ServicePicker({ value, onChange, error }: { value: string[]; onChange: (services: string[]) => void; error?: string }) {
-  const all = Object.keys(CATEGORIES);
+  // Chilled goods go to whoever has a refrigerated vehicle, so it is not a choice here
+  const offered = Object.entries(CATEGORIES).filter(([key]) => key !== "chilled");
+  const all = offered.map(([key]) => key);
   return (
     <div className="flex flex-col gap-3">
       <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <legend className="sr-only">Šta voziš</legend>
-        {Object.entries(CATEGORIES).map(([key, label]) => (
+        {offered.map(([key, label]) => (
           <Tile
             key={key}
             icon={CATEGORY_ICONS[key] ?? Package}

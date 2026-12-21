@@ -14,7 +14,8 @@ export const startProgress = () => window.dispatchEvent(new Event(START));
 function isPageChange(e: MouseEvent) {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return false;
   const link = (e.target as Element).closest?.("a");
-  if (!link?.href || link.target === "_blank" || link.hasAttribute("download")) return false;
+  // data-no-progress: links that switch the view in place (tabs), nothing loads
+  if (!link?.href || link.target === "_blank" || link.hasAttribute("download") || link.hasAttribute("data-no-progress")) return false;
   const to = new URL(link.href);
   return to.origin === location.origin && to.pathname + to.search !== location.pathname + location.search;
 }
@@ -53,7 +54,7 @@ function Line() {
       key={run.id}
       role="progressbar"
       aria-label="Učitavanje"
-      className={`progress-line fixed inset-x-0 top-0 z-50 h-[3px] bg-hot ${done ? "is-done" : ""}`}
+      className={`progress-line fixed inset-x-0 top-0 z-50 h-px bg-hot ${done ? "is-done" : ""}`}
       onTransitionEnd={(e) => e.propertyName === "opacity" && setRun(null)}
     />
   );

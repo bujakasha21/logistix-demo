@@ -41,7 +41,7 @@ def my_trips(user: AuthUser, db: Session = Depends(get_db)):
             if (km := detour_km(trip, r)) is not None
         ]
         fields = {name: getattr(trip, name) for name in ("id", "from_city", "to_city", "date_from", "date_to")}
-        out.append(EmptyTripOut(**fields, rides=sorted(rides, key=lambda r: r.detour_km)))
+        out.append(EmptyTripOut(**fields, rides=sorted(rides, key=lambda r: (not r.urgent, r.detour_km))))
     return out
 
 

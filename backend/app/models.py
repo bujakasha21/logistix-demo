@@ -61,6 +61,8 @@ class RequestCategory(enum.StrEnum):
     VEHICLE = "vehicle"
     PALLETS = "pallets"
     WASTE = "waste"
+    # Chilled or frozen goods: only carriers with a refrigerated vehicle get these
+    CHILLED = "chilled"
     OTHER = "other"
 
 
@@ -236,6 +238,8 @@ class TransportRequest(Base):
     dropoff_elevator: Mapped[bool | None] = mapped_column(Boolean)
     # The customer wants the carrier to carry and load, not just drive
     needs_help: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Shown first to carriers and marked in their notifications
+    urgent: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # URLs of our own uploads (/api/request-photos/...), at most MAX_PHOTOS
     photos: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
     # Private request sent from a carrier's profile: only this carrier sees it and can offer

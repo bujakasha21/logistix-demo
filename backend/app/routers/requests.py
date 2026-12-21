@@ -8,7 +8,7 @@ from app import limits
 from app.auth import AuthUser
 from app.chat import days, system_message
 from app.db import get_db
-from app.matching import announce, distance_in_area
+from app.matching import announce, distance_in_area, vehicles_fit
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest
 from app.notify import Mail, notify
 from app.schemas import MyRequestOut, NearbyRequestOut, RequestCreate, RequestOut
@@ -100,7 +100,7 @@ def open_requests(user: AuthUser, db: Session = Depends(get_db), limit: int = 50
 
 @router.get("/nearby", response_model=list[NearbyRequestOut])
 def nearby_requests(user: AuthUser, db: Session = Depends(get_db)):
-    """Open requests whose pickup or drop-off lies inside the carrier's radius, nearest first."""
+    """Open requests in the carrier's radius that their vehicles can take: urgent ones first, then nearest."""
     carrier = db.get(CarrierProfile, user.id)
     if carrier is None:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Samo prevoznici vide ture u svom području.")
@@ -109,7 +109,7 @@ def nearby_requests(user: AuthUser, db: Session = Depends(get_db)):
     found = []
     for request in db.scalars(still_open(user.id).limit(500)):
         distance = distance_in_area(carrier, request)
-        if distance is not None:
+        if distance is not None and vehicles_fit(carrier, request):
             found.append(
                 NearbyRequestOut(
                     **RequestOut.model_validate(request).model_dump(),
@@ -117,7 +117,7 @@ def nearby_requests(user: AuthUser, db: Session = Depends(get_db)):
                     my_offer_status=offered.get(request.id),
                 )
             )
-    return sorted(found, key=lambda r: r.distance_km)
+    return sorted(found, key=lambda r: (not r.urgent, r.distance_km))
 
 
 @router.post("", response_model=RequestOut, status_code=status.HTTP_201_CREATED)

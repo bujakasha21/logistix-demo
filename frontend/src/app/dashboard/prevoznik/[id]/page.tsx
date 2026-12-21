@@ -12,6 +12,7 @@ import { plural } from "@/lib/format";
 import { requireProfile } from "@/lib/profile";
 import { CATEGORIES, CATEGORY_ICONS, formatDate } from "@/lib/requests";
 import { formatRating } from "@/lib/reviews";
+import { payloadClass } from "@/lib/vehicles";
 
 export async function generateMetadata({ params }: PageProps<"/dashboard/prevoznik/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -78,7 +79,7 @@ export default async function Page({ params }: PageProps<"/dashboard/prevoznik/[
           value={c.rating !== null ? formatRating(c.rating) : "–"}
           note={c.rating_count ? `${c.rating_count} ${plural(c.rating_count, "ocjena", "ocjene", "ocjena")}` : "još bez ocjena"}
         />
-        <Stat icon={Truck} label="Vozila" value={c.vehicles.length} note={c.max_payload_kg ? `do ${c.max_payload_kg.toLocaleString("de-DE")} kg` : null} />
+        <Stat icon={Truck} label="Vozila" value={c.vehicles.length} note={c.max_payload_kg ? payloadClass(c.max_payload_kg).toLowerCase() : null} />
         <Stat icon={MapPin} label="Područje" value={c.radius_km ? `${c.radius_km} km` : "–"} note={c.base_city ? `oko ${c.base_city}` : null} />
       </div>
 

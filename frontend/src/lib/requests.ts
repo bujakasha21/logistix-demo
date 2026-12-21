@@ -1,4 +1,4 @@
-import { Boxes, BrickWall, Car, Forklift, Package, Recycle, Sofa, WashingMachine, type LucideIcon } from "lucide-react";
+import { Boxes, BrickWall, Car, Forklift, Package, Recycle, Snowflake, Sofa, WashingMachine, type LucideIcon } from "lucide-react";
 
 export type RequestStatus = "open" | "has_offers" | "agreed" | "completed" | "rated" | "cancelled" | "expired";
 
@@ -26,6 +26,8 @@ export type TransportRequest = {
   dropoff_floor: number | null;
   dropoff_elevator: boolean | null;
   needs_help: boolean;
+  /** Carriers see it first and are told it is urgent */
+  urgent: boolean;
   photos: string[];
   /** Private request: only this carrier sees it */
   target_carrier_id: string | null;
@@ -61,6 +63,7 @@ export const CATEGORIES: Record<string, string> = {
   vehicle: "Vozilo",
   pallets: "Palete i roba",
   waste: "Odvoz otpada",
+  chilled: "Hlađeno i smrznuto",
   other: "Ostalo",
 };
 
@@ -72,6 +75,7 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   vehicle: Car,
   pallets: Forklift,
   waste: Recycle,
+  chilled: Snowflake,
   other: Package,
 };
 

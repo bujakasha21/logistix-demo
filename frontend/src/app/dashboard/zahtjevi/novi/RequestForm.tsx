@@ -6,6 +6,7 @@ import { Lock } from "lucide-react";
 import { CityInput } from "@/components/form/CityInput";
 import { DateRangeInput } from "@/components/form/DateRangeInput";
 import { RequestDetails } from "@/components/form/RequestDetails";
+import { UrgentBolt } from "@/components/offers/parts";
 import { Alert, Button, inputClass, labelClass } from "@/components/ui";
 import { CATEGORIES, type TransportRequest } from "@/lib/requests";
 import { createRequest, updateRequest, type FormState } from "./actions";
@@ -45,7 +46,7 @@ export function RequestForm({
 
       <fieldset className="flex flex-col gap-3">
         <legend className={`mb-3 ${labelClass}`}>Šta prevozimo</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="grid grid-cols-3 gap-2">
           {Object.entries(CATEGORIES).map(([value, label], i) => (
             <label
               key={value}
@@ -85,6 +86,17 @@ export function RequestForm({
         min={today}
         defaultValue={request && { from: request.transport_date, to: request.transport_date_to }}
       />
+
+      <label className="flex cursor-pointer items-start gap-3 text-navy-800">
+        <input type="checkbox" name="urgent" defaultChecked={request?.urgent} className="mt-1 size-4 accent-urgent" />
+        <span>
+          <span className="flex items-center gap-1.5 font-medium">
+            Hitno je
+            <UrgentBolt className="size-4 text-urgent" />
+          </span>
+          <span className="block text-sm text-navy-500">Prevoznici vide tvoj zahtjev prvi na listi, označen kao hitan.</span>
+        </span>
+      </label>
 
       <RequestDetails request={request} />
 

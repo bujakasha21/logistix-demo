@@ -4,19 +4,18 @@ import { useRef, useState, useTransition, type KeyboardEvent } from "react";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteVehicle, saveVehicle } from "@/app/dashboard/vozila/actions";
 import { Switch, Tile, UnitInput, pillClass } from "@/components/form/controls";
-import { Alert, Button, Field } from "@/components/ui";
+import { Alert, Button, Field, labelClass } from "@/components/ui";
 import type { Vehicle, VehicleInput } from "@/lib/carrier";
 import { uploadImage } from "@/lib/upload-image";
 import { formatNumber } from "@/lib/format";
-import { VEHICLES, VEHICLE_ICONS } from "@/lib/vehicles";
-
-const PAYLOADS = [1000, 3500, 7500, 24000];
+import { PAYLOAD_CLASSES, VEHICLES, VEHICLE_ICONS, payloadClass } from "@/lib/vehicles";
 
 type Draft = {
   type: string;
   name: string;
   image: string | null;
-  payload: string;
+  /** Top of the weight class in kg */
+  payload: number | null;
   volume: string;
   length: string;
   width: string;
@@ -29,7 +28,7 @@ const EMPTY: Draft = {
   type: "",
   name: "",
   image: null,
-  payload: "",
+  payload: null,
   volume: "",
   length: "",
   width: "",
@@ -42,7 +41,8 @@ const toDraft = (v: Vehicle): Draft => ({
   type: v.type,
   name: v.name ?? "",
   image: v.image,
-  payload: formatNumber(v.payload_kg),
+  // An older exact number becomes its class
+  payload: PAYLOAD_CLASSES.find((c) => v.payload_kg <= c.kg)?.kg ?? 40000,
   volume: v.volume_m3 ? formatNumber(Number(v.volume_m3)) : "",
   length: v.length_cm ? String(v.length_cm) : "",
   width: v.width_cm ? String(v.width_cm) : "",
@@ -56,17 +56,6 @@ const toDraft = (v: Vehicle): Draft => ({
  * "12,5" m³ has a decimal comma. The fields are text, so the browser does not guess.
  */
 type Parsed = { value: number | null; error?: string };
-
-function parseKg(raw: string): Parsed {
-  const text = raw.trim().replace(/\s/g, "");
-  if (!text) return { value: null, error: "Upiši nosivost." };
-  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(text))
-    return { value: null, error: "Upiši cijeli broj kilograma, npr. 1.500." };
-  const kg = Number(text.replaceAll(".", ""));
-  if (kg < 1 || kg > 60000)
-    return { value: null, error: "Nosivost je od 1 do 60.000 kg." };
-  return { value: kg };
-}
 
 function parseVolume(raw: string): Parsed {
   const text = raw.trim().replace(",", ".");
@@ -189,13 +178,12 @@ export function VehicleManager({
     if (!draft.name.trim())
       found.name = "Upiši kako se vozilo zove, npr. Mercedes Sprinter.";
     if (!draft.type) found.type = "Izaberi vrstu vozila.";
-    const payload = parseKg(draft.payload);
     const volume = parseVolume(draft.volume);
     const length = parseCm(draft.length);
     const width = parseCm(draft.width);
     const height = parseCm(draft.height);
     const fuel = parseFuel(draft.fuel);
-    if (payload.error) found.payload = payload.error;
+    if (!draft.payload) found.payload = "Izaberi nosivost.";
     if (volume.error) found.volume = volume.error;
     if (length.error) found.length = length.error;
     if (width.error) found.width = width.error;
@@ -216,7 +204,7 @@ export function VehicleManager({
       type: draft.type,
       name: draft.name.trim(),
       image: draft.image,
-      payload_kg: payload.value!,
+      payload_kg: draft.payload!,
       volume_m3: volume.value,
       length_cm: length.value,
       width_cm: width.value,
@@ -342,31 +330,24 @@ export function VehicleManager({
         {errors.type && <p className="text-sm text-hot-ink">{errors.type}</p>}
       </fieldset>
 
-      <div className="flex flex-col gap-3">
-        <UnitInput
-          type="text"
-          id="vehicle-payload"
-          label="Nosivost"
-          unit="kg"
-          placeholder="1.500"
-          value={draft.payload}
-          error={errors.payload}
-          onChange={(e) => set("payload", e.target.value)}
-        />
+      <fieldset className="flex flex-col gap-3">
+        <legend className={`mb-3 ${labelClass}`}>Nosivost</legend>
         <div className="flex flex-wrap gap-2">
-          {PAYLOADS.map((kg) => (
+          {PAYLOAD_CLASSES.map((c, i) => (
             <button
-              key={kg}
+              key={c.kg}
+              id={i === 0 ? "vehicle-payload" : undefined}
               type="button"
-              aria-pressed={parseKg(draft.payload).value === kg}
-              onClick={() => set("payload", formatNumber(kg))}
+              aria-pressed={draft.payload === c.kg}
+              onClick={() => set("payload", c.kg)}
               className={pillClass}
             >
-              {formatNumber(kg)} kg
+              {c.label}
             </button>
           ))}
         </div>
-      </div>
+        {errors.payload && <p className="text-sm text-hot-ink">{errors.payload}</p>}
+      </fieldset>
 
       <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
         <UnitInput
@@ -470,7 +451,7 @@ export function VehicleManager({
                 {vehicleTitle(v)}
               </p>
               <p className="truncate text-sm text-navy-500">
-                {VEHICLES[v.type]}, {formatNumber(v.payload_kg)} kg
+                {VEHICLES[v.type]}, {payloadClass(v.payload_kg)}
                 {v.volume_m3 ? `, ${formatNumber(Number(v.volume_m3))} m³` : ""}
                 {v.has_lift ? ", rampa" : ""}
               </p>

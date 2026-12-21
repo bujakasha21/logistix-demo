@@ -7,11 +7,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.chat import days
-from app.models import CarrierProfile, EmptyTrip, Profile, Role, TransportRequest
+from app.models import CarrierProfile, EmptyTrip, Profile, RequestCategory, Role, TransportRequest, VehicleType
 from app.notify import Mail, notify
 
 # A popular route must not turn one request into hundreds of mails; the bell has no such limit
 MAX_MAILS = 10
+
+# Carriers pick one of these weight classes for a vehicle: do 3,5 t, 3,5-7,5 t, 7,5-12 t, preko 12 t
+PAYLOAD_CLASSES = (3500, 7500, 12000, 40000)
 
 TURN_OFF = "Mailove o novim turama možeš isključiti u svom profilu na LogistiX-u."
 
@@ -48,10 +51,23 @@ def detour_km(trip: EmptyTrip, request: TransportRequest) -> float | None:
     return detour if detour <= min(60, max(15, direct * 0.4)) else None
 
 
-def can_carry(carrier: CarrierProfile, request: TransportRequest) -> bool:
-    if request.category not in carrier.services:
+def capacity(payload_kg: int) -> int:
+    """The top of the vehicle's weight class; older vehicles were saved with an exact number."""
+    return next((top for top in PAYLOAD_CLASSES if payload_kg <= top), payload_kg)
+
+
+def vehicles_fit(carrier: CarrierProfile, request: TransportRequest) -> bool:
+    """Chilled goods need a refrigerated vehicle, and some vehicle must take the weight."""
+    if request.category == RequestCategory.CHILLED and not any(v.type == VehicleType.REFRIGERATED for v in carrier.vehicles):
         return False
-    return request.weight_kg is None or not carrier.vehicles or max(v.payload_kg for v in carrier.vehicles) >= request.weight_kg
+    return request.weight_kg is None or not carrier.vehicles or max(capacity(v.payload_kg) for v in carrier.vehicles) >= request.weight_kg
+
+
+def can_carry(carrier: CarrierProfile, request: TransportRequest) -> bool:
+    # Chilled is not a service the carrier picks: the refrigerated vehicle decides
+    if request.category != RequestCategory.CHILLED and request.category not in carrier.services:
+        return False
+    return vehicles_fit(carrier, request)
 
 
 def announce(db: Session, request: TransportRequest) -> None:
@@ -91,6 +107,9 @@ def announce(db: Session, request: TransportRequest) -> None:
             where = "u tvom mjestu" if km < 1 else f"{round(km)} km od tebe"
             fact = ("Udaljenost", where)
             text = "Neko u tvom krugu traži prevoz. Pogledaj detalje i pošalji svoju cijenu."
+        if request.urgent:
+            title = f"Hitno, {title[0].lower()}{title[1:]}"
+            text = f"Korisniku je prevoz hitan. {text}"
         mail = Mail(
             route=(request.pickup_city, request.dropoff_city),
             facts=[("Kada", days(request)), fact],
