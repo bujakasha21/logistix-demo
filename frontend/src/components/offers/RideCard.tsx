@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Package } from "lucide-react";
+import { Gavel, Package } from "lucide-react";
 import { UrgentBolt } from "@/components/offers/parts";
 import { CATEGORY_ICONS, type TransportRequest } from "@/lib/requests";
 
@@ -38,10 +38,21 @@ export function RideCard({ request, href, corner }: { request: TransportRequest;
           <Icon className="size-16" strokeWidth={1.2} aria-hidden />
         </span>
       )}
-      {request.urgent && (
-        <span className="absolute top-0 left-0 z-[1] flex items-center gap-1.5 rounded-br-[0.875rem] bg-[#a3101b] py-2 pr-3.5 pl-4 text-[0.8125rem] font-bold">
-          <UrgentBolt className="size-3.5" />
-          Hitno
+      {(request.urgent || request.auction_ends_at) && (
+        // Tags flush in the top-left corner; the last one rounds off
+        <span className="absolute top-0 left-0 z-[1] flex overflow-hidden rounded-br-[0.875rem] text-[0.8125rem] font-bold">
+          {request.urgent && (
+            <span className="flex items-center gap-1.5 bg-[#a3101b] py-2 pr-3.5 pl-4">
+              <UrgentBolt className="size-3.5" />
+              Hitno
+            </span>
+          )}
+          {request.auction_ends_at && (
+            <span className="flex items-center gap-1.5 bg-[#1c4fa3] py-2 pr-3.5 pl-4">
+              <Gavel className="size-3.5" aria-hidden />
+              Licitacija
+            </span>
+          )}
         </span>
       )}
       {corner && <span className="absolute top-3 right-3 z-[1]">{corner}</span>}

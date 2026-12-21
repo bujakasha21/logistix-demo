@@ -28,6 +28,8 @@ export type TransportRequest = {
   needs_help: boolean;
   /** Carriers see it first and are told it is urgent */
   urgent: boolean;
+  /** Auction: until then carriers see the lowest price and may go under it; budget_km is the starting price */
+  auction_ends_at: string | null;
   photos: string[];
   /** Private request: only this carrier sees it */
   target_carrier_id: string | null;
@@ -99,4 +101,17 @@ export function formatRange(from: string, to: string | null) {
 export function formatDate(iso: string) {
   const [y, m, d] = iso.slice(0, 10).split("-");
   return `${d}.${m}.${y}.`;
+}
+
+export const AUCTION_HOURS = [24, 48, 72] as const;
+
+/** "još 1 d 4 h", "još 3 h 20 min"; null once it is over */
+export function auctionLeft(endsAt: string, now = Date.now()): string | null {
+  const minutes = Math.floor((new Date(endsAt).getTime() - now) / 60_000);
+  if (minutes <= 0) return null;
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  if (days) return `još ${days} d ${hours} h`;
+  if (hours) return `još ${hours} h ${minutes % 60} min`;
+  return `još ${minutes} min`;
 }

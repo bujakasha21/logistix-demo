@@ -156,5 +156,6 @@ Poruke između korisnika i prevoznika, SMS, naplata/provizija, region, mobilna a
 | 15 | `feature/report-chat` ✅ | Dokazi uz prijavu | `report_messages`: admin odvojeno piše i onom ko je prijavio i prijavljenom, slike kao dokaz (privatne), činjenice o nalozima |
 | 16 | `feature/small-photos` ✅ | Slike s telefona | `lib/upload-image.ts`: preglednik smanji svaku sliku (najviše 2400 px) i skine podatke o lokaciji prije slanja |
 | 17 | `feature/payload-cold-urgent` ✅ | Nosivost, hlađeno, hitno | Vozilo bira klasu nosivosti (do 3,5 t, 3,5–7,5 t, 7,5–12 t, preko 12 t); tura "Hlađeno i smrznuto" ide samo prevoznicima s hladnjačom; hitan zahtjev je prvi na listi i u obavještenju (`matching.py`) |
+| 18 | `feature/auction` | Licitacija | Korisnik pri objavi bira licitaciju od 24 h, 48 h ili 3 dana; budžet je početna cijena. Prevoznici vide najnižu ponudu bez imena i spuštaju svoju (`/offers/{id}/lower`); ko je bio najniži dobije obavještenje "outbid". Poslije roka nema novih ponuda; korisnik bira bilo koju (`offers.py`) |
 
 Svaka stavka: backend (model → migracija → šema → router → pytest), zatim frontend, provjera u browseru, commit tek kad Davor kaže.

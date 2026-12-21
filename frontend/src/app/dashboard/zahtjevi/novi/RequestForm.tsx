@@ -8,7 +8,8 @@ import { DateRangeInput } from "@/components/form/DateRangeInput";
 import { RequestDetails } from "@/components/form/RequestDetails";
 import { UrgentBolt } from "@/components/offers/parts";
 import { Alert, Button, inputClass, labelClass } from "@/components/ui";
-import { CATEGORIES, type TransportRequest } from "@/lib/requests";
+import { AUCTION_HOURS, CATEGORIES, type TransportRequest } from "@/lib/requests";
+import { Gavel } from "lucide-react";
 import { createRequest, updateRequest, type FormState } from "./actions";
 
 /** New request, or (with `request`) changing one that has no offers yet */
@@ -98,11 +99,45 @@ export function RequestForm({
         </span>
       </label>
 
+      {!target && <AuctionChoice request={request} />}
+
       <RequestDetails request={request} />
 
       <Button type="submit" loading={pending} className="h-12 sm:self-start">
         {request ? "Sačuvaj izmjene" : target ? `Pošalji zahtjev: ${target.name}` : "Objavi zahtjev"}
       </Button>
     </form>
+  );
+}
+
+/** Auction: carriers see the lowest price and go under it until the chosen time */
+function AuctionChoice({ request }: { request?: TransportRequest }) {
+  const hours = request?.auction_ends_at ? Math.min(72, Math.max(24, Math.round((new Date(request.auction_ends_at).getTime() - new Date(request.created_at).getTime()) / 3_600_000 / 24) * 24)) : 48;
+  return (
+    <div className="group flex flex-col gap-4">
+      <label className="flex cursor-pointer items-start gap-3 text-navy-800">
+        <input type="checkbox" name="auction" defaultChecked={Boolean(request?.auction_ends_at)} className="mt-1 size-4 accent-accent-500" />
+        <span>
+          <span className="flex items-center gap-1.5 font-medium">
+            Licitacija
+            <Gavel className="size-4 text-accent-ink" aria-hidden />
+          </span>
+          <span className="block text-sm text-navy-500">
+            Prevoznici vide najnižu ponudu (bez imena) i mogu spustiti svoju cijenu dok licitacija traje. Ako upišeš budžet, on je početna cijena: ponude moraju biti ispod njega. Na kraju ti biraš ponudu.
+          </span>
+        </span>
+      </label>
+      <fieldset className="hidden flex-col gap-2 pl-7 group-has-[input[name=auction]:checked]:flex">
+        <legend className={`${labelClass} mb-2`}>Koliko traje</legend>
+        <div className="flex flex-wrap gap-2">
+          {AUCTION_HOURS.map((h) => (
+            <label key={h} className="cursor-pointer rounded-full border border-navy-200 px-4 py-2 text-sm font-medium text-navy-700 hover:border-navy-400 has-[:checked]:border-accent-500 has-[:checked]:bg-accent-500 has-[:checked]:text-white">
+              <input type="radio" name="auction_hours" value={h} defaultChecked={h === hours} className="sr-only" />
+              {h === 72 ? "3 dana" : `${h} sata`}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
   );
 }

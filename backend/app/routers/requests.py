@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, or_, select, update
@@ -120,6 +120,13 @@ def nearby_requests(user: AuthUser, db: Session = Depends(get_db)):
     return sorted(found, key=lambda r: (not r.urgent, r.distance_km))
 
 
+
+def auction_end(data: RequestCreate) -> datetime | None:
+    # A private request goes to one carrier, there is nobody to bid against
+    if not data.auction_hours or data.target_carrier_id:
+        return None
+    return datetime.now(UTC) + timedelta(hours=data.auction_hours)
+
 @router.post("", response_model=RequestOut, status_code=status.HTTP_201_CREATED)
 def create_request(data: RequestCreate, user: AuthUser, db: Session = Depends(get_db)):
     require_customer(user, db)
@@ -129,7 +136,7 @@ def create_request(data: RequestCreate, user: AuthUser, db: Session = Depends(ge
         if target is None or target.setup_step < 4 or owner is None or owner.role != Role.CARRIER or owner.blocked_at is not None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Prevoznik ne postoji.")
     limits.check(db, user.id, "request")
-    request = TransportRequest(customer_id=user.id, **data.model_dump())
+    request = TransportRequest(customer_id=user.id, **data.model_dump(exclude={"auction_hours"}), auction_ends_at=auction_end(data))
     db.add(request)
     db.flush()
     if request.target_carrier_id:
@@ -149,8 +156,10 @@ def edit_request(request_id: int, data: RequestCreate, user: AuthUser, db: Sessi
     request = own_request(db, request_id, user.id)
     if request.status != RequestStatus.OPEN:
         raise HTTPException(status.HTTP_409_CONFLICT, "Zahtjev sa ponudama se ne može mijenjati. Otkaži ga i objavi novi.")
-    for field, value in data.model_dump(exclude={"target_carrier_id"}).items():
+    for field, value in data.model_dump(exclude={"target_carrier_id", "auction_hours"}).items():
         setattr(request, field, value)
+    # No offers yet, so the auction can start again from now
+    request.auction_ends_at = auction_end(data)
     db.commit()
     return request
 

@@ -42,6 +42,8 @@ export type RequestDetail = TransportRequest & {
   market_samples: number;
   /** This carrier's agreed jobs on overlapping days */
   clashing_jobs: number;
+  /** Auction only: the lowest waiting price, without who sent it */
+  lowest_price_km: number | null;
 };
 
 export const OFFER_STATUS: Record<OfferStatus, { label: string; className: string }> = {

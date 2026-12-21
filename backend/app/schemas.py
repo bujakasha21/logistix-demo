@@ -73,6 +73,8 @@ class RequestCreate(BaseModel):
     dropoff_elevator: bool | None = None
     needs_help: bool = False
     urgent: bool = False
+    # Auction length in hours; None = ordinary offers
+    auction_hours: Literal[24, 48, 72] | None = None
     photos: list[Annotated[str, Field(pattern=PHOTO_URL)]] = Field(default_factory=list, max_length=MAX_PHOTOS)
     # Set only when publishing; an edit keeps the request's audience
     target_carrier_id: str | None = Field(default=None, max_length=100)
@@ -103,6 +105,7 @@ class RequestOut(ORMModel):
     dropoff_elevator: bool | None = None
     needs_help: bool = False
     urgent: bool = False
+    auction_ends_at: datetime | None = None
     photos: list[str] = []
     target_carrier_id: str | None = None
     status: RequestStatus
@@ -266,6 +269,10 @@ class PublicStats(BaseModel):
 
 # --- Offers ---
 
+class LowerIn(BaseModel):
+    price_km: int = Field(gt=0, le=100000)
+
+
 class OfferIn(BaseModel):
     price_km: int = Field(gt=0, le=100000)
     vehicle_id: int | None = None
@@ -318,6 +325,8 @@ class RequestDetail(RequestOut):
     market_samples: int
     # This carrier's agreed jobs whose dates overlap this request
     clashing_jobs: int
+    # Auction: the lowest pending price, without who sent it
+    lowest_price_km: int | None = None
 
 
 # --- Carrier analytics ---

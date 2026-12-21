@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/dashboard/PageHeader";
 import { OfferCard } from "@/components/offers/OfferCard";
 import { RouteMap } from "@/components/offers/RouteMap";
 import { RequestBadge, RequestFacts, RequestHeader } from "@/components/offers/parts";
+import { AuctionInfo } from "@/components/offers/Auction";
 import { getRequestDetail, getRequestOffers } from "@/lib/dashboard";
 import { requireRole } from "@/lib/profile";
 import { RequestActions } from "./RequestActions";
@@ -38,6 +39,12 @@ export default async function Page({ params }: PageProps<"/dashboard/zahtjevi/[i
             {accepted ? "Izabrani prevoznik" : "Ponude"}
             {!accepted && <span className="bg-card px-2.5 py-0.5 text-xs font-semibold text-navy-600 tabular-nums">{offers.length}</span>}
           </h2>
+          {request.auction_ends_at && !accepted && (
+            <div className="card p-5">
+              <AuctionInfo endsAt={request.auction_ends_at} lowest={offers.filter((o) => o.status === "pending").reduce<number | null>((min, o) => (min === null || o.price_km < min ? o.price_km : min), null)} start={request.budget_km} />
+              <p className="pt-4 text-sm text-navy-600">Ponude su poredane od najniže. Možeš izabrati bilo koju, i prije kraja licitacije.</p>
+            </div>
+          )}
           {offers.length ? (
             // After agreeing, the chosen offer comes first
             [...offers]

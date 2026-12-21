@@ -5,7 +5,7 @@ confirm one proposal of price and day (see messages.py; request: agreed, other o
 -> both sides see each other's contact.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -20,7 +20,7 @@ from app.db import get_db
 from app.models import CarrierProfile, Message, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest, Vehicle
 from app.matching import distance_km
 from app.routers.requests import OPEN, expire_overdue
-from app.schemas import Contact, OfferCarrier, OfferIn, OfferOut, RequestDetail, RequestOut, VehicleOut
+from app.schemas import Contact, LowerIn, OfferCarrier, OfferIn, OfferOut, RequestDetail, RequestOut, VehicleOut
 from app.notify import Mail, notify
 from app.users import DELETED_ID, auth_users, first_name
 
@@ -33,6 +33,32 @@ def is_still_open(request: TransportRequest) -> bool:
 def pending_count(db: Session, request_id: int) -> int:
     query = select(func.count()).select_from(Offer).where(Offer.request_id == request_id, Offer.status == OfferStatus.PENDING)
     return db.scalar(query) or 0
+
+
+def lowest_price(db: Session, request_id: int, besides: str | None = None) -> Offer | None:
+    """The cheapest pending offer on a request (optionally leaving one carrier out)."""
+    query = select(Offer).where(Offer.request_id == request_id, Offer.status == OfferStatus.PENDING)
+    if besides:
+        query = query.where(Offer.carrier_id != besides)
+    return db.scalar(query.order_by(Offer.price_km, Offer.created_at).limit(1))
+
+
+def check_auction(request: TransportRequest, price_km: int) -> None:
+    """In an auction: open until its end, and the price below the starting price."""
+    if request.auction_ends_at is None:
+        return
+    if datetime.now(UTC) >= request.auction_ends_at:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Licitacija je završena.")
+    if request.budget_km and price_km >= request.budget_km:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Ponuda mora biti ispod početne cijene od {request.budget_km} KM.")
+
+
+def tell_outbid(db: Session, request: TransportRequest, before: Offer | None, price_km: int, by: str) -> None:
+    """The carrier who had the lowest price hears that someone went under it."""
+    if before is None or before.carrier_id == by or price_km >= before.price_km:
+        return
+    notify(db, before.carrier_id, "outbid", f"Neko je ponudio manje: {price_km} KM", f"/dashboard/ture/{request.id}",
+           f"{request.pickup_city} → {request.dropoff_city}. Licitacija traje još, možeš spustiti svoju cijenu.")
 
 
 def refresh_request_status(db: Session, request: TransportRequest) -> None:
@@ -139,6 +165,7 @@ def request_detail(request_id: int, user: AuthUser, db: Session = Depends(get_db
         market_price_per_km=per_km,
         market_samples=samples,
         clashing_jobs=clashing_jobs(db, user.id, request),
+        lowest_price_km=lowest.price_km if request.auction_ends_at and (lowest := lowest_price(db, request.id)) else None,
     )
 
 
@@ -208,6 +235,8 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
     offer = db.scalar(select(Offer).where(Offer.request_id == request.id, Offer.carrier_id == user.id))
     if offer is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, ALREADY_SENT[offer.status])
+    check_auction(request, data.price_km)
+    before = lowest_price(db, request.id) if request.auction_ends_at else None
     limits.check(db, user.id, "offer")
     note = (data.message or "").strip() or None
     offer = Offer(
@@ -225,6 +254,7 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
            f"{name} za {request.pickup_city} → {request.dropoff_city}.",
            Mail(route=(request.pickup_city, request.dropoff_city), facts=[("Cijena", f"{data.price_km} KM"), ("Prevoznik", name)],
                 text="Pogledaj ponudu, pa se u razgovoru dogovori o cijeni i danu ili je odbij."))
+    tell_outbid(db, request, before, data.price_km, user.id)
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 
@@ -251,6 +281,30 @@ def reject_offer(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
     system_message(db, offer.id, "Korisnik je odbio ponudu.", user.id)
     notify(db, offer.carrier_id, "offer_rejected", "Ponuda je odbijena", f"/dashboard/ture/{offer.request_id}",
            f"Korisnik je odbio tvoju ponudu za {offer.request.pickup_city} → {offer.request.dropoff_city}.")
+    db.commit()
+    return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
+
+
+@router.post("/offers/{offer_id}/lower", response_model=OfferOut)
+def lower_offer(offer_id: int, data: LowerIn, user: AuthUser, db: Session = Depends(get_db)):
+    """In an auction a carrier may go under their own price while it lasts; never up."""
+    offer = get_offer(db, offer_id)
+    if offer.carrier_id != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ponuda ne postoji.")
+    request = get_request(db, offer.request_id, lock=True)
+    if request.auction_ends_at is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Cijena se mijenja samo u licitaciji. Ovdje se dogovori u razgovoru.")
+    if offer.status != OfferStatus.PENDING or not is_still_open(request):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Ova ponuda se više ne može mijenjati.")
+    if data.price_km >= offer.price_km:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Nova cijena mora biti niža od tvojih {offer.price_km} KM.")
+    check_auction(request, data.price_km)
+    before = lowest_price(db, request.id, besides=user.id)
+    offer.price_km = data.price_km
+    system_message(db, offer.id, f"Ponuda spuštena na {data.price_km} KM.", user.id)
+    notify(db, request.customer_id, "offer_new", f"Niža ponuda: {data.price_km} KM", f"/dashboard/zahtjevi/{request.id}",
+           f"Prevoznik je spustio cijenu za {request.pickup_city} → {request.dropoff_city}.")
+    tell_outbid(db, request, before, data.price_km, user.id)
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 

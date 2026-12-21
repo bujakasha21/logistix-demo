@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { CircleCheck, Clock, MessagesSquare, XCircle } from "lucide-react";
-import { sendOffer, withdrawOffer } from "@/app/dashboard/offer-actions";
+import { lowerOffer, sendOffer, withdrawOffer } from "@/app/dashboard/offer-actions";
+import { AuctionInfo, useAuctionLeft } from "./Auction";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Alert, Button, ButtonLink, inputClass, labelClass } from "@/components/ui";
 import type { Vehicle } from "@/lib/carrier";
@@ -23,8 +24,11 @@ export function OfferPanel({
   offer,
   vehicles,
   customerName,
+  auction,
 }: {
   requestId: number;
+  /** Set when the request is an auction */
+  auction?: { endsAt: string; lowest: number | null; start: number | null } | null;
   /** The request still takes offers */
   open: boolean;
   offer: Offer | null;
@@ -37,6 +41,8 @@ export function OfferPanel({
   const [priceError, setPriceError] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
+  const [lower, setLower] = useState("");
+  const left = useAuctionLeft(auction?.endsAt ?? null);
 
   if (offer?.status === "accepted") {
     return (
@@ -83,9 +89,23 @@ export function OfferPanel({
       setError(result.error ?? "");
     });
 
+  const goLower = () => {
+    const value = parsePrice(lower);
+    if (!value || value >= offer!.price_km) {
+      setError(`Upiši cijenu nižu od ${formatKm(offer!.price_km)}.`);
+      return;
+    }
+    start(async () => {
+      const result = await lowerOffer(offer!.id, value);
+      setError(result.error ?? "");
+      if (!result.error) setLower("");
+    });
+  };
+
   if (offer?.status === "pending") {
     return (
       <div className={box}>
+        {auction && <AuctionInfo endsAt={auction.endsAt} lowest={auction.lowest} start={auction.start} mine={offer.price_km} />}
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className={labelClass}>Tvoja ponuda</p>
@@ -97,6 +117,22 @@ export function OfferPanel({
           </span>
         </div>
         {offer.vehicle && <VehicleLine vehicle={offer.vehicle} />}
+        {auction && left && open && (
+          <div className="flex items-end gap-3">
+            <div className="flex flex-1 flex-col gap-1">
+              <label htmlFor="lower-price" className={labelClass}>
+                Nova, niža cijena
+              </label>
+              <div className="relative">
+                <input id="lower-price" inputMode="numeric" placeholder={String(Math.max(1, (auction.lowest ?? offer.price_km) - 10))} value={lower} onChange={(e) => setLower(e.target.value)} className={`${inputClass} pr-10`} />
+                <span className="pointer-events-none absolute right-0 bottom-3 text-sm font-medium text-navy-400">KM</span>
+              </div>
+            </div>
+            <Button type="button" variant="quiet" loading={pending} onClick={goLower}>
+              Spusti cijenu
+            </Button>
+          </div>
+        )}
         {offer.message && <p className="border-l-2 border-navy-100 pl-3 text-sm whitespace-pre-line text-navy-700">{offer.message}</p>}
         {error && <Alert>{error}</Alert>}
         <div className="flex flex-wrap items-center gap-5">
@@ -119,10 +155,10 @@ export function OfferPanel({
     );
   }
 
-  if (!open) {
+  if (!open || (auction && !left)) {
     return (
       <div className={box}>
-        <p className="font-semibold text-navy-950">Ovaj zahtjev više ne prima ponude.</p>
+        <p className="font-semibold text-navy-950">{open ? "Licitacija je završena." : "Ovaj zahtjev više ne prima ponude."}</p>
       </div>
     );
   }
@@ -149,9 +185,10 @@ export function OfferPanel({
       }}
       className={box}
     >
+      {auction && <AuctionInfo endsAt={auction.endsAt} lowest={auction.lowest} start={auction.start} />}
       <div>
         <h2 className="text-xl font-semibold text-navy-950">Pošalji ponudu</h2>
-        <p className="mt-1 text-sm text-navy-500">Cijena za cijeli prevoz. Ponuda se šalje jednom. Poslije razgovarate sa {customerName}, a kad oboje potvrdite cijenu i datum, vidite kontakte jedno drugog.</p>
+        <p className="mt-1 text-sm text-navy-500">Cijena za cijeli prevoz. {auction ? "Dok licitacija traje, cijenu možeš samo spuštati." : "Ponuda se šalje jednom."} Poslije razgovarate sa {customerName}, a kad oboje potvrdite cijenu i datum, vidite kontakte jedno drugog.</p>
       </div>
 
       <div className="flex flex-col gap-1">

@@ -21,6 +21,11 @@ export async function sendOffer(requestId: number, data: { price_km: number; veh
   return run(`/requests/${requestId}/offers`, { body: JSON.stringify(data) });
 }
 
+/** Carrier, in an auction: go under their own price while it lasts */
+export async function lowerOffer(offerId: number, price_km: number) {
+  return run(`/offers/${offerId}/lower`, { body: JSON.stringify({ price_km }) });
+}
+
 export async function withdrawOffer(offerId: number) {
   return run(`/offers/${offerId}/withdraw`);
 }

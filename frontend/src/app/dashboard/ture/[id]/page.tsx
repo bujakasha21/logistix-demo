@@ -103,7 +103,9 @@ export default async function Page({ params }: PageProps<"/dashboard/ture/[id]">
           {returns.length > 0 && <ReturnTrips trips={returns} />}
         </div>
         <div className="lg:sticky lg:top-24">
-          <OfferPanel requestId={request.id} open={open} offer={request.my_offer} vehicles={vehicles} customerName={request.customer_name} />
+          <OfferPanel requestId={request.id} open={open} offer={request.my_offer} vehicles={vehicles} customerName={request.customer_name}
+            auction={request.auction_ends_at ? { endsAt: request.auction_ends_at, lowest: request.lowest_price_km, start: request.budget_km } : null}
+          />
         </div>
       </div>
     </>

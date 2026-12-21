@@ -113,7 +113,7 @@ export function RequestFacts({ request, extra = [] }: { request: TransportReques
     [
       ["Količina", request.size && SIZES[request.size]],
       ["Težina", request.weight_kg && `oko ${formatNumber(request.weight_kg)} kg`],
-      ["Budžet", request.budget_km && `do ${formatNumber(request.budget_km)} KM`],
+      request.auction_ends_at ? ["Početna cijena", request.budget_km && `${formatNumber(request.budget_km)} KM`] : ["Budžet", request.budget_km && `do ${formatNumber(request.budget_km)} KM`],
       ["Utovar", floorText(request.pickup_floor, request.pickup_elevator)],
       ["Istovar", floorText(request.dropoff_floor, request.dropoff_elevator)],
       ["Nošenje", request.needs_help && "Treba pomoć"],

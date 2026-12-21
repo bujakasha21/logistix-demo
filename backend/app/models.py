@@ -240,6 +240,9 @@ class TransportRequest(Base):
     needs_help: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # Shown first to carriers and marked in their notifications
     urgent: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Auction: until this moment carriers see the lowest price and may go under it; null = ordinary offers.
+    # In an auction budget_km is the starting price, offers must be below it
+    auction_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # URLs of our own uploads (/api/request-photos/...), at most MAX_PHOTOS
     photos: Mapped[list[str]] = mapped_column(ARRAY(String), default=list, server_default="{}")
     # Private request sent from a carrier's profile: only this carrier sees it and can offer
@@ -345,7 +348,7 @@ class Notification(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"), index=True)
-    # new_ride, offer_new, private_request, proposal, agreed, offer_rejected, tomorrow, rate_job, review, report, report_message, report_closed
+    # new_ride, offer_new, outbid, private_request, proposal, agreed, offer_rejected, tomorrow, rate_job, review, report, report_message, report_closed
     kind: Mapped[str] = mapped_column(String(30))
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str | None] = mapped_column(Text)

@@ -26,6 +26,7 @@ BUTTONS = {
     "new_ride": "Pogledaj turu",
     "private_request": "Pošalji ponudu",
     "offer_new": "Pogledaj ponudu",
+    "outbid": "Spusti cijenu",
     "proposal": "Odgovori na prijedlog",
     "agreed": "Otvori razgovor",
     "tomorrow": "Otvori razgovor",

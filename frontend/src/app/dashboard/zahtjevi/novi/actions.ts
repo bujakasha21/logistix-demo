@@ -39,6 +39,7 @@ function requestBody(formData: FormData) {
     ...floor(formData, "dropoff"),
     needs_help: formData.get("needs_help") === "on",
     urgent: formData.get("urgent") === "on",
+    auction_hours: formData.get("auction") === "on" ? Number(formData.get("auction_hours")) || 48 : null,
     photos: formData.getAll("photos").map(String),
     // From a carrier's profile: the request goes only to them (ignored by the API on edit)
     target_carrier_id: String(formData.get("target_carrier_id") ?? "") || null,
