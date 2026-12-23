@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { CircleCheck, Clock, MessagesSquare, XCircle } from "lucide-react";
+import { CircleCheck, Clock, MessagesSquare, Navigation, XCircle } from "lucide-react";
 import { lowerOffer, sendOffer, withdrawOffer } from "@/app/dashboard/offer-actions";
 import { AuctionInfo, useAuctionLeft } from "./Auction";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Alert, Button, ButtonLink, inputClass, labelClass } from "@/components/ui";
 import type { Vehicle } from "@/lib/carrier";
-import { formatKm, parsePrice, type Offer } from "@/lib/offers";
+import { dayTime } from "@/lib/format";
+import { deliveredAt, formatKm, parsePrice, type Offer } from "@/lib/offers";
 import { formatDate } from "@/lib/requests";
 import { ContactCard, VehicleLine } from "./parts";
 
@@ -45,6 +46,7 @@ export function OfferPanel({
   const left = useAuctionLeft(auction?.endsAt ?? null);
 
   if (offer?.status === "accepted") {
+    const delivered = deliveredAt(offer);
     return (
       <div className={box}>
         <p className="flex items-center gap-2 text-lg font-semibold text-navy-950">
@@ -60,6 +62,17 @@ export function OfferPanel({
           )}
         </p>
         {offer.contact && <ContactCard title="Kontakt korisnika" contact={offer.contact} />}
+        {delivered ? (
+          <p className="flex items-center gap-2 text-sm font-medium text-navy-800">
+            <CircleCheck className="size-5 text-accent-ink" aria-hidden />
+            Roba je istovarena, {dayTime(delivered)}
+          </p>
+        ) : (
+          <Link href="/dashboard/ture?prikaz=pracenje" className="flex items-center gap-2 self-start text-sm font-medium text-navy-700 underline decoration-navy-200 underline-offset-4 hover:text-navy-950">
+            <Navigation className="size-4 text-accent-ink" aria-hidden />
+            Praćenje ture: označi korake
+          </Link>
+        )}
         <ButtonLink href={`/dashboard/poruke/${offer.id}`} variant="quiet" className="self-start">
           <MessagesSquare className="size-4" aria-hidden />
           Razgovor

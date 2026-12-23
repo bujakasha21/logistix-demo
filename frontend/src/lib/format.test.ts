@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatNumber, plural } from "./format";
+import { dayTime, formatNumber, plural } from "./format";
 import { formatKm, parsePrice } from "./offers";
 import { floorText, formatDate, formatRange } from "./requests";
 import { timeAgo } from "./notifications";
@@ -50,12 +50,18 @@ describe("dates", () => {
     expect(formatRange("2026-12-17", "2026-12-20")).toBe("17.12. – 20.12.2026.");
     expect(formatRange("2026-12-17", null)).toBe("17.12.2026.");
   });
+  it("prints the day and time in Bosnia, in winter and summer", () => {
+    expect(dayTime("2026-12-21T15:51:38Z")).toBe("21.12. u 16:51");
+    expect(dayTime("2026-07-05T22:05:00Z")).toBe("6.7. u 00:05");
+  });
   it("says how long ago", () => {
     const now = Date.parse("2026-12-15T12:00:00Z");
     expect(timeAgo("2026-12-15T11:59:40Z", now)).toBe("upravo");
     expect(timeAgo("2026-12-15T11:56:00Z", now)).toBe("prije 4 min");
     expect(timeAgo("2026-12-15T09:00:00Z", now)).toBe("prije 3 h");
     expect(timeAgo("2026-12-14T09:00:00Z", now)).toBe("juče");
+    // Less than 48 hours ago, but two calendar days back
+    expect(timeAgo("2026-12-13T14:00:00Z", now)).toBe("13.12.2026.");
     expect(timeAgo("2026-12-10T09:00:00Z", now)).toBe("10.12.2026.");
   });
 });

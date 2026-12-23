@@ -17,3 +17,11 @@ export function plural(n: number, one: string, few: string, many: string) {
   if (ten >= 2 && ten <= 4 && (hundred < 12 || hundred > 14)) return few;
   return many;
 }
+
+const CLOCK = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Sarajevo", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** "21.12. u 16:51", always in Bosnian time: the server runs in UTC and must print the same as the browser */
+export function dayTime(iso: string) {
+  const part = Object.fromEntries(CLOCK.formatToParts(new Date(iso)).map((p) => [p.type, p.value]));
+  return `${Number(part.day)}.${Number(part.month)}. u ${part.hour}:${part.minute}`;
+}

@@ -29,6 +29,7 @@ BUTTONS = {
     "outbid": "Spusti cijenu",
     "proposal": "Odgovori na prijedlog",
     "agreed": "Otvori razgovor",
+    "tracking": "Prati turu",
     "tomorrow": "Otvori razgovor",
     "rate_job": "Ocijeni prevoz",
     "review": "Otvori ocjene",

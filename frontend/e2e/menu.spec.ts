@@ -10,9 +10,9 @@ test("meni na telefonu", async ({ browser }) => {
   await toggle.click();
   await expect(menu.getByRole("link", { name: "Pitanja" })).toBeInViewport({ ratio: 1 });
   await page.waitForTimeout(300);
-  await page.screenshot({ path: "e2e/.results/meni-animacija.png" });
+  await page.screenshot({ caret: "initial", path: "e2e/.results/meni-animacija.png" });
   await page.waitForTimeout(1200);
-  await page.screenshot({ path: "e2e/.results/meni.png" });
+  await page.screenshot({ caret: "initial", path: "e2e/.results/meni.png" });
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
   await toggle.click();

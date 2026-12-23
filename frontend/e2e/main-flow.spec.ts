@@ -5,6 +5,9 @@ import { connect } from "./db";
 
 const db = connect();
 
+// Screenshots use caret: "initial": hiding the caret puts a style on every input, and before the page
+// has hydrated React reports that as an error, whose badge then covers the account button
+
 // The whole path of one job, through the real screens:
 // request → offer → agreement in the chat → the job is done → both rate → the ratings are published.
 
@@ -56,7 +59,7 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   // and hears about it in the bell, which leads to it
   await carrier.goto("/dashboard");
   await carrier.getByRole("button", { name: /Obavještenja, 1 nepročitan/ }).click();
-  await carrier.screenshot({ path: "e2e/.results/nova-tura.png" });
+  await carrier.screenshot({ caret: "initial", path: "e2e/.results/nova-tura.png" });
   await carrier.getByText("Nova tura: Tuzla → Zenica").click();
   await expect(carrier).toHaveURL(new RegExp(`/dashboard/ture/${requestId}$`));
   await expect(carrier.getByText(cargo)).toBeVisible();
@@ -76,7 +79,7 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await carrier.reload();
   await expect(mails).not.toBeChecked();
   await carrier.getByRole("heading", { name: "Obavještenja" }).scrollIntoViewIfNeeded();
-  await carrier.screenshot({ path: "e2e/.results/profil-mail.png" });
+  await carrier.screenshot({ caret: "initial", path: "e2e/.results/profil-mail.png" });
 
   // The side menu folds to icons and stays so after a reload
   const side = carrier.locator("#bocni-meni");
@@ -84,7 +87,7 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await expect.poll(async () => (await side.boundingBox())!.width).toBe(66);
   await carrier.reload();
   await expect.poll(async () => (await side.boundingBox())!.width).toBe(66);
-  await carrier.screenshot({ path: "e2e/.results/meni-skupljen.png" });
+  await carrier.screenshot({ caret: "initial", path: "e2e/.results/meni-skupljen.png" });
   await carrier.getByRole("button", { name: "Proširi meni" }).click();
   await side.getByRole("button", { name: /^Nalog:/ }).click();
   await expect(side.getByRole("menuitem", { name: "Profil" })).toBeInViewport({ ratio: 1 });
@@ -100,11 +103,11 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await carrier.getByRole("button", { name: "Najavi vožnju" }).click();
   const drive = carrier.getByRole("region", { name: "Tuzla do Zenica" });
   await expect(drive.locator(`a[href="/dashboard/ture/${requestId}"]`)).toHaveCount(1);
-  await carrier.screenshot({ path: "e2e/.results/prazna-voznja.png", fullPage: true });
+  await carrier.screenshot({ caret: "initial", path: "e2e/.results/prazna-voznja.png", fullPage: true });
   await carrier.setViewportSize({ width: 390, height: 800 });
   await carrier.waitForTimeout(400);
   expect(await carrier.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
-  await carrier.screenshot({ path: "e2e/.results/prazna-voznja-mobil.png", fullPage: true });
+  await carrier.screenshot({ caret: "initial", path: "e2e/.results/prazna-voznja-mobil.png", fullPage: true });
   await carrier.setViewportSize({ width: 1280, height: 720 });
   await drive.getByRole("button", { name: "Obriši vožnju Tuzla do Zenica" }).click();
   await expect(drive).toHaveCount(0);
@@ -150,7 +153,7 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await expect(customer.getByText("Poruka broj 9", { exact: true })).toHaveCount(1);
   await expect(customer.getByText("Poruka broj 9", { exact: true })).toBeInViewport({ ratio: 1 });
   expect(await pageTop()).toBe(top);
-  await customer.screenshot({ path: "e2e/.results/razgovor.png" });
+  await customer.screenshot({ caret: "initial", path: "e2e/.results/razgovor.png" });
 
   await customer.getByRole("button", { name: "Potvrđujem dogovor" }).click();
   await expect(customer.getByText(/Dogovoreno/).first()).toBeVisible();
@@ -213,7 +216,7 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await customer.setViewportSize({ width: 390, height: 800 });
   await customer.getByRole("link", { name: /Prijava: / }).click();
   await expect(customer.getByText("Kad se to desilo?")).toBeVisible();
-  await customer.screenshot({ path: "e2e/.results/prijava-mobil.png" });
+  await customer.screenshot({ caret: "initial", path: "e2e/.results/prijava-mobil.png" });
   await customer.setViewportSize({ width: 1280, height: 720 });
   await customer.goto(`/dashboard/poruke/${offerId}`);
 
@@ -246,5 +249,5 @@ test("zahtjev → ponuda → dogovor → ocjene", async ({ browser }) => {
   await carrier.goto(`/dashboard/poruke/${offerId}`);
   await expect(carrier.getByText("Korisnik je obrisao nalog.")).toBeVisible();
   await expect(carrier.getByText("Obrisan korisnik").first()).toBeVisible();
-  await carrier.screenshot({ path: "e2e/.results/obrisan-razgovor.png" });
+  await carrier.screenshot({ caret: "initial", path: "e2e/.results/obrisan-razgovor.png" });
 });

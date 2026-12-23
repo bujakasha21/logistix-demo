@@ -22,6 +22,7 @@ from app.matching import distance_km
 from app.routers.requests import OPEN, expire_overdue
 from app.schemas import Contact, LowerIn, OfferCarrier, OfferIn, OfferOut, RequestDetail, RequestOut, VehicleOut
 from app.notify import Mail, notify
+from app.tracking import tracking_of
 from app.users import DELETED_ID, auth_users, first_name
 
 router = APIRouter(tags=["offers"])
@@ -80,6 +81,7 @@ def offers_out(db: Session, offers: list[Offer], viewer_id: str) -> list[OfferOu
     def contact(user_id: str) -> Contact:
         return Contact(name=users[user_id].name, phone=phones.get(user_id), email=users[user_id].email)
 
+    tracking = tracking_of(db, offers)
     result = []
     for o in offers:
         other = o.request.customer_id if viewer_id == o.carrier_id else o.carrier_id
@@ -104,6 +106,7 @@ def offers_out(db: Session, offers: list[Offer], viewer_id: str) -> list[OfferOu
                 request=RequestOut.model_validate(o.request),
                 contact=contact(other) if o.status == OfferStatus.ACCEPTED and other != DELETED_ID else None,
                 agreed_date=o.agreed_date,
+                tracking=tracking.get(o.id),
             )
         )
     return result

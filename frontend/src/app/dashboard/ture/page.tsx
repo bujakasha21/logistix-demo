@@ -1,20 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CircleCheck, Map as MapIcon, MessageSquare, Undo2, type LucideIcon } from "lucide-react";
+import { ArrowRight, CircleCheck, Map as MapIcon, MessageSquare, Navigation, Undo2, type LucideIcon } from "lucide-react";
 import { EmptyState, PageHeader } from "@/components/dashboard/PageHeader";
 import { OfferBadge, RequestThumb, Route } from "@/components/offers/parts";
 import { getCarrierProfile } from "@/lib/carrier";
 import { getEmptyTrips, getMyOffers, getNearbyRequests, type EmptyTrip } from "@/lib/dashboard";
-import { formatKm } from "@/lib/offers";
+import { formatKm, inProgress, justDelivered } from "@/lib/offers";
+import { rewardFor } from "@/lib/xp";
 import { requireRole } from "@/lib/profile";
 import { formatRange, type TransportRequest } from "@/lib/requests";
 import { DeleteTrip, TripForm } from "./TripForm";
 import { GlideTabs } from "@/components/dashboard/GlideTabs";
 import { RideCard, RideGrid } from "@/components/offers/RideCard";
+import { Delivered } from "@/components/offers/Delivered";
+import { CarrierTracking } from "@/components/offers/Tracking";
 
 export const metadata: Metadata = { title: "Ture" };
 
-type View = "nove" | "povratak" | "ponude" | "dogovoreno";
+type View = "nove" | "povratak" | "ponude" | "dogovoreno" | "pracenje";
 
 function Row({ request, lead, aside }: { request: TransportRequest; lead: string; aside: React.ReactNode }) {
   return (
@@ -75,6 +78,8 @@ export default async function Page() {
   const fresh = nearby.filter((r) => !r.my_offer_status);
   const sent = offers.filter((o) => o.status === "pending" || o.status === "rejected").sort((a, b) => Number(a.status !== "pending") - Number(b.status !== "pending"));
   const agreed = offers.filter((o) => o.status === "accepted");
+  const tracked = inProgress(agreed);
+  const delivered = justDelivered(agreed);
   const today = new Date().toISOString().slice(0, 10);
   // The next agreed job is the likely start of an empty way home
   const nextJob = agreed.filter((o) => o.agreed_date && o.agreed_date >= today).sort((a, b) => a.agreed_date!.localeCompare(b.agreed_date!))[0];
@@ -87,6 +92,7 @@ export default async function Page() {
     { id: "povratak", label: "Prazne vožnje", count: trips.length, icon: Undo2 },
     { id: "ponude", label: "Moje ponude", count: sent.filter((o) => o.status === "pending").length, icon: MessageSquare },
     { id: "dogovoreno", label: "Dogovoreno", count: agreed.length, icon: CircleCheck },
+    { id: "pracenje", label: "Praćenje", count: tracked.length, icon: Navigation },
   ];
 
   const freshPanel = (fresh.length ? (
@@ -151,6 +157,18 @@ export default async function Page() {
       <EmptyState icon={CircleCheck} title="Još nema dogovorenih poslova" text="Kad korisnik prihvati tvoju ponudu, posao i njegov kontakt pojaviće se ovdje." />
     ));
 
+  const trackingPanel = tracked.length || delivered ? (
+    <div className="flex flex-col gap-5">
+      {delivered && <Delivered key={delivered.id} offer={delivered} reward={rewardFor(delivered, offers)} text="Posao je završen i korisnik je obaviješten. Lokacija se više ne dijeli." link={{ href: `/dashboard/ture/${delivered.request.id}`, label: "Pogledaj posao" }} />}
+      {tracked.length > 0 && <p className="text-sm text-navy-500">Na svakom poslu označi korak kad ga završiš. Korisnik dobije obavještenje i vidi gdje je roba.</p>}
+      {tracked.map((o) => (
+        <CarrierTracking key={o.id} offer={o} />
+      ))}
+    </div>
+  ) : (
+    <EmptyState icon={Navigation} title="Nema poslova za praćenje" text="Kad se dogovoriš sa korisnikom, posao se pojavi ovdje. Tu označavaš korake od polaska do istovara." />
+  );
+
   return (
     <>
       <PageHeader
@@ -171,7 +189,7 @@ export default async function Page() {
           href: tab.id === "nove" ? "/dashboard/ture" : `/dashboard/ture?prikaz=${tab.id}`,
           label: tab.label,
           count: tab.count,
-          panel: { nove: freshPanel, povratak: tripsPanel, ponude: sentPanel, dogovoreno: agreedPanel }[tab.id],
+          panel: { nove: freshPanel, povratak: tripsPanel, ponude: sentPanel, dogovoreno: agreedPanel, pracenje: trackingPanel }[tab.id],
         }))}
       />
     </>

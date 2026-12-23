@@ -509,3 +509,105 @@ input[type="number"] {
 .tabs-scroll.more-left.more-right {
   mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
 }
+
+/* The goods are unloaded: circle, check, a burst of short lines, then the text and the points.
+   Waits for .play, which Delivered.tsx sets once the card is in view */
+.done .ring,
+.done .tick,
+.done .ray {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.done .rise {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.done .bar {
+  transform: scaleX(var(--from));
+  transform-origin: left;
+}
+
+.done.play .ring {
+  animation: done-draw 0.7s cubic-bezier(0.6, 0, 0.2, 1) 0.1s forwards;
+}
+
+.done.play .tick {
+  animation: done-draw 0.35s cubic-bezier(0.3, 0.7, 0.3, 1) 0.72s forwards;
+}
+
+.done.play .ray {
+  animation: done-ray 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) 0.95s forwards;
+}
+
+.done.play .rise {
+  animation: done-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) var(--at) forwards;
+}
+
+.done.play .bar {
+  animation: done-bar 0.9s cubic-bezier(0.3, 0.7, 0.3, 1) 1.5s forwards;
+}
+
+@keyframes done-draw {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Drawn outwards, then gone from the inside out */
+@keyframes done-ray {
+  0% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 1;
+    stroke-dashoffset: 0;
+  }
+  99% {
+    opacity: 1;
+    stroke-dashoffset: -1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes done-rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes done-bar {
+  to {
+    transform: scaleX(var(--to));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .done .ring,
+  .done .tick,
+  .done .rise {
+    animation: none !important;
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transform: none;
+  }
+
+  .done .ray {
+    display: none;
+  }
+
+  .done .bar {
+    animation: none !important;
+    transform: scaleX(var(--to));
+  }
+}

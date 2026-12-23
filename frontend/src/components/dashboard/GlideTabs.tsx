@@ -69,10 +69,9 @@ export function GlideTabs({
     }
     // Bring the chosen tab into view when the bar scrolls
     const b = bar.current!;
-    if (from)
-      b.scrollTo({
-        left: Math.max(0, to.offsetLeft - (b.clientWidth - to.offsetWidth) / 2),
-      });
+    b.scrollTo({
+      left: Math.max(0, to.offsetLeft - (b.clientWidth - to.offsetWidth) / 2),
+    });
     shown.current = active;
     return () => clearTimeout(timer);
   }, [active]);

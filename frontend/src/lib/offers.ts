@@ -29,7 +29,49 @@ export type Offer = {
   contact: Contact | null;
   /** The day both sides confirmed; price_km is then the agreed price */
   agreed_date: string | null;
+  /** Agreed jobs only */
+  tracking: Tracking | null;
 };
+
+export type TrackingStage = "started" | "loaded" | "on_the_way" | "delivered";
+
+export type Tracking = {
+  steps: { stage: TrackingStage; at: string }[];
+  /** Only while the job is on the road */
+  lat: string | null;
+  lng: string | null;
+  seen_at: string | null;
+};
+
+/** The steps in order: what the carrier presses, and what the timeline says once done */
+export const STAGES: { stage: TrackingStage; action: string; done: string }[] = [
+  { stage: "started", action: "Krenuo sam po robu", done: "Prevoznik je krenuo po robu" },
+  { stage: "loaded", action: "Roba je utovarena", done: "Roba je utovarena" },
+  { stage: "on_the_way", action: "Krećem prema istovaru", done: "Roba je na putu" },
+  { stage: "delivered", action: "Roba je istovarena", done: "Roba je istovarena" },
+];
+
+/** Between the two ends: the vehicle may be on the map */
+export const ON_ROAD = new Set<string>(["started", "loaded", "on_the_way"]);
+
+/** When the goods were unloaded, null before that */
+export const deliveredAt = (offer: Offer) => offer.tracking?.steps.find((s) => s.stage === "delivered")?.at ?? null;
+
+/** A finished job stays under Praćenje this long, as a confirmation */
+const CONFIRMED_FOR_MS = 24 * 3600 * 1000;
+
+/** The job finished last, if that was in the last day */
+export const justDelivered = (offers: Offer[], now = Date.now()) =>
+  offers
+    .filter((o) => o.status === "accepted" && now - Date.parse(deliveredAt(o) ?? "") < CONFIRMED_FOR_MS)
+    .sort((a, b) => Date.parse(deliveredAt(b)!) - Date.parse(deliveredAt(a)!))
+    .at(0);
+
+/** Jobs still to track: agreed and not delivered yet */
+export const inProgress = (offers: Offer[]) => offers.filter((o) => o.status === "accepted" && !deliveredAt(o));
+
+/** Whether any of them is on the road right now */
+export const anyOnRoad = (offers: Offer[]) => offers.some((o) => ON_ROAD.has(o.tracking?.steps.at(-1)?.stage ?? ""));
 
 export type RequestDetail = TransportRequest & {
   is_mine: boolean;

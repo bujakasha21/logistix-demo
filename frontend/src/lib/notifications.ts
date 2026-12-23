@@ -12,14 +12,17 @@ export type Notification = {
 
 export type NotificationList = { items: Notification[]; unread: number };
 
-/** "upravo", "prije 5 min", "prije 3 h", "juče", then the date */
+/** "upravo", "prije 5 min", "prije 3 h", "juče" (the calendar day before), then the date; days as the reader's clock counts them */
 export function timeAgo(iso: string, now = Date.now()) {
   const minutes = Math.floor((now - new Date(iso).getTime()) / 60000);
   if (minutes < 1) return "upravo";
   if (minutes < 60) return `prije ${minutes} min`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `prije ${hours} h`;
-  if (hours < 48) return "juče";
-  const [y, m, d] = iso.slice(0, 10).split("-");
-  return `${d}.${m}.${y}.`;
+  const at = new Date(iso);
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (at.toDateString() === yesterday.toDateString()) return "juče";
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${two(at.getDate())}.${two(at.getMonth() + 1)}.${at.getFullYear()}.`;
 }

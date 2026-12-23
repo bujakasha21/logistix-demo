@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Briefcase, FileText, Flag, LayoutGrid, Map as MapIcon, MessageSquare, MessagesSquare, Plus, Star, Truck, UserRound, Users } from "lucide-react";
+import { Briefcase, FileText, Flag, LayoutGrid, Map as MapIcon, MessageSquare, MessagesSquare, Navigation, Plus, Star, Truck, UserRound, Users } from "lucide-react";
 import type { Profile, Role } from "@/lib/profile";
 
 /** Which menu and top bar someone gets: an admin has their own, whatever role is on the profile */
@@ -17,6 +17,8 @@ export const NAV: Record<Area, NavItem[]> = {
     // On phones "Novi zahtjev" stays reachable from the top bar and the request list
     { href: "/dashboard/zahtjevi/novi", label: "Novi zahtjev", icon: Plus },
     { href: "/dashboard/ponude", label: "Ponude", icon: MessageSquare, mobile: true },
+    // Agreed jobs on the road; on phones reachable from Profil
+    { href: "/dashboard/pracenje", label: "Praćenje", icon: Navigation },
     { href: "/dashboard/poruke", label: "Poruke", icon: MessagesSquare, mobile: true, unread: true },
     { href: "/dashboard/ocjene", label: "Ocjene", icon: Star },
     // Not in the side menu: in the account menu, and on phones below Profil
@@ -38,6 +40,7 @@ export const NAV: Record<Area, NavItem[]> = {
         { href: "/dashboard/ture?prikaz=povratak", label: "Prazne vožnje", view: "povratak" },
         { href: "/dashboard/ture?prikaz=ponude", label: "Moje ponude", view: "ponude" },
         { href: "/dashboard/ture?prikaz=dogovoreno", label: "Dogovoreno", view: "dogovoreno" },
+        { href: "/dashboard/ture?prikaz=pracenje", label: "Praćenje", view: "pracenje" },
       ],
     },
     { href: "/dashboard/poruke", label: "Poruke", icon: MessagesSquare, mobile: true, unread: true },
@@ -59,7 +62,7 @@ export const NAV: Record<Area, NavItem[]> = {
 /** The desktop side menu, in named groups; the profile is in the menu at its foot */
 export const GROUPS: Record<Area, { label: string; hrefs: string[] }[]> = {
   customer: [
-    { label: "Prevoz", hrefs: ["/dashboard", "/dashboard/zahtjevi", "/dashboard/zahtjevi/novi", "/dashboard/ponude"] },
+    { label: "Prevoz", hrefs: ["/dashboard", "/dashboard/zahtjevi", "/dashboard/zahtjevi/novi", "/dashboard/ponude", "/dashboard/pracenje"] },
     { label: "Razgovori i ocjene", hrefs: ["/dashboard/poruke", "/dashboard/ocjene"] },
   ],
   carrier: [

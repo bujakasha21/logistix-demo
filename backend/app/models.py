@@ -95,6 +95,15 @@ class OfferStatus(enum.StrEnum):
     WITHDRAWN = "withdrawn"
 
 
+class TrackingStage(enum.StrEnum):
+    """Steps of an agreed job, in order; the carrier marks them."""
+
+    STARTED = "started"
+    LOADED = "loaded"
+    ON_THE_WAY = "on_the_way"
+    DELIVERED = "delivered"
+
+
 class MessageKind(enum.StrEnum):
     TEXT = "text"
     # Written by the app when something happens (offer sent, agreement confirmed...)
@@ -276,6 +285,11 @@ class Offer(Base):
     )
     # Set when both sides confirm a proposal; price_km then holds the agreed price
     agreed_date: Mapped[date | None] = mapped_column(Date)
+    # Tracking: the last step the carrier marked, and where their phone was last seen while driving
+    stage: Mapped[TrackingStage | None] = mapped_column(str_enum(TrackingStage))
+    last_lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    last_lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Until when each side has read the conversation
     customer_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     carrier_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -285,6 +299,17 @@ class Offer(Base):
     request: Mapped[TransportRequest] = relationship()
     carrier: Mapped[CarrierProfile] = relationship()
     vehicle: Mapped[Vehicle | None] = relationship()
+
+
+class TrackingEvent(Base):
+    """When the carrier marked a step of an agreed job: the timeline the customer sees."""
+
+    __tablename__ = "tracking_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    offer_id: Mapped[int] = mapped_column(ForeignKey("offers.id", ondelete="CASCADE"), index=True)
+    stage: Mapped[TrackingStage] = mapped_column(str_enum(TrackingStage))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Message(Base):
@@ -348,7 +373,7 @@ class Notification(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"), index=True)
-    # new_ride, offer_new, outbid, private_request, proposal, agreed, offer_rejected, tomorrow, rate_job, review, report, report_message, report_closed
+    # new_ride, offer_new, outbid, tracking, private_request, proposal, agreed, offer_rejected, tomorrow, rate_job, review, report, report_message, report_closed
     kind: Mapped[str] = mapped_column(String(30))
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str | None] = mapped_column(Text)

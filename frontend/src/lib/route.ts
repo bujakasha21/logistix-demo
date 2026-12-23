@@ -61,3 +61,12 @@ export async function drivingRoute(from: Point, to: Point, base: Point | null): 
     return null;
   }
 }
+
+type Ends = { pickup_lat: string | null; pickup_lng: string | null; dropoff_lat: string | null; dropoff_lng: string | null };
+
+/** Pickup → dropoff by road for the customer's maps: only what the map draws, never the carrier's base */
+export async function customerRoute(r: Ends): Promise<Pick<DrivingRoute, "path" | "tourStart" | "tourEnd"> | null> {
+  if (!r.pickup_lat || !r.pickup_lng || !r.dropoff_lat || !r.dropoff_lng) return null;
+  const route = await drivingRoute([Number(r.pickup_lat), Number(r.pickup_lng)], [Number(r.dropoff_lat), Number(r.dropoff_lng)], null);
+  return route && { path: route.path, tourStart: route.tourStart, tourEnd: route.tourEnd };
+}

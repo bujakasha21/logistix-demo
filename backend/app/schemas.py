@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, ReportReason, ReportStatus, RequestCategory, RequestSize, RequestStatus, Role, VehicleType
+from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, ReportReason, ReportStatus, RequestCategory, RequestSize, RequestStatus, Role, TrackingStage, VehicleType
 
 
 # Request photos are our own uploads only; the file name pattern matches what the web app saves
@@ -299,6 +299,28 @@ class OfferCarrier(BaseModel):
     rating_count: int = 0
 
 
+class StageIn(BaseModel):
+    stage: TrackingStage
+
+
+class LocationIn(BaseModel):
+    lat: Decimal = Field(ge=-90, le=90)
+    lng: Decimal = Field(ge=-180, le=180)
+
+
+class TrackingStep(BaseModel):
+    stage: TrackingStage
+    at: datetime
+
+
+class Tracking(BaseModel):
+    steps: list[TrackingStep]
+    # Only while the job is on the road
+    lat: Decimal | None = None
+    lng: Decimal | None = None
+    seen_at: datetime | None = None
+
+
 class OfferOut(BaseModel):
     id: int
     status: OfferStatus
@@ -311,6 +333,8 @@ class OfferOut(BaseModel):
     contact: Contact | None
     # The day both sides confirmed; price_km is then the agreed price
     agreed_date: date | None = None
+    # Agreed jobs only
+    tracking: Tracking | None = None
 
 
 class RequestDetail(RequestOut):

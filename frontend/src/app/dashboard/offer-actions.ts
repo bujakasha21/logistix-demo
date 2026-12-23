@@ -26,6 +26,21 @@ export async function lowerOffer(offerId: number, price_km: number) {
   return run(`/offers/${offerId}/lower`, { body: JSON.stringify({ price_km }) });
 }
 
+/** Carrier, on an agreed job: mark the next step */
+export async function markStage(offerId: number, stage: string) {
+  return run(`/offers/${offerId}/stage`, { body: JSON.stringify({ stage }) });
+}
+
+/** Carrier's phone while driving; nothing on the page changes, so no revalidation */
+export async function sendLocation(offerId: number, lat: number, lng: number) {
+  try {
+    await apiFetch(`/offers/${offerId}/location`, { method: "POST", body: JSON.stringify({ lat: lat.toFixed(6), lng: lng.toFixed(6) }) });
+    return {};
+  } catch (error) {
+    return { error: error instanceof ApiError ? error.message : "Lokacija nije poslata." };
+  }
+}
+
 export async function withdrawOffer(offerId: number) {
   return run(`/offers/${offerId}/withdraw`);
 }

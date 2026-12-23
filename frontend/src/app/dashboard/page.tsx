@@ -27,6 +27,7 @@ import { OFFER_STATUS } from "@/lib/offers";
 import { STATUS, formatDate, formatRange } from "@/lib/requests";
 import { formatNumber, plural } from "@/lib/format";
 import { requireProfile } from "@/lib/profile";
+import { standing, totalXp } from "@/lib/xp";
 
 export const metadata: Metadata = { title: "Pregled" };
 
@@ -57,6 +58,7 @@ export default async function Page() {
     getUnread().catch(() => ({ count: 0 })),
   ]);
   const today = isoDay();
+  const xp = standing(totalXp(offers));
   const waiting = offers.filter((o) => o.status === "pending").length;
   const agreedOffers = offers.filter((o) => o.status === "accepted");
   const nextJob = agreedOffers.map((o) => o.agreed_date).filter((d): d is string => !!d && d >= today).sort()[0];
@@ -114,6 +116,15 @@ export default async function Page() {
           <p className="mt-1 text-navy-500">
             {carrierView ? "Ture u tvom krugu i tvoje poslovanje na jednom mjestu." : "Tvoji zahtjevi i ponude prevoznika na jednom mjestu."}
           </p>
+          {xp.total > 0 && (
+            <p className="mt-3 flex items-center gap-3 text-sm text-navy-600 tabular-nums" title={`Još ${xp.missing} XP do nivoa ${xp.level + 1}`}>
+              <strong className="text-navy-950">Nivo {xp.level}</strong>
+              <span className="h-2 w-32 overflow-hidden rounded-full bg-navy-100" aria-hidden>
+                <span className="block h-full rounded-full bg-hot" style={{ width: `${xp.progress * 100}%` }} />
+              </span>
+              {formatNumber(xp.total)} XP
+            </p>
+          )}
         </div>
         {!carrierView && (
           <ButtonLink href="/dashboard/zahtjevi/novi" className="h-11 px-5">
