@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CircleCheck, MessageSquare, Navigation } from "lucide-react";
+import { ArrowRight, CircleCheck, MessageSquare, Navigation, TriangleAlert } from "lucide-react";
 import { EmptyState } from "@/components/dashboard/PageHeader";
 import { OfferCard } from "@/components/offers/OfferCard";
 import { RouteMap } from "@/components/offers/RouteMap";
@@ -11,6 +11,7 @@ import { getRequestDetail, getRequestOffers } from "@/lib/dashboard";
 import { dayTime } from "@/lib/format";
 import { deliveredAt } from "@/lib/offers";
 import { requireRole } from "@/lib/profile";
+import { PROBLEMS } from "@/lib/roadside";
 import { customerRoute } from "@/lib/route";
 import { RequestActions } from "./RequestActions";
 
@@ -27,6 +28,7 @@ export default async function Page({ params }: PageProps<"/dashboard/zahtjevi/[i
   const canDecide = request.status === "open" || request.status === "has_offers";
   const accepted = offers.find((o) => o.status === "accepted");
   const delivered = accepted && deliveredAt(accepted);
+  const problem = accepted?.tracking?.problem;
 
   return (
     <>
@@ -42,12 +44,12 @@ export default async function Page({ params }: PageProps<"/dashboard/zahtjevi/[i
         <section className="flex flex-col gap-4">
           <h2 className="flex items-center gap-2 text-lg font-semibold text-navy-950">
             {accepted ? "Izabrani prevoznik" : "Ponude"}
-            {!accepted && <span className="bg-card px-2.5 py-0.5 text-xs font-semibold text-navy-600 tabular-nums">{offers.length}</span>}
+            {!accepted && <span className="rounded-full bg-card px-2.5 py-0.5 text-xs font-semibold text-navy-600 tabular-nums">{offers.length}</span>}
           </h2>
           {accepted && !delivered && (
             <Link href="/dashboard/pracenje" className="card flex items-center gap-3 p-4 text-sm font-medium text-navy-800 hover:border-navy-300">
-              <Navigation className="size-5 text-accent-ink" aria-hidden />
-              <span className="flex-1">Prati prevoz: koraci i vozilo na mapi</span>
+              {problem ? <TriangleAlert className="size-5 text-hot-ink" aria-hidden /> : <Navigation className="size-5 text-accent-ink" aria-hidden />}
+              <span className="flex-1">{problem ? `${PROBLEMS[problem.kind]}, prevoz stoji. Pogledaj detalje` : "Prati prevoz: koraci i vozilo na mapi"}</span>
               <ArrowRight className="size-4 text-navy-400" aria-hidden />
             </Link>
           )}

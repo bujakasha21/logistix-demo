@@ -11,7 +11,7 @@ export function DueReviewsBanner({ due }: { due: DueReview[] }) {
   return (
     <Link
       href="/dashboard/ocjene"
-      className="mb-6 flex flex-col gap-3 border border-hot bg-hot-50 px-5 py-4 text-navy-900 hover:bg-hot-50/70 sm:flex-row sm:items-center sm:justify-between"
+      className="mb-6 rounded-2xl flex flex-col gap-3 border border-hot bg-hot-50 px-5 py-4 text-navy-900 hover:bg-hot-50/70 sm:flex-row sm:items-center sm:justify-between"
     >
       <span className="flex items-start gap-3">
         <Star className="mt-0.5 size-5 shrink-0 fill-hot text-hot" aria-hidden />

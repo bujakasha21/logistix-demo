@@ -31,6 +31,17 @@ export async function markStage(offerId: number, stage: string) {
   return run(`/offers/${offerId}/stage`, { body: JSON.stringify({ stage }) });
 }
 
+/** Carrier: the vehicle stands still, the customer hears about it; the location goes only when they chose to send it */
+export async function reportProblem(offerId: number, kind: string, note: string, location: { lat: number; lng: number } | null) {
+  return run(`/offers/${offerId}/problem`, {
+    body: JSON.stringify({ kind, note: note.trim() || null, location: location && { lat: location.lat.toFixed(6), lng: location.lng.toFixed(6) } }),
+  });
+}
+
+export async function endProblem(offerId: number) {
+  return run(`/offers/${offerId}/problem`, { method: "DELETE" });
+}
+
 /** Carrier's phone while driving; nothing on the page changes, so no revalidation */
 export async function sendLocation(offerId: number, lat: number, lng: number) {
   try {

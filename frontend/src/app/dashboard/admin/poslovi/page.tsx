@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: PageProps<"/dashboard/admin
   return (
     <div className="flex flex-col">
       <PageHeader title="Poslovi" text="Svi zahtjevi korisnika, sa dogovorenim prevoznikom i cijenom." />
-      <section className="card flex flex-col">
+      <section className="card flex flex-col overflow-hidden">
         <div className="flex flex-col gap-4 border-b border-navy-100 p-4 lg:flex-row lg:items-center lg:justify-between sm:px-5">
           <ViewTabs views={VIEWS} current={view} href={href} />
           <SearchForm q={q} view={view === "svi" ? null : view} placeholder="Grad, teret ili korisnik" />

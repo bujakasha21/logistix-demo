@@ -30,6 +30,7 @@ BUTTONS = {
     "proposal": "Odgovori na prijedlog",
     "agreed": "Otvori razgovor",
     "tracking": "Prati turu",
+    "problem": "Pogledaj prevoz",
     "tomorrow": "Otvori razgovor",
     "rate_job": "Ocijeni prevoz",
     "review": "Otvori ocjene",

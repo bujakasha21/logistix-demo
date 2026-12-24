@@ -55,3 +55,40 @@ def test_only_the_carrier_of_an_agreed_job_tracks(client, db):
     pending = client.post(f"/requests/{waiting_request}/offers", json={"price_km": 200}, headers=other).json()
     assert client.post(f"/offers/{pending['id']}/stage", json={"stage": "started"}, headers=other).status_code == 409
     assert pending["tracking"] is None
+
+
+def tracking(client, request_id, customer):
+    return client.get(f"/requests/{request_id}/offers", headers=customer).json()[0]["tracking"]
+
+
+def test_problem_on_the_road_reaches_the_customer_and_ends(client, db):
+    customer, driver, request_id, offer_id = job(client, db)
+    url = f"/offers/{offer_id}/problem"
+    # Not before the drive starts
+    assert client.post(url, json={"kind": "tyre"}, headers=driver).status_code == 409
+    client.post(f"/offers/{offer_id}/stage", json={"stage": "on_the_way"}, headers=driver)
+
+    problem = {"kind": "breakdown", "note": " Čekam šlep službu. ", "location": {"lat": 44.2, "lng": 18.1}}
+    assert client.post(url, json=problem, headers=customer).status_code == 404
+    assert client.post(url, json=problem, headers=driver).status_code == 200
+    assert client.post(url, json=problem, headers=driver).status_code == 409
+    seen = tracking(client, request_id, customer)
+    assert (seen["problem"]["kind"], seen["problem"]["note"], float(seen["lat"])) == ("breakdown", "Čekam šlep službu.", 44.2)
+
+    assert client.delete(url, headers=customer).status_code == 404
+    assert client.delete(url, headers=driver).status_code == 200
+    assert client.delete(url, headers=driver).status_code == 409
+    assert tracking(client, request_id, customer)["problem"] is None
+
+    customer_id = client.get("/me/profile", headers=customer).json()["user_id"]
+    titles = db.scalars(select(Notification.title).where(Notification.user_id == customer_id).order_by(Notification.id)).all()
+    assert titles[-2:] == ["Kvar na vozilu: prevoz stoji", "Prevoz se nastavlja"]
+
+
+def test_the_next_step_ends_a_problem_and_location_is_optional(client, db):
+    customer, driver, request_id, offer_id = job(client, db)
+    client.post(f"/offers/{offer_id}/stage", json={"stage": "on_the_way"}, headers=driver)
+    client.post(f"/offers/{offer_id}/problem", json={"kind": "other"}, headers=driver)
+    assert tracking(client, request_id, customer)["lat"] is None
+    client.post(f"/offers/{offer_id}/stage", json={"stage": "delivered"}, headers=driver)
+    assert tracking(client, request_id, customer)["problem"] is None

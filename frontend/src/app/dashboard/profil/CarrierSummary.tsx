@@ -67,7 +67,7 @@ export function CarrierSummary({ carrier, vehicles, phone }: { carrier: CarrierP
                 <li key={v.id} className="flex items-center gap-3">
                   <span className="grid size-10 shrink-0 place-items-center overflow-hidden text-navy-400">
                     {/* eslint-disable-next-line @next/next/no-img-element -- uploaded photos are data URLs */}
-                    {v.image ? <img src={v.image} alt="" className="size-10 object-cover" /> : <Icon className="size-5" aria-hidden />}
+                    {v.image ? <img src={v.image} alt="" className="rounded-lg size-10 object-cover" /> : <Icon className="size-5" aria-hidden />}
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{v.name || VEHICLES[v.type]}</span>
@@ -103,7 +103,7 @@ export function CarrierSummary({ carrier, vehicles, phone }: { carrier: CarrierP
           {carrier.services.map((s) => {
             const Icon = CATEGORY_ICONS[s] ?? Package;
             return (
-              <li key={s} className="flex items-center gap-1.5 bg-navy-50 px-2.5 py-1 text-sm">
+              <li key={s} className="rounded-full flex items-center gap-1.5 bg-navy-50 px-2.5 py-1 text-sm">
                 <Icon className="size-3.5 text-navy-400" aria-hidden />
                 {CATEGORIES[s] ?? s}
               </li>

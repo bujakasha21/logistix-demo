@@ -65,7 +65,7 @@ function Photos({ initial }: { initial: string[] }) {
             <button
               type="button"
               onClick={() => remove(url)}
-              className="absolute top-1 right-1 grid size-6 place-items-center bg-navy-950/70 text-white hover:bg-navy-950"
+              className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-navy-950/70 text-white hover:bg-navy-950"
               aria-label="Ukloni fotografiju"
             >
               <X className="size-3.5" aria-hidden />

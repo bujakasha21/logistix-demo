@@ -90,5 +90,5 @@ export function AreaMap({
     draw();
   }, [lat, lng, radiusKm, points, onPick]);
 
-  return <div ref={element} className={`relative isolate z-0 h-72 w-full overflow-hidden bg-navy-50 sm:h-80 ${onPick ? "cursor-crosshair" : ""}`} aria-hidden />;
+  return <div ref={element} className={`relative isolate z-0 h-72 w-full overflow-hidden rounded-xl bg-navy-50 sm:h-80 ${onPick ? "cursor-crosshair" : ""}`} aria-hidden />;
 }

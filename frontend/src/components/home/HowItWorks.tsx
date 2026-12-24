@@ -28,7 +28,7 @@ export function HowItWorks() {
         <p className="max-w-md text-lg leading-relaxed text-navy-600">
           Tri koraka od zahtjeva do završenog prevoza, za onoga ko traži prevoz i za onoga ko vozi.
         </p>
-        <div role="tablist" aria-label="Za koga" className="inline-flex gap-1 bg-surface p-1">
+        <div role="tablist" aria-label="Za koga" className="inline-flex gap-1 rounded-full bg-surface p-1">
           {(
             [
               ["customer", "Trebam prevoz"],
@@ -41,7 +41,7 @@ export function HowItWorks() {
               type="button"
               aria-selected={side === value}
               onClick={() => setSide(value)}
-              className="border border-transparent px-4 py-2 text-sm font-semibold text-navy-500 transition-colors hover:text-navy-900 aria-selected:border-active aria-selected:text-active-ink dark:aria-selected:bg-active-bg"
+              className="rounded-full border border-transparent px-4 py-2 text-sm font-semibold text-navy-500 transition-colors hover:text-navy-900 aria-selected:border-active aria-selected:text-active-ink dark:aria-selected:bg-active-bg"
             >
               {label}
             </button>

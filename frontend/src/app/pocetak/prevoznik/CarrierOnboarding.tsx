@@ -357,7 +357,7 @@ export function CarrierOnboarding({
               e.preventDefault();
               submit();
             }}
-            className="relative overflow-hidden bg-surface text-navy-950"
+            className="relative overflow-hidden rounded-2xl bg-surface text-navy-950"
           >
             {/* The card keeps to the screen; long steps (vehicles, map) scroll inside it */}
             <div
@@ -427,7 +427,7 @@ export function CarrierOnboarding({
                 )}
 
                 {step === 1 && (
-                  <div className="flex flex-col items-center gap-6 bg-navy-50 px-6 py-10 text-center">
+                  <div className="rounded-xl flex flex-col items-center gap-6 bg-navy-50 px-6 py-10 text-center">
                     <AvatarUpload
                       name={form.displayName || userName}
                       image={form.image}

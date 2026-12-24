@@ -98,7 +98,7 @@ export default async function Page({ params }: PageProps<"/dashboard/prevoznik/[
               {c.services.map((s) => {
                 const Icon = CATEGORY_ICONS[s];
                 return (
-                  <li key={s} className="flex items-center gap-2 border border-navy-100 px-3 py-1.5 text-sm text-navy-700">
+                  <li key={s} className="rounded-full flex items-center gap-2 border border-navy-100 px-3 py-1.5 text-sm text-navy-700">
                     {Icon && <Icon className="size-4 text-hot-ink" strokeWidth={1.75} aria-hidden />}
                     {CATEGORIES[s] ?? s}
                   </li>
@@ -157,7 +157,7 @@ export default async function Page({ params }: PageProps<"/dashboard/prevoznik/[
       </section>
 
       {!own && profile.role === "customer" && (
-        <section className="on-brand flex flex-col gap-4 bg-deep p-6 text-white sm:flex-row sm:items-center sm:justify-between">
+        <section className="rounded-2xl shadow-card on-brand flex flex-col gap-4 bg-deep p-6 text-white sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-lg font-semibold">Treba ti baš ovaj prevoznik?</p>
             <p className="text-white/70">

@@ -21,7 +21,7 @@ type View = "nove" | "povratak" | "ponude" | "dogovoreno" | "pracenje";
 
 function Row({ request, lead, aside }: { request: TransportRequest; lead: string; aside: React.ReactNode }) {
   return (
-    <li className="relative flex items-center gap-4 rounded-xl px-3 py-4 hover:bg-navy-50">
+    <li className="relative flex items-center gap-4 row px-3 py-4">
       <Link href={`/dashboard/ture/${request.id}`} className="absolute inset-0" aria-label={`${request.pickup_city} do ${request.dropoff_city}`} />
       <RequestThumb request={request} />
       <div className="min-w-0 flex-1">
@@ -80,6 +80,11 @@ export default async function Page() {
   const agreed = offers.filter((o) => o.status === "accepted");
   const tracked = inProgress(agreed);
   const delivered = justDelivered(agreed);
+  // A vehicle standing still comes before the last confirmation
+  const standing = tracked.some((o) => o.tracking?.problem);
+  const confirmation = delivered && (
+    <Delivered key={delivered.id} offer={delivered} reward={rewardFor(delivered, offers)} text="Posao je završen i korisnik je obaviješten. Lokacija se više ne dijeli." link={{ href: `/dashboard/ture/${delivered.request.id}`, label: "Pogledaj posao" }} />
+  );
   const today = new Date().toISOString().slice(0, 10);
   // The next agreed job is the likely start of an empty way home
   const nextJob = agreed.filter((o) => o.agreed_date && o.agreed_date >= today).sort((a, b) => a.agreed_date!.localeCompare(b.agreed_date!))[0];
@@ -159,11 +164,12 @@ export default async function Page() {
 
   const trackingPanel = tracked.length || delivered ? (
     <div className="flex flex-col gap-5">
-      {delivered && <Delivered key={delivered.id} offer={delivered} reward={rewardFor(delivered, offers)} text="Posao je završen i korisnik je obaviješten. Lokacija se više ne dijeli." link={{ href: `/dashboard/ture/${delivered.request.id}`, label: "Pogledaj posao" }} />}
+      {!standing && confirmation}
       {tracked.length > 0 && <p className="text-sm text-navy-500">Na svakom poslu označi korak kad ga završiš. Korisnik dobije obavještenje i vidi gdje je roba.</p>}
       {tracked.map((o) => (
         <CarrierTracking key={o.id} offer={o} />
       ))}
+      {standing && confirmation}
     </div>
   ) : (
     <EmptyState icon={Navigation} title="Nema poslova za praćenje" text="Kad se dogovoriš sa korisnikom, posao se pojavi ovdje. Tu označavaš korake od polaska do istovara." />

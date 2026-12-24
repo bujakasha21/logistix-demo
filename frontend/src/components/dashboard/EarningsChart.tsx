@@ -37,7 +37,7 @@ export function EarningsChart({ months, label: money = "Zarada" }: { months: Mon
 
   return (
     <div className="flex flex-col gap-5">
-      <div role="group" aria-label="Šta prikazati" className="grid grid-cols-3 divide-x divide-navy-100 border border-navy-100">
+      <div role="group" aria-label="Šta prikazati" className="grid grid-cols-3 overflow-hidden rounded-xl divide-x divide-navy-100 border border-navy-100">
         {measures.map((m) => (
           <button
             key={m.id}

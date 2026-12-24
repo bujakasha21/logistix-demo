@@ -27,7 +27,7 @@ export function Hero({ target }: { target: string }) {
         <div className="mt-10 flex flex-wrap items-end justify-between gap-8">
           <a
             href={`#${target}`}
-            className="group inline-flex items-stretch bg-accent-500 text-sm font-semibold text-white transition-colors hover:bg-accent-600"
+            className="group inline-flex items-stretch overflow-hidden rounded-full bg-accent-500 text-sm font-semibold text-white transition-colors hover:bg-accent-600"
           >
             <span className="px-5 py-3.5">Pronađi prevoz</span>
             <span className="grid w-12 place-items-center bg-white text-brand" aria-hidden>

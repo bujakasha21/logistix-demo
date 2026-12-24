@@ -134,7 +134,7 @@ export default async function Page() {
       </div>
 
       {unfinished && (
-        <div className="flex flex-col gap-4 on-brand bg-brand p-6 text-white sm:flex-row sm:items-center sm:justify-between">
+        <div className="rounded-2xl shadow-card flex flex-col gap-4 on-brand bg-brand p-6 text-white sm:flex-row sm:items-center sm:justify-between">
           <p className="text-lg font-semibold">Završi profil prevoznika da bi dobijao ture.</p>
           <ButtonLink href="/pocetak/prevoznik" className="shrink-0">
             Nastavi
@@ -167,20 +167,18 @@ export default async function Page() {
         )}
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        {mapped.length ? (
-          <ToursCard
-            title={carrierView ? "Ture u tvom krugu" : "Tvoji otvoreni zahtjevi"}
-            items={mapped}
-            base={carrierView ? point(carrier?.base_lat, carrier?.base_lng) : null}
-            radiusKm={carrierView ? carrier?.radius_km : null}
-            more={carrierView ? { href: "/dashboard/ture", label: "Sve ture" } : { href: "/dashboard/zahtjevi", label: "Svi zahtjevi" }}
-          />
-        ) : (
-          <Empty>{carrierView ? "Trenutno nema tura u tvom krugu." : "Nemaš otvorenih zahtjeva. Objavi zahtjev i prevoznici će ti poslati cijene."}</Empty>
-        )}
-        <Alerts items={alerts} />
-      </div>
+      {mapped.length ? (
+        <ToursCard
+          title={carrierView ? "Ture u tvom krugu" : "Tvoji otvoreni zahtjevi"}
+          items={mapped}
+          base={carrierView ? point(carrier?.base_lat, carrier?.base_lng) : null}
+          radiusKm={carrierView ? carrier?.radius_km : null}
+          more={carrierView ? { href: "/dashboard/ture", label: "Sve ture" } : { href: "/dashboard/zahtjevi", label: "Svi zahtjevi" }}
+        />
+      ) : (
+        <Empty>{carrierView ? "Trenutno nema tura u tvom krugu." : "Nemaš otvorenih zahtjeva. Objavi zahtjev i prevoznici će ti poslati cijene."}</Empty>
+      )}
+      <Alerts items={alerts} />
 
       {carrierView && carrierStats && <Business stats={carrierStats} fuel={<FuelCard fuel={fuel} />} />}
 
@@ -212,7 +210,7 @@ export default async function Page() {
 
 function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="flex flex-col gap-1 bg-navy-50 p-4">
+    <div className="rounded-xl flex flex-col gap-1 bg-navy-50 p-4">
       <dt className="text-sm font-medium text-navy-600">{label}</dt>
       <dd className="text-2xl font-semibold text-navy-950 tabular-nums sm:text-3xl">{value}</dd>
       {note && <dd className="text-xs text-navy-500">{note}</dd>}

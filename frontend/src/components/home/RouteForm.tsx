@@ -27,7 +27,7 @@ export function RouteForm() {
 
       <button
         type="submit"
-        className="h-14 bg-accent-500 px-8 text-base font-semibold whitespace-nowrap text-white transition-colors hover:bg-accent-600 md:ml-8"
+        className="rounded-full h-14 bg-accent-500 px-8 text-base font-semibold whitespace-nowrap text-white transition-colors hover:bg-accent-600 md:ml-8"
       >
         Traži prevoz
       </button>

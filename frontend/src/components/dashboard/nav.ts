@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { Briefcase, FileText, Flag, LayoutGrid, Map as MapIcon, MessageSquare, MessagesSquare, Navigation, Plus, Star, Truck, UserRound, Users } from "lucide-react";
+import { Briefcase, FileText, Flag, LayoutGrid, LifeBuoy, Map as MapIcon, MessageSquare, MessagesSquare, Navigation, Plus, Star, Truck, UserRound, Users } from "lucide-react";
 import type { Profile, Role } from "@/lib/profile";
 
 /** Which menu and top bar someone gets: an admin has their own, whatever role is on the profile */
@@ -45,6 +45,8 @@ export const NAV: Record<Area, NavItem[]> = {
     },
     { href: "/dashboard/poruke", label: "Poruke", icon: MessagesSquare, mobile: true, unread: true },
     { href: "/dashboard/vozila", label: "Vozila", icon: Truck, mobile: true },
+    // On phones from the job in Praćenje, and below Profil
+    { href: "/dashboard/pomoc", label: "Pomoć na putu", icon: LifeBuoy },
     { href: "/dashboard/ocjene", label: "Ocjene", icon: Star },
     // Not in the side menu: in the account menu, and on phones below Profil
     { href: "/dashboard/prijave", label: "Moje prijave", icon: Flag },
@@ -66,7 +68,7 @@ export const GROUPS: Record<Area, { label: string; hrefs: string[] }[]> = {
     { label: "Razgovori i ocjene", hrefs: ["/dashboard/poruke", "/dashboard/ocjene"] },
   ],
   carrier: [
-    { label: "Posao", hrefs: ["/dashboard", "/dashboard/ture", "/dashboard/vozila"] },
+    { label: "Posao", hrefs: ["/dashboard", "/dashboard/ture", "/dashboard/vozila", "/dashboard/pomoc"] },
     { label: "Razgovori i ocjene", hrefs: ["/dashboard/poruke", "/dashboard/ocjene"] },
   ],
   admin: [{ label: "Administracija", hrefs: ["/dashboard/admin", "/dashboard/admin/korisnici", "/dashboard/admin/poslovi", "/dashboard/admin/prijave"] }],

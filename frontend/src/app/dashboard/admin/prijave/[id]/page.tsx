@@ -61,7 +61,7 @@ export default async function Page({ params }: PageProps<"/dashboard/admin/prija
 /** What they wrote to each other, read only */
 function Transcript({ messages, names }: { messages: ReportedMessage[]; names: { reporter: string; subject: string } }) {
   return (
-    <section className="card">
+    <section className="card overflow-hidden">
       <div className="border-b border-navy-100 px-4 py-4 sm:px-5">
         <h2 className="font-semibold text-navy-950">Njihov razgovor</h2>
         <p className="mt-0.5 text-sm text-navy-500">Vidiš ga jer je prijava poslana iz njega.</p>

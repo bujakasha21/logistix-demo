@@ -41,7 +41,13 @@ export type Tracking = {
   lat: string | null;
   lng: string | null;
   seen_at: string | null;
+  /** The vehicle stands still, reported by the carrier */
+  problem: Problem | null;
 };
+
+export type ProblemKind = "breakdown" | "tyre" | "accident" | "other";
+
+export type Problem = { kind: ProblemKind; note: string | null; at: string };
 
 /** The steps in order: what the carrier presses, and what the timeline says once done */
 export const STAGES: { stage: TrackingStage; action: string; done: string }[] = [
@@ -70,8 +76,11 @@ export const justDelivered = (offers: Offer[], now = Date.now()) =>
 /** Jobs still to track: agreed and not delivered yet */
 export const inProgress = (offers: Offer[]) => offers.filter((o) => o.status === "accepted" && !deliveredAt(o));
 
+/** Between the first step and delivery */
+export const onRoad = (offer: Offer) => ON_ROAD.has(offer.tracking?.steps.at(-1)?.stage ?? "");
+
 /** Whether any of them is on the road right now */
-export const anyOnRoad = (offers: Offer[]) => offers.some((o) => ON_ROAD.has(o.tracking?.steps.at(-1)?.stage ?? ""));
+export const anyOnRoad = (offers: Offer[]) => offers.some(onRoad);
 
 export type RequestDetail = TransportRequest & {
   is_mine: boolean;

@@ -100,7 +100,7 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
       <input type="hidden" name="transport_date_to" value={range?.to ?? ""} />
 
       {open && (
-        <div className="absolute top-full left-0 z-20 mt-2 w-full min-w-[19rem] rounded-xl bg-surface p-4 ring-1 ring-navy-100 sm:w-auto sm:p-5">
+        <div className="absolute top-full left-0 z-20 mt-2 w-full min-w-[19rem] rounded-xl bg-surface p-4 shadow-card ring-1 ring-navy-100 sm:w-auto sm:p-5">
           <div className="mb-4 flex flex-wrap gap-2">
             {[
               { label: "Što prije", from: min, to: addDays(min, 2) },
@@ -111,7 +111,7 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
                 key={q.label}
                 type="button"
                 onClick={() => quick(q.from, q.to)}
-                className="bg-navy-50 px-3 py-1.5 text-sm font-medium text-navy-700 hover:text-navy-950"
+                className="rounded-full bg-navy-50 px-3 py-1.5 text-sm font-medium text-navy-700 hover:text-navy-950"
               >
                 {q.label}
               </button>
@@ -125,7 +125,7 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
                 <div key={n} className={n === 1 ? "hidden sm:block" : ""}>
                   <div className="mb-3 flex h-8 items-center justify-between">
                     {n === 0 ? (
-                      <button type="button" onClick={() => shift(-1)} disabled={!canGoBack} aria-label="Prethodni mjesec" className="grid size-8 place-items-center text-navy-500 hover:bg-navy-50 disabled:opacity-30">
+                      <button type="button" onClick={() => shift(-1)} disabled={!canGoBack} aria-label="Prethodni mjesec" className="rounded-full grid size-8 place-items-center text-navy-500 hover:bg-navy-50 disabled:opacity-30">
                         <ChevronLeft className="size-4" />
                       </button>
                     ) : (
@@ -138,7 +138,7 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
                       type="button"
                       onClick={() => shift(1)}
                       aria-label="Sljedeći mjesec"
-                      className={`grid size-8 place-items-center text-navy-500 hover:bg-navy-50 ${n === 0 ? "sm:invisible" : ""}`}
+                      className={`rounded-full grid size-8 place-items-center text-navy-500 hover:bg-navy-50 ${n === 0 ? "sm:invisible" : ""}`}
                     >
                       <ChevronRight className="size-4" />
                     </button>

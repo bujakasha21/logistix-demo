@@ -15,7 +15,7 @@ export function Section({ title, count, action, children }: { title: string; cou
         <h2 className="flex items-center gap-2 text-lg font-semibold text-navy-950">
           {title}
           {count !== undefined && (
-            <span className="bg-navy-50 px-2.5 py-0.5 text-xs font-semibold text-navy-600 tabular-nums">{count}</span>
+            <span className="rounded-full bg-navy-50 px-2.5 py-0.5 text-xs font-semibold text-navy-600 tabular-nums">{count}</span>
           )}
         </h2>
         {action}
@@ -26,7 +26,7 @@ export function Section({ title, count, action, children }: { title: string; cou
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="bg-navy-50 px-5 py-10 text-center text-navy-500">{children}</p>;
+  return <p className="rounded-xl bg-navy-50 px-5 py-10 text-center text-navy-500">{children}</p>;
 }
 
 export function RequestList({
@@ -40,7 +40,7 @@ export function RequestList({
   return (
     <ul className="-mx-2 flex flex-col divide-y divide-navy-100">
       {requests.map((r) => (
-        <li key={r.id} className="relative flex items-center gap-4 rounded-xl px-2 py-3.5 hover:bg-navy-50">
+        <li key={r.id} className="relative flex items-center gap-4 row px-2 py-3.5">
           {href && (
             <Link href={href(r.id)} className="absolute inset-0" aria-label={`${r.pickup_city} do ${r.dropoff_city}`} />
           )}
@@ -126,7 +126,7 @@ export function Stat({
       {note && <p className={`mt-1 text-xs font-medium ${featured ? "text-hot" : "text-navy-500"}`}>{note}</p>}
     </>
   );
-  const box = featured ? "bg-deep p-5 text-white" : "card p-5";
+  const box = featured ? "rounded-2xl shadow-card bg-deep p-5 text-white" : "card p-5";
   return href ? (
     <Link href={href} className={`${box} transition-colors ${featured ? "hover:bg-deep/90" : "hover:border-hot"}`}>
       {body}

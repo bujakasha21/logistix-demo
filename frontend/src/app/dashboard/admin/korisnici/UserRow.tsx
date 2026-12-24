@@ -109,7 +109,7 @@ export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
             e.preventDefault();
             act(() => blockUser(user.user_id, reason), () => setBlocking(false));
           }}
-          className="flex flex-col gap-3 border border-hot bg-card p-4 sm:ml-14"
+          className="rounded-xl flex flex-col gap-3 border border-hot bg-card p-4 sm:ml-14"
         >
           <label className="flex flex-col gap-1 text-sm text-navy-700">
             Razlog (vidi ga samo administracija)

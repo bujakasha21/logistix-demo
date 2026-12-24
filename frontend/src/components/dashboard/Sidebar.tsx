@@ -65,7 +65,7 @@ export function SideNav({ area, unread, name, image }: { area: Area; unread: num
     >
       <div className="-mx-3 flex h-[4.5rem] shrink-0 items-center overflow-hidden border-b border-white/10 px-[1.3125rem]">
         {collapsed ? (
-          <Link href="/" aria-label="LogistiX, početna" className="grid size-6 shrink-0 place-items-center bg-accent-500 font-extrabold text-white">
+          <Link href="/" aria-label="LogistiX, početna" className="rounded-md grid size-6 shrink-0 place-items-center bg-accent-500 font-extrabold text-white">
             X
           </Link>
         ) : (
@@ -106,7 +106,7 @@ function SideItem({ item, unread, collapsed, fade }: { item: NavItem; unread: nu
       <Link
         href={item.href}
         aria-current={active ? "page" : undefined}
-        className="peer group flex h-10 items-center gap-3 px-3 text-sm font-medium text-white/70 transition-colors hover:bg-white/8 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:font-semibold aria-[current=page]:text-white"
+        className="peer group flex h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-white/70 transition-colors hover:bg-white/8 hover:text-white aria-[current=page]:bg-white/10 aria-[current=page]:font-semibold aria-[current=page]:text-white"
       >
         <span className="relative shrink-0">
           <item.icon className="size-[18px] text-white/60 transition-colors group-hover:text-white group-aria-[current=page]:text-hot" strokeWidth={1.75} aria-hidden />
@@ -119,7 +119,7 @@ function SideItem({ item, unread, collapsed, fade }: { item: NavItem; unread: nu
         </span>
       </Link>
       {collapsed && (
-        <span aria-hidden className="pointer-events-none absolute top-1/2 left-full ml-5 -translate-y-1/2 bg-brand px-3 py-1.5 text-sm font-medium whitespace-nowrap text-white opacity-0 transition-opacity peer-hover:opacity-100 peer-focus-visible:opacity-100">
+        <span aria-hidden className="pointer-events-none absolute top-1/2 left-full ml-5 -translate-y-1/2 rounded-lg bg-brand px-3 py-1.5 text-sm font-medium whitespace-nowrap text-white opacity-0 transition-opacity peer-hover:opacity-100 peer-focus-visible:opacity-100">
           {item.label}
         </span>
       )}

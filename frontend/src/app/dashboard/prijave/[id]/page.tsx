@@ -37,7 +37,7 @@ export default async function Page({ params }: PageProps<"/dashboard/prijave/[id
           <p className="text-sm text-navy-500">Poslano {formatDate(report.created_at)}</p>
         </section>
       )}
-      <section className="card">
+      <section className="card overflow-hidden">
         <h2 className="border-b border-navy-100 px-4 py-4 font-semibold text-navy-950 sm:px-5">Razgovor s administratorom</h2>
         <ReportChat
           messages={report.messages}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarCheck, CalendarClock, Flag, Handshake, Lock, MessageSquareText, Star, Truck, X, XCircle, type LucideIcon } from "lucide-react";
+import { Bell, CalendarCheck, CalendarClock, Flag, Gavel, Handshake, Lock, MessageSquareText, Navigation, Star, TriangleAlert, Truck, X, XCircle, type LucideIcon } from "lucide-react";
 import { readAllNotifications } from "@/app/dashboard/notification-actions";
 import { startProgress } from "@/components/loading/ProgressLine";
 import { timeAgo, type Notification, type NotificationKind, type NotificationList } from "@/lib/notifications";
@@ -13,6 +13,9 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
   private_request: Lock,
   proposal: MessageSquareText,
   agreed: CalendarCheck,
+  tracking: Navigation,
+  problem: TriangleAlert,
+  outbid: Gavel,
   offer_rejected: XCircle,
   tomorrow: CalendarClock,
   rate_job: Star,
@@ -86,7 +89,7 @@ export function NotificationBell({ list }: { list: NotificationList }) {
 
       {open && (
         // On a phone the whole screen under the top bar (placed against the sticky header); from sm a panel under the bell
-        <div className="absolute inset-x-0 top-full z-40 flex h-[calc(100dvh-4.5rem-1px)] flex-col bg-card sm:right-0 sm:left-auto sm:mt-2 sm:h-auto sm:max-h-[min(32rem,80vh)] sm:w-96 sm:border sm:border-navy-100 sm:shadow-xl sm:shadow-navy-950/10">
+        <div className="absolute inset-x-0 top-full z-40 flex h-[calc(100dvh-4.5rem-1px)] flex-col bg-card sm:right-0 sm:left-auto sm:mt-2 sm:h-auto sm:max-h-[min(32rem,80vh)] sm:w-96 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-navy-100 sm:shadow-xl sm:shadow-navy-950/10">
           <div className="flex items-center justify-between border-b border-navy-100 py-1 pr-2 pl-5 sm:py-3 sm:pl-4">
             <p className="text-lg font-semibold text-navy-950 sm:text-base">Obavještenja</p>
             <button type="button" onClick={() => setOpen(false)} aria-label="Zatvori obavještenja" className="grid size-11 place-items-center text-navy-500 hover:text-navy-950 sm:hidden">

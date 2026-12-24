@@ -19,7 +19,7 @@ export default async function Page({ searchParams }: PageProps<"/dashboard/admin
   return (
     <div className="flex flex-col">
       <PageHeader title="Prijave" text="Otvori prijavu da pitaš obje strane, pogledaš dokaze i odlučiš." />
-      <section className="card flex flex-col">
+      <section className="card flex flex-col overflow-hidden">
         <div className="border-b border-navy-100 p-4 sm:px-5">
           <ViewTabs
             views={{ otvorene: { label: `Otvorene (${open.length})` }, zatvorene: { label: "Zatvorene" } }}

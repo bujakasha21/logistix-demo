@@ -26,7 +26,7 @@ export default async function Page() {
           {[...offers]
             .sort((a, b) => Number(a.status !== "pending") - Number(b.status !== "pending"))
             .map((o) => (
-              <li key={o.id} className="relative flex items-center gap-4 rounded-xl px-3 py-4 hover:bg-navy-50">
+              <li key={o.id} className="relative flex items-center gap-4 row px-3 py-4">
                 <Link href={`/dashboard/zahtjevi/${o.request.id}`} className="absolute inset-0" aria-label={`Ponuda od ${o.carrier.display_name}`} />
                 <Avatar name={o.carrier.display_name} image={o.carrier.avatar_url} size={44} />
                 <div className="min-w-0 flex-1">

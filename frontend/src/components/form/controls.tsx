@@ -5,7 +5,7 @@ import { inputClass, labelClass } from "@/components/ui";
 /** A radio or checkbox drawn as a card with an icon; the accent border marks the choice. */
 export function Tile({ icon: Icon, label, text, input }: { icon: LucideIcon; label: string; text?: string; input: ReactNode }) {
   return (
-    <label className="group flex cursor-pointer flex-col gap-3 border border-navy-100 p-4 text-left transition-colors hover:border-navy-300 has-[:checked]:border-accent-500 has-[:focus-visible]:border-accent-500 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+    <label className="rounded-xl group flex cursor-pointer flex-col gap-3 border border-navy-100 p-4 text-left transition-colors hover:border-navy-300 has-[:checked]:border-accent-500 has-[:focus-visible]:border-accent-500 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
       {input}
       <Icon className="size-6 text-navy-300 transition-colors group-has-[:checked]:text-accent-ink" strokeWidth={1.5} aria-hidden />
       <span>
@@ -18,7 +18,7 @@ export function Tile({ icon: Icon, label, text, input }: { icon: LucideIcon; lab
 
 /** Quick-pick button (e.g. "3.500 kg"); aria-pressed marks the current value. */
 export const pillClass =
-  "border border-navy-100 px-3.5 py-1.5 text-sm font-medium text-navy-600 transition-colors hover:border-navy-300 aria-pressed:border-accent-500 aria-pressed:text-navy-950";
+  "rounded-full border border-navy-100 px-3.5 py-1.5 text-sm font-medium text-navy-600 transition-colors hover:border-navy-300 aria-pressed:border-accent-500 aria-pressed:text-navy-950";
 
 export function Switch({ label, text, ...input }: { label: string; text?: string } & ComponentProps<"input">) {
   return (
@@ -30,7 +30,7 @@ export function Switch({ label, text, ...input }: { label: string; text?: string
       <input type="checkbox" role="switch" className="peer sr-only" {...input} />
       <span
         aria-hidden
-        className="relative h-6 w-11 shrink-0 bg-navy-100 transition-colors peer-checked:bg-accent-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-500 after:absolute after:top-1 after:left-1 after:size-4 after:bg-surface after:transition-transform peer-checked:after:translate-x-5"
+        className="relative h-6 w-11 shrink-0 rounded-full bg-navy-100 transition-colors peer-checked:bg-accent-500 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-500 after:absolute after:top-1 after:left-1 after:size-4 after:rounded-full after:bg-surface after:transition-transform peer-checked:after:translate-x-5"
       />
     </label>
   );

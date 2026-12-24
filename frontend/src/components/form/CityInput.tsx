@@ -83,7 +83,7 @@ export function CityInput({
         <ul
           id={`${id}-list`}
           role="listbox"
-          className="absolute top-full right-0 left-0 z-20 mt-1 overflow-hidden rounded-lg bg-surface py-1 ring-1 ring-navy-100"
+          className="absolute top-full right-0 left-0 z-20 mt-1 overflow-hidden rounded-xl bg-surface py-1 shadow-card ring-1 ring-navy-100"
         >
           {options.map((place, i) => (
             <li

@@ -104,7 +104,7 @@ function Thumb({
     <img
       src={vehicle.image}
       alt=""
-      className={`${size} shrink-0 object-cover`}
+      className={`${size} shrink-0 rounded-lg object-cover`}
     />
   ) : (
     <span className={`${size} grid shrink-0 place-items-center`}>
@@ -259,7 +259,7 @@ export function VehicleManager({
           type="button"
           onClick={() => photo.current?.click()}
           disabled={uploading}
-          className="group relative grid size-28 shrink-0 place-items-center overflow-hidden border border-dashed border-navy-200 bg-navy-50 text-navy-400 hover:border-accent-500 disabled:opacity-60"
+          className="group relative grid size-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-navy-200 bg-navy-50 text-navy-400 hover:border-accent-500 disabled:opacity-60"
           aria-label={
             draft.image ? "Promijeni sliku vozila" : "Dodaj sliku vozila"
           }
@@ -443,7 +443,7 @@ export function VehicleManager({
         ) : (
           <div
             key={v.id}
-            className={`flex items-center gap-4 border border-navy-100 p-3 transition-opacity ${pending ? "opacity-60" : ""}`}
+            className={`card flex items-center gap-4 p-3 transition-opacity ${pending ? "opacity-60" : ""}`}
           >
             <Thumb vehicle={v} />
             <div className="min-w-0 flex-1">
@@ -491,7 +491,7 @@ export function VehicleManager({
         <button
           type="button"
           onClick={() => edit("new")}
-          className="flex items-center justify-center gap-2 border border-dashed border-navy-200 py-4 text-sm font-medium text-navy-600 transition-colors hover:border-accent-500 hover:text-navy-950"
+          className="rounded-xl flex items-center justify-center gap-2 border border-dashed border-navy-200 bg-card py-4 text-sm font-medium text-navy-600 transition-colors hover:border-accent-500 hover:text-navy-950"
         >
           <Plus className="size-4 text-accent-ink" aria-hidden />
           {vehicles.length ? "Dodaj još jedno vozilo" : "Dodaj vozilo"}

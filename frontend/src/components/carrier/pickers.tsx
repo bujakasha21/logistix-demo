@@ -13,7 +13,7 @@ import { CATEGORIES, CATEGORY_ICONS } from "@/lib/requests";
 
 const AreaMap = dynamic(() => import("@/components/onboarding/AreaMap").then((m) => m.AreaMap), {
   ssr: false,
-  loading: () => <div className="h-72 bg-navy-50 sm:h-80" />,
+  loading: () => <div className="h-72 rounded-xl bg-navy-50 sm:h-80" />,
 });
 
 const fieldError = (error?: string) => error && <p className="text-sm text-hot-ink">{error}</p>;

@@ -104,6 +104,15 @@ class TrackingStage(enum.StrEnum):
     DELIVERED = "delivered"
 
 
+class RoadProblem(enum.StrEnum):
+    """Why a job on the road is standing still."""
+
+    BREAKDOWN = "breakdown"
+    TYRE = "tyre"
+    ACCIDENT = "accident"
+    OTHER = "other"
+
+
 class MessageKind(enum.StrEnum):
     TEXT = "text"
     # Written by the app when something happens (offer sent, agreement confirmed...)
@@ -290,6 +299,10 @@ class Offer(Base):
     last_lat: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     last_lng: Mapped[Decimal | None] = mapped_column(Numeric(9, 6))
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The vehicle is standing still: what happened and since when; empty again once it drives on
+    problem: Mapped[RoadProblem | None] = mapped_column(str_enum(RoadProblem))
+    problem_note: Mapped[str | None] = mapped_column(Text)
+    problem_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Until when each side has read the conversation
     customer_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     carrier_read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

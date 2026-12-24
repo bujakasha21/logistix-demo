@@ -38,7 +38,7 @@ export function ReportChats({ report: r }: { report: AdminReportDetail }) {
   };
 
   return (
-    <section className="card">
+    <section className="card overflow-hidden">
       <div role="tablist" aria-label="S kim razgovaraš" className="grid grid-cols-2 border-b border-navy-100">
         {(["reporter", "subject"] as const).map((s) => (
           <button

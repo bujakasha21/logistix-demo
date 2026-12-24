@@ -38,7 +38,7 @@ export default async function Page() {
                   <Route request={request} className="text-lg font-semibold text-navy-950" />
                   <span className="flex items-center gap-2">
                     {request.pending_offers > 0 && (
-                      <span className="bg-signal px-2.5 py-1 text-xs font-semibold text-on-hot">
+                      <span className="rounded-full bg-signal px-2.5 py-1 text-xs font-semibold text-on-hot">
                         {request.pending_offers} {request.pending_offers === 1 ? "nova ponuda" : "nove ponude"}
                       </span>
                     )}

@@ -37,7 +37,7 @@ export default async function Page({ searchParams }: PageProps<"/dashboard/admin
         <Stat label="Blokirani" value={all.filter(VIEWS.blokirani.keep).length} href={href("blokirani")} />
       </div>
 
-      <section className="card flex flex-col">
+      <section className="card flex flex-col overflow-hidden">
         <div className="flex flex-col gap-4 border-b border-navy-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <ViewTabs views={VIEWS} current={view} href={href} />
           <SearchForm q={q} view={view === "svi" ? null : view} placeholder="Ime, email ili naziv firme" />

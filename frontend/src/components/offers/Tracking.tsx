@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { CircleCheck, LocateFixed, LocateOff } from "lucide-react";
+import { CircleCheck, LifeBuoy, LocateFixed, LocateOff } from "lucide-react";
 import { markStage, sendLocation } from "@/app/dashboard/offer-actions";
 import { Alert, Button } from "@/components/ui";
 import Link from "next/link";
 import { dayTime } from "@/lib/format";
 import { ON_ROAD, STAGES, type Offer, type Tracking } from "@/lib/offers";
 import { formatDate } from "@/lib/requests";
+import { MyProblem, ProblemNote } from "./Roadside";
 import { RouteMap, type MapRoute } from "./RouteMap";
 
 type Point = [number, number];
@@ -86,10 +87,11 @@ export function CarrierTracking({ offer }: { offer: Offer }) {
   return (
     <article className="card flex flex-col gap-5 p-5 sm:p-6">
       <JobHead offer={offer} who={offer.contact ? `${offer.contact.name}${offer.contact.phone ? `, ${offer.contact.phone}` : ""}` : null} href={`/dashboard/ture/${offer.request.id}`} />
+      {offer.tracking?.problem && <MyProblem offerId={offer.id} problem={offer.tracking.problem} />}
       <TrackingTimeline tracking={offer.tracking} />
       {error && <Alert>{error}</Alert>}
       {next && (
-        <Button type="button" loading={pending} onClick={mark} className="self-start rounded-full! px-6">
+        <Button type="button" loading={pending} onClick={mark} className="self-start px-6">
           {next.action}
         </Button>
       )}
@@ -114,6 +116,12 @@ export function CarrierTracking({ offer }: { offer: Offer }) {
                 : "Tražim lokaciju…"
               : "Korisnik vidi vozilo na mapi dok je ova stranica otvorena. Poslije istovara lokacija se briše."}
           </p>
+          {!offer.tracking?.problem && (
+            <Link href="/dashboard/pomoc" className="mt-3 flex items-center gap-2 self-start text-sm font-medium text-navy-700 hover:text-navy-950">
+              <LifeBuoy className="size-4 text-hot-ink" aria-hidden />
+              Kvar ili zastoj? Pomoć na putu
+            </Link>
+          )}
         </div>
       )}
     </article>
@@ -129,6 +137,7 @@ export function CustomerTracking({ offer, route }: { offer: Offer; route: MapRou
   return (
     <article className="card flex flex-col gap-5 p-5 sm:p-6">
       <JobHead offer={offer} who={offer.carrier.display_name} href={`/dashboard/zahtjevi/${r.id}`} />
+      {tracking?.problem && <ProblemNote problem={tracking.problem} />}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-2">
           <RouteMap from={point(r.pickup_lat, r.pickup_lng)} to={point(r.dropoff_lat, r.dropoff_lng)} route={route} vehicle={vehicle} />

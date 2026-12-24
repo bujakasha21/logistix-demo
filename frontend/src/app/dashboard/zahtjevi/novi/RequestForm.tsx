@@ -33,7 +33,7 @@ export function RequestForm({
     <form action={action} className="card flex max-w-3xl flex-col gap-10 p-5 sm:p-8">
       {state.error && <Alert>{state.error}</Alert>}
       {target && (
-        <div className="flex items-start gap-3 border border-hot bg-hot-50 p-4">
+        <div className="rounded-xl flex items-start gap-3 border border-hot bg-hot-50 p-4">
           <input type="hidden" name="target_carrier_id" value={target.id} />
           <Lock className="mt-0.5 size-5 shrink-0 text-hot-ink" aria-hidden />
           <p className="text-sm text-navy-700">

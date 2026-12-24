@@ -26,7 +26,7 @@ export function OfferCard({ offer, canDecide }: { offer: Offer; canDecide: boole
 
   return (
     <article
-      className={`flex flex-col gap-5 rounded-2xl border bg-card p-5 sm:p-6 ${offer.status === "accepted" ? "border-accent-300" : "border-navy-100"} ${offer.status === "rejected" ? "opacity-60" : ""}`}
+      className={`flex flex-col gap-5 rounded-2xl border bg-card shadow-card p-5 sm:p-6 ${offer.status === "accepted" ? "border-accent-300" : "border-navy-100"} ${offer.status === "rejected" ? "opacity-60" : ""}`}
     >
       <div className="flex items-start gap-4">
         <Avatar name={c.display_name} image={c.avatar_url} size={48} />

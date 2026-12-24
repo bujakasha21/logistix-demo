@@ -112,7 +112,7 @@ export function GlideTabs({
       <nav
         ref={bar}
         aria-label={label}
-        className="tabs-scroll relative mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-navy-100 bg-card p-1.5"
+        className="tabs-scroll relative mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-navy-100 bg-card p-1.5 shadow-card"
       >
         <span
           ref={pill}

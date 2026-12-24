@@ -9,7 +9,7 @@ import { formatNumber } from "@/lib/format";
 import type { Vehicle } from "@/lib/carrier";
 
 export function Badge({ className, children }: { className: string; children: ReactNode }) {
-  return <span className={`inline-flex shrink-0 items-center px-3 py-1 text-xs font-semibold ${className}`}>{children}</span>;
+  return <span className={`inline-flex shrink-0 items-center rounded-full px-3 py-1 text-xs font-semibold ${className}`}>{children}</span>;
 }
 
 export const OfferBadge = ({ status }: { status: OfferStatus }) => <Badge className={OFFER_STATUS[status].className}>{OFFER_STATUS[status].label}</Badge>;
@@ -22,7 +22,7 @@ export const RequestBadge = ({ request }: { request: TransportRequest }) => (
 export function RequestThumb({ request, className = "size-16" }: { request: TransportRequest; className?: string }) {
   if (request.photos[0])
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={request.photos[0]} alt="" loading="lazy" className={`${className} shrink-0 object-cover`} />;
+    return <img src={request.photos[0]} alt="" loading="lazy" className={`${className} shrink-0 rounded-xl object-cover`} />;
   const Icon = CATEGORY_ICONS[request.category] ?? Package;
   return (
     <span className={`${className} flex shrink-0 items-center justify-center text-navy-300`}>
@@ -53,7 +53,7 @@ export function UrgentTag() {
 /** A request sent from a carrier's profile: only that carrier sees it */
 export function PrivateTag() {
   return (
-    <span className="inline-flex items-center gap-1 bg-hot-50 px-2 py-0.5 text-xs font-semibold text-hot-ink" title="Vidi ga samo jedan prevoznik">
+    <span className="rounded-full inline-flex items-center gap-1 bg-hot-50 px-2 py-0.5 text-xs font-semibold text-hot-ink" title="Vidi ga samo jedan prevoznik">
       <Lock className="size-3" aria-hidden />
       Privatni
     </span>

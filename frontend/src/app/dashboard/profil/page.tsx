@@ -115,7 +115,7 @@ export default async function Page() {
             {checklist.map((item) => (
               <li key={item.label} className="flex gap-3">
                 <span
-                  className={`mt-0.5 grid size-5 shrink-0 place-items-center ${item.done ? "bg-hot text-on-hot" : "bg-navy-50 text-transparent"}`}
+                  className={`rounded-full mt-0.5 grid size-5 shrink-0 place-items-center ${item.done ? "bg-hot text-on-hot" : "bg-navy-50 text-transparent"}`}
                   aria-hidden
                 >
                   <Check className="size-3" strokeWidth={3} />

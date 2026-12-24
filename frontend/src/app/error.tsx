@@ -9,7 +9,7 @@ export default function Error({ error, retry }: { error: Error & { digest?: stri
       <h1 className="text-3xl font-bold text-navy-950">Stranica se nije učitala</h1>
       <p className="text-navy-600">Server trenutno ne odgovara. Pokušaj ponovo za par sekundi.</p>
       {process.env.NODE_ENV === "development" && (
-        <p className="border-l-2 border-signal bg-navy-50 px-4 py-3 text-sm text-navy-700">
+        <p className="rounded-lg border-l-2 border-signal bg-navy-50 px-4 py-3 text-sm text-navy-700">
           Lokalno: provjeri da rade baza i API. Iz korijena projekta pokreni <code className="font-semibold">npm run dev</code>, pa
           pogledaj greške sa oznakom [db] ili [api].
           {error.digest && <span className="mt-1 block text-xs text-navy-500">Oznaka greške: {error.digest}</span>}

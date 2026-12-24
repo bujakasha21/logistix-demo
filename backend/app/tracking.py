@@ -4,7 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Offer, OfferStatus, TrackingEvent, TrackingStage
-from app.schemas import Tracking, TrackingStep
+from app.schemas import Problem, Tracking, TrackingStep
 
 # While the vehicle is somewhere between the two ends
 ON_ROAD = {TrackingStage.STARTED, TrackingStage.LOADED, TrackingStage.ON_THE_WAY}
@@ -24,4 +24,6 @@ def tracking_of(db: Session, offers: list[Offer]) -> dict[int, Tracking]:
     for o in agreed:
         if o.stage in ON_ROAD and o.last_lat is not None:
             result[o.id].lat, result[o.id].lng, result[o.id].seen_at = o.last_lat, o.last_lng, o.last_seen_at
+        if o.problem:
+            result[o.id].problem = Problem(kind=o.problem, note=o.problem_note, at=o.problem_at)
     return result

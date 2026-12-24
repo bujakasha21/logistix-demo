@@ -230,7 +230,7 @@ export function OfferPanel({
         <legend className={`${labelClass} mb-2`}>Vozilo</legend>
         {vehicles.length ? (
           vehicles.map((v) => (
-            <label key={v.id} className="flex cursor-pointer items-center gap-3 border border-navy-100 p-2.5 pr-4 hover:border-navy-300 has-[:checked]:border-accent-500">
+            <label key={v.id} className="rounded-xl flex cursor-pointer items-center gap-3 border border-navy-100 p-2.5 pr-4 hover:border-navy-300 has-[:checked]:border-accent-500">
               <input type="radio" name="vehicle" className="sr-only" checked={vehicleId === v.id} onChange={() => setVehicleId(v.id)} />
               <VehicleLine vehicle={v} />
             </label>

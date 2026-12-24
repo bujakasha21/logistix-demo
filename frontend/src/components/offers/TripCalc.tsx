@@ -87,7 +87,7 @@ export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, m
               {vehicles.map((v) => (
                 <label
                   key={v.id}
-                  className={`cursor-pointer border px-3 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-500 ${
+                  className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm has-focus-visible:outline-2 has-focus-visible:outline-accent-500 ${
                     v.id === vehicleId ? "border-navy-950 bg-surface font-medium text-navy-950" : "border-navy-100 text-navy-600 hover:border-navy-300"
                   }`}
                 >

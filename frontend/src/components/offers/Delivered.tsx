@@ -72,7 +72,7 @@ export function Delivered({ offer, reward, text, link }: { offer: Offer; reward:
       </div>
       <p className="rise max-w-md text-sm text-navy-500 [--at:1.55s]">{text}</p>
       <div className="rise [--at:1.7s]">
-        <ButtonLink href={link.href} variant="quiet" className="rounded-full! px-6">
+        <ButtonLink href={link.href} variant="quiet" className="px-6">
           {link.label}
         </ButtonLink>
       </div>

@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, ReportReason, ReportStatus, RequestCategory, RequestSize, RequestStatus, Role, TrackingStage, VehicleType
+from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, ReportReason, ReportStatus, RequestCategory, RequestSize, RequestStatus, RoadProblem, Role, TrackingStage, VehicleType
 
 
 # Request photos are our own uploads only; the file name pattern matches what the web app saves
@@ -308,6 +308,19 @@ class LocationIn(BaseModel):
     lng: Decimal = Field(ge=-180, le=180)
 
 
+class ProblemIn(BaseModel):
+    kind: RoadProblem
+    note: str | None = Field(default=None, max_length=300)
+    # Only when the carrier chose to send it
+    location: LocationIn | None = None
+
+
+class Problem(BaseModel):
+    kind: RoadProblem
+    note: str | None
+    at: datetime
+
+
 class TrackingStep(BaseModel):
     stage: TrackingStage
     at: datetime
@@ -319,6 +332,7 @@ class Tracking(BaseModel):
     lat: Decimal | None = None
     lng: Decimal | None = None
     seen_at: datetime | None = None
+    problem: Problem | None = None
 
 
 class OfferOut(BaseModel):

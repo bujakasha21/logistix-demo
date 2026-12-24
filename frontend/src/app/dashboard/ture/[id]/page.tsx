@@ -124,7 +124,7 @@ function ReturnTrips({ trips }: { trips: ReturnTrip[] }) {
       </div>
       <ul className="-mx-2 flex flex-col divide-y divide-navy-100">
         {trips.map((t) => (
-          <li key={t.id} className="relative flex items-center justify-between gap-4 rounded-xl px-2 py-3 hover:bg-navy-50">
+          <li key={t.id} className="relative flex items-center justify-between gap-4 row px-2 py-3">
             <div className="flex flex-col">
               <Link href={`/dashboard/ture/${t.id}`} className="font-semibold text-navy-950 after:absolute after:inset-0">
                 {t.pickup_city} → {t.dropoff_city}

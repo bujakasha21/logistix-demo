@@ -12,10 +12,10 @@ export function Alerts({ items }: { items: AlertItem[] }) {
         Obavještenja
       </h2>
       {items.length ? (
-        <ul className="flex flex-col divide-y divide-navy-100">
+        <ul className="grid gap-x-6 p-2 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((a) => (
             <li key={a.title}>
-              <Link href={a.href} className="flex items-start gap-3 px-5 py-3.5 hover:bg-navy-50">
+              <Link href={a.href} className="flex items-start gap-3 rounded-xl px-3 py-3 hover:bg-navy-50">
                 <a.icon className="mt-0.5 size-5 shrink-0 text-hot-ink" strokeWidth={1.75} aria-hidden />
                 <span className="min-w-0">
                   <span className="block font-semibold text-navy-950">{a.title}</span>

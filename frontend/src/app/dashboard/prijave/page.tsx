@@ -22,7 +22,7 @@ export default async function Page() {
     <>
       <PageHeader title="Moje prijave" text="Prijave koje šalješ i pitanja administratora." />
       {reports.length ? (
-        <ul className="card flex flex-col divide-y divide-navy-100">
+        <ul className="card flex flex-col overflow-hidden divide-y divide-navy-100">
           {reports.map((r) => (
             <li key={r.id}>
               <Link href={`/dashboard/prijave/${r.id}`} className="group flex items-center gap-4 px-4 py-4 hover:bg-navy-50 sm:px-5">
