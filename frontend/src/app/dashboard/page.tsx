@@ -228,7 +228,7 @@ function Business({ stats, fuel }: { stats: CarrierStats; fuel: React.ReactNode 
     <section className="flex flex-col gap-6" aria-labelledby="poslovanje">
       <div className="card flex flex-col gap-5 p-5 sm:p-6">
         <div className="flex flex-col gap-1">
-          <h2 id="poslovanje" className="text-lg font-semibold text-navy-950">
+          <h2 id="poslovanje" className="scroll-mt-28 text-lg font-semibold text-navy-950">
             {t("Tvoje poslovanje")}
           </h2>
           <p className="text-sm text-navy-500">{t("Posao se računa kao odrađen kad prođe dan prevoza. Iznosi su cijene iz prihvaćenih ponuda.")}</p>

@@ -174,6 +174,10 @@ export const ACCOUNT: Dictionary = {
   // Profile
   "član od {date}": "member since {date}",
   "zahtjeva ukupno": "requests in total",
+  "dogovorenih poslova": "upcoming jobs",
+  "Ovaj mjesec": "This month",
+  "Dogovoreno unaprijed": "Agreed for upcoming jobs",
+  "Po mjesecima": "By month",
   "aktivnih zahtjeva": "active requests",
   "vozila": "vehicles",
   "Podaci": "Your details",
