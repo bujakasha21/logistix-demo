@@ -68,5 +68,9 @@ Without SMTP keys, mails are printed in the terminal where `npm run dev` runs. T
 
 Gmail sends about 500 mails a day and shows your Gmail address as the sender. Before go-live, switch to a mail service with the LogistiX domain (Resend, Brevo or similar) by changing `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `MAIL_FROM`.
 
+## Notifications on the phone
+
+Each device turns them on for itself, in the profile or in the bell. The API sends them (`backend/app/push.py`, Web Push) and `frontend/public/sw.js` shows them, also while LogistiX is closed. Needs `VAPID_PRIVATE_KEY` in `backend/.env` (`python -m scripts.vapid_key`); without it the option is hidden. iPhones allow them only once LogistiX is on the home screen.
+
 ## Stack
 Next.js 16 · React 19 · TypeScript · Tailwind CSS 4 · Better Auth · Python · FastAPI · SQLAlchemy · Alembic · PostgreSQL

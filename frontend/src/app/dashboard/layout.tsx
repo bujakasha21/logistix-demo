@@ -7,7 +7,7 @@ import { areaOf, type Area } from "@/components/dashboard/nav";
 import { getAdminOverview } from "@/lib/admin-data";
 import { getCarrierProfile } from "@/lib/carrier";
 import { DueReviewsBanner } from "@/components/reviews/DueReviewsBanner";
-import { getDueReviews, getNotifications, getUnread, type DueReview } from "@/lib/dashboard";
+import { getDueReviews, getNotifications, getPushKey, getUnread, type DueReview } from "@/lib/dashboard";
 import { requireProfile } from "@/lib/profile";
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
@@ -23,10 +23,11 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const { user, profile } = await requireProfile();
   const area = areaOf(profile);
   const folded = (await cookies()).get("sidebar")?.value === "icons";
-  const [summary, due, notifications] = await Promise.all([
+  const [summary, due, notifications, pushKey] = await Promise.all([
     navSummary(area),
     area === "admin" ? [] : getDueReviews().catch(() => [] as DueReview[]),
     getNotifications().catch(() => ({ items: [], unread: 0 })),
+    getPushKey(),
   ]);
 
   return (
@@ -36,7 +37,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex flex-1">
           <SideNav area={area} unread={summary.unread} name={user.name} image={user.image ?? null} />
           <div className="flex min-w-0 flex-1 flex-col">
-            <TopNav area={area} name={user.name} image={user.image ?? null} summary={summary} notifications={notifications} />
+            <TopNav area={area} name={user.name} image={user.image ?? null} summary={summary} notifications={notifications} push={pushKey ? { key: pushKey, userId: user.id } : null} />
             <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-16">
             <DueReviewsBanner due={due} />
             {children}

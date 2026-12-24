@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     smtp_user: str | None = None
     smtp_pass: str | None = None
     mail_from: str | None = None
+    # Signs notifications to phones and browsers (python -m scripts.vapid_key). Without it they are off.
+    vapid_private_key: str | None = None
     # The only e-mails that may be admins (comma separated). The is_admin flag alone is not enough:
     # the account's verified e-mail must also be on this list, and the list lives only on the server.
     admin_emails: str = ""

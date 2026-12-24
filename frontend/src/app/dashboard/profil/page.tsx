@@ -4,7 +4,7 @@ import { Stat } from "@/components/dashboard/Lists";
 import { SignOutButton } from "@/components/dashboard/SignOutButton";
 import { NAV, ROLE_LABEL, areaOf } from "@/components/dashboard/nav";
 import { getCarrierProfile, getVehicles } from "@/lib/carrier";
-import { getCarrierStats, getDeletionStatus, getMyStats } from "@/lib/dashboard";
+import { getCarrierStats, getDeletionStatus, getMyStats, getPushKey } from "@/lib/dashboard";
 import { getT, pageTitle } from "@/lib/i18n/server";
 import { msg } from "@/lib/i18n/core";
 import { requireProfile } from "@/lib/profile";
@@ -13,6 +13,7 @@ import { LangToggle } from "@/components/LangToggle";
 import { CarrierSummary } from "./CarrierSummary";
 import { DeleteAccount } from "./DeleteAccount";
 import { Earnings } from "./Earnings";
+import { PushSwitch } from "./PushSwitch";
 import { ProfileForm } from "./ProfileForm";
 import { InstallApp } from "./InstallApp";
 import { RideMails } from "./RideMails";
@@ -25,12 +26,13 @@ export default async function Page() {
   const t = await getT();
   const area = areaOf(profile);
   const carrierView = area === "carrier";
-  const [stats, business, carrier, vehicles, deletion] = await Promise.all([
+  const [stats, business, carrier, vehicles, deletion, pushKey] = await Promise.all([
     getMyStats(),
     carrierView ? getCarrierStats() : null,
     carrierView ? getCarrierProfile() : null,
     carrierView ? getVehicles() : [],
     getDeletionStatus(),
+    getPushKey(),
   ]);
   const carrierReady = carrier !== null && carrier.setup_step >= 4;
   const more = NAV[area].filter((item) => !item.mobile);
@@ -81,10 +83,15 @@ export default async function Page() {
 
           {carrier && carrierReady && <CarrierSummary carrier={carrier} vehicles={vehicles} phone={profile.phone} />}
 
-          {carrier && carrierReady && (
-            <section className="card p-5 sm:p-6">
-              <h2 className="mb-4 text-lg font-semibold text-navy-950">{t("Obavještenja")}</h2>
-              <RideMails on={carrier.ride_mails} />
+          {(pushKey || (carrier && carrierReady)) && (
+            <section className="card flex flex-col gap-4 p-5 sm:p-6">
+              <h2 className="text-lg font-semibold text-navy-950">{t("Obavještenja")}</h2>
+              {pushKey && <PushSwitch setup={{ key: pushKey, userId: user.id }} />}
+              {carrier && carrierReady && (
+                <div className={pushKey ? "border-t border-navy-100 pt-4" : undefined}>
+                  <RideMails on={carrier.ride_mails} />
+                </div>
+              )}
             </section>
           )}
 

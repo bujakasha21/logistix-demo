@@ -8,6 +8,7 @@ import { MapPin, Search } from "lucide-react";
 import { useT } from "#i18n";
 import { ButtonLink, Logo } from "@/components/ui";
 import type { NotificationList } from "@/lib/notifications";
+import type { PushSetup } from "@/lib/push";
 import { NewRequestButton } from "./NewRequestButton";
 import { NotificationBell } from "./NotificationBell";
 import { ProfileMenu } from "./ProfileMenu";
@@ -29,12 +30,14 @@ export function TopNav({
   image,
   summary,
   notifications,
+  push,
 }: {
   area: Area;
   name: string;
   image: string | null;
   summary: NavSummary;
   notifications: NotificationList;
+  push: PushSetup | null;
 }) {
   const t = useT();
   const carrier = area === "carrier";
@@ -77,7 +80,7 @@ export function TopNav({
           )}
           <LangToggle />
           <ThemeToggle />
-          <NotificationBell list={notifications} />
+          <NotificationBell list={notifications} push={push} />
           {/* On desktop the person is at the foot of the side menu */}
           <span className="lg:hidden">
             <ProfileMenu area={area} name={name} image={image} compact />

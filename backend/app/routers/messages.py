@@ -12,7 +12,7 @@ from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import Session
 
-from app import limits
+from app import limits, push
 from app.auth import AuthUser
 from app.chat import system_message
 from app.db import get_db
@@ -189,6 +189,9 @@ def send_message(offer_id: int, data: MessageIn, user: AuthUser, db: Session = D
     limits.check(db, user.id, "message")
     message = Message(offer_id=offer.id, sender_id=user.id, body=data.body.strip())
     db.add(message)
+    # Only on the devices: the bell and mails would be too much for every line of a chat
+    link, reader = f"/dashboard/poruke/{offer.id}", other_side(offer, user.id)
+    push.queue(db, reader, other_names(db, [offer], reader)[offer.id], link, message.body, tag=f"message:{link}")
     db.commit()
     return message_out(message, user.id)
 

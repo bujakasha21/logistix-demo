@@ -1,4 +1,4 @@
-"""Notifications: a row for the bell in the dashboard, and the same as a mail.
+"""Notifications: a row for the bell in the dashboard, the same on the user's devices (app/push.py), and as a mail.
 
 Mails wait on the session and go out only after the commit (before the API answers), so a
 rolled-back action (or a test) never sends anything. Without SMTP settings, and always for .test addresses,
@@ -13,6 +13,7 @@ from email.message import EmailMessage
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from app import push
 from app.config import settings
 from app.i18n import T, tr
 from app.mail_template import render
@@ -84,13 +85,14 @@ class Waiting:
 
 
 def notify(db: Session, user_id: str, kind: str, title: T | str, link: str, body: T | str | None = None, mail: Mail | None = Mail()) -> None:
-    """In the language of the one it is for. `mail=None`: only in the bell."""
+    """In the language of the one it is for. `mail=None`: no mail."""
     if user_id == DELETED_ID:
         return
     profile = db.get(Profile, user_id)
     lang = profile.language if profile else "sr"
     title, body = tr(title, lang), body and tr(body, lang)
     db.add(Notification(user_id=user_id, kind=kind, title=title, body=body, link=link))
+    push.queue(db, user_id, title, link, body, tag=f"{kind}:{link}")
     if mail is None:
         return
     # The address is read now: no SQL can run once the commit is done
@@ -130,8 +132,11 @@ def _send_after_commit(db: Session) -> None:
     # stopped as soon as it has answered, and a thread would be cut off with the mail unsent.
     if mails := db.info.pop("mails", []):
         send(mails)
+    if pushes := db.info.pop("pushes", []):
+        push.send(pushes)
 
 
 @event.listens_for(Session, "after_rollback")
 def _drop_after_rollback(db: Session) -> None:
     db.info.pop("mails", None)
+    db.info.pop("pushes", None)

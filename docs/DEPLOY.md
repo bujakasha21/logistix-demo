@@ -44,6 +44,7 @@ New Project → isti repo → Root Directory `backend`. Poveži istu Neon bazu.
 | `APP_URL` | adresa web projekta (linkovi u mailovima) |
 | `ADMIN_EMAILS` | tvoj mail |
 | `SMTP_USER`, `SMTP_PASS` | isto kao gore |
+| `VAPID_PRIVATE_KEY` | ključ za obavještenja na telefonu; napravi ga jednom: `cd backend && .venv/bin/python -m scripts.vapid_key`. Bez njega su isključena, a novi ključ ih isključi svima |
 
 ## 4. Tabele u novoj bazi (jednom, sa svog računara)
 Redoslijed je bitan: Better Auth pravi `user`, a naše tabele se na nju vežu.

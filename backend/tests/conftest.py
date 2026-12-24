@@ -10,6 +10,7 @@ from types import SimpleNamespace
 
 import jwt
 import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -91,4 +92,17 @@ def outbox(monkeypatch):
 
     sent: list[tuple[str, str]] = []
     monkeypatch.setattr(notify, "send", lambda mails: sent.extend((m.to, m.title) for m in mails))
+    return sent
+
+
+@pytest.fixture(autouse=True)
+def pushes(monkeypatch):
+    """Notifications for devices are recorded here; the real sending is `push.really_send`."""
+    from app import push
+
+    sent: list[push.Push] = []
+    key = ec.generate_private_key(ec.SECP256R1())
+    monkeypatch.setattr(push, "server_key", lambda: key)
+    monkeypatch.setattr(push, "really_send", push.send, raising=False)
+    monkeypatch.setattr(push, "send", sent.extend)
     return sent

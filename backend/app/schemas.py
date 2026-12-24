@@ -745,3 +745,22 @@ class AdminReportDetail(AdminReport):
 
 class ReportClose(BaseModel):
     status: ReportStatus
+
+
+# --- Notifications on the device ---
+
+class PushKey(BaseModel):
+    key: str | None
+
+
+class PushOn(BaseModel):
+    on: bool
+
+
+class PushEndpoint(BaseModel):
+    endpoint: str = Field(max_length=1000)
+
+
+class PushDeviceIn(PushEndpoint):
+    p256dh: str = Field(max_length=100)
+    auth: str = Field(max_length=40)

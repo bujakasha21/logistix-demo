@@ -103,4 +103,6 @@ export async function getThread(offerId: number) {
 export type DueReview = { offer: Offer; as_customer: boolean; other_name: string };
 export const getNotifications = () => apiFetch<NotificationList>("/me/notifications");
 export const getDueReviews = cache(() => apiFetch<DueReview[]>("/me/reviews/due"));
+/** Null: notifications on devices are not set up on the server */
+export const getPushKey = cache(() => apiFetch<{ key: string | null }>("/me/push/key").then((r) => r.key, () => null));
 export const getMyReviews = () => apiFetch<MyReviews>("/me/reviews");

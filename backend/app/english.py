@@ -184,6 +184,7 @@ ENGLISH: dict[str, str] = {
     "Otvori ocjene": "Open ratings",
     "Otvori prijavu": "Open the report",
     "Otvori LogistiX": "Open LogistiX",
+    "Ovaj preglednik ne podržava obavještenja.": "This browser doesn't support notifications.",
     "LogistiX, prevoz po Bosni i Hercegovini.": "LogistiX, transport across Bosnia and Herzegovina.",
     "Dugme ne radi? Otvori:": "Button not working? Open:",
 }

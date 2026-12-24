@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.i18n import LanguageMiddleware, T, for_reader
-from app.routers import admin, admin_reports, analytics, carrier, carriers, cron, me, messages, notifications, offers, reports, requests, reviews, stats, tracking, trips
+from app.routers import admin, admin_reports, analytics, carrier, carriers, cron, me, messages, notifications, offers, push, reports, requests, reviews, stats, tracking, trips
 
 app = FastAPI(title="LogistiX API")
 
@@ -38,6 +38,7 @@ app.include_router(reviews.router)
 app.include_router(analytics.router)
 app.include_router(stats.router)
 app.include_router(notifications.router)
+app.include_router(push.router)
 app.include_router(reports.router)
 app.include_router(admin.router)
 app.include_router(admin_reports.router)

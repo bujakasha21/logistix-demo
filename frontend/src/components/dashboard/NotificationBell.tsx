@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, CalendarCheck, CalendarClock, Flag, Gavel, Handshake, Lock, MessageSquareText, Navigation, Star, TriangleAlert, Truck, X, XCircle, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, CalendarCheck, CalendarClock, Flag, Gavel, Handshake, Lock, MessageSquareText, Navigation, Star, TriangleAlert, Truck, X, XCircle, type LucideIcon } from "lucide-react";
 import { useT } from "#i18n";
 import { readAllNotifications } from "@/app/dashboard/notification-actions";
 import { startProgress } from "@/components/loading/ProgressLine";
+import { turnPushOn, usePush, type PushSetup } from "@/lib/push";
 import { timeAgo, type Notification, type NotificationKind, type NotificationList } from "@/lib/notifications";
 
 const ICONS: Record<NotificationKind, LucideIcon> = {
@@ -27,10 +28,12 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
 };
 
 /** The bell in the top bar: unread count, and the newest notifications in a panel */
-export function NotificationBell({ list }: { list: NotificationList }) {
+export function NotificationBell({ list, push }: { list: NotificationList; push: PushSetup | null }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [, start] = useTransition();
+  const [turningOn, turnOn] = useTransition();
+  const device = usePush(push);
   // Opening the bell reads everything: the count goes out at once, the server hears about it in the background
   const [seenId, setSeenId] = useState<number | null>(null);
   // What was new when the panel opened stays marked while it is open
@@ -124,6 +127,17 @@ export function NotificationBell({ list }: { list: NotificationList }) {
             </ul>
           ) : (
             <p className="px-4 py-8 text-center text-sm text-navy-500">{t("Još nema obavještenja. Ovdje stižu nove ture, ponude, prijedlozi, dogovori i ocjene.")}</p>
+          )}
+          {push && device === "off" && (
+            <button
+              type="button"
+              disabled={turningOn}
+              onClick={() => turnOn(async () => void (await turnPushOn(push, { title: t("Obavještenja su uključena"), body: t("Ovako će stizati nove ponude, poruke i dogovori.") })))}
+              className="mt-auto flex shrink-0 items-center gap-3 border-t border-navy-100 px-5 py-3.5 text-left text-sm font-medium text-accent-ink hover:bg-navy-50 disabled:opacity-60 sm:px-4 sm:py-3"
+            >
+              <BellRing className="size-5 shrink-0" strokeWidth={1.75} aria-hidden />
+              {t("Uključi obavještenja na ovom uređaju")}
+            </button>
           )}
         </div>
       )}
