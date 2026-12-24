@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowLeft, CalendarCheck, Handshake } from "lucide-react";
+import { useT } from "#i18n";
 import { rejectOffer } from "@/app/dashboard/offer-actions";
 import { answerProposal, loadThread, proposeAgreement, sendMessage } from "@/app/dashboard/poruke/actions";
 import { ConfirmButton } from "@/components/ConfirmButton";
@@ -11,10 +12,9 @@ import { Avatar } from "@/components/dashboard/Avatar";
 import { OfferBadge, Route } from "@/components/offers/parts";
 import { ReportButton } from "@/components/reports/ReportButton";
 import { Alert, Button, inputClass, labelClass } from "@/components/ui";
-import { formatNumber } from "@/lib/format";
+import { msg } from "@/lib/i18n/core";
 import { PROPOSAL_STATUS, clock, dayLabel, dayOf, sameGroup, type Message, type OtherSide, type Thread } from "@/lib/messages";
-import { formatKm, parsePrice } from "@/lib/offers";
-import { formatDate } from "@/lib/requests";
+import { parsePrice } from "@/lib/offers";
 import { Bubble, Composer, DayLine } from "./parts";
 import { PersonPanel } from "./PersonPanel";
 
@@ -29,6 +29,7 @@ const NEAR_END_PX = 80;
  * The messages scroll inside their own panel, with the text field always under them; the page itself stays still.
  */
 export function Conversation({ initial }: { initial: Thread }) {
+  const t = useT();
   const [thread, setThread] = useState(initial);
   // Shown at once, before the server has answered
   const [sending, setSending] = useState<{ key: number; body: string }[]>([]);
@@ -102,7 +103,7 @@ export function Conversation({ initial }: { initial: Thread }) {
     setSending((all) => all.filter((m) => m.key !== key));
     if (message) setThread((now) => ({ ...now, messages: [...now.messages.filter((m) => m.id !== message.id), message] }));
     else {
-      setError(problem ?? "Poruka nije poslana. Pokušaj ponovo.");
+      setError(problem ?? t("Poruka nije poslana. Pokušaj ponovo."));
       // Give the text back, unless something new is being typed
       setDraft((now) => now || body);
     }
@@ -113,7 +114,7 @@ export function Conversation({ initial }: { initial: Thread }) {
     <div className="grid w-full grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
       <div className="card flex h-[calc(100dvh-11.5rem)] min-h-[26rem] flex-col lg:sticky lg:top-[6.5rem] lg:h-[calc(100dvh-8.5rem)]">
         <div className="flex items-center gap-3 border-b border-navy-100 py-3 pr-4 pl-2 sm:pr-5">
-          <Link href="/dashboard/poruke" aria-label="Nazad na poruke" title="Nazad na poruke" className="grid size-10 shrink-0 place-items-center text-navy-500 transition-colors hover:text-icon-hover">
+          <Link href="/dashboard/poruke" aria-label={t("Nazad na poruke")} title={t("Nazad na poruke")} className="grid size-10 shrink-0 place-items-center text-navy-500 transition-colors hover:text-icon-hover">
             <ArrowLeft className="size-5" aria-hidden />
           </Link>
           <Avatar name={thread.other_name} image={thread.other.avatar_url} size={40} />
@@ -124,11 +125,11 @@ export function Conversation({ initial }: { initial: Thread }) {
             </Link>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
-            <p className="text-lg font-semibold text-navy-950 tabular-nums">{formatKm(offer.price_km)}</p>
+            <p className="text-lg font-semibold text-navy-950 tabular-nums">{t.km(offer.price_km)}</p>
             {offer.agreed_date ? (
               <p className="flex items-center gap-1.5 text-sm font-medium text-accent-ink">
                 <CalendarCheck className="size-4" aria-hidden />
-                {formatDate(offer.agreed_date)}
+                {t.date(offer.agreed_date)}
               </p>
             ) : (
               <OfferBadge status={offer.status} />
@@ -147,10 +148,10 @@ export function Conversation({ initial }: { initial: Thread }) {
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
           >
             <div className="p-4 sm:p-5">
-              <ol className="flex flex-col" aria-label="Poruke">
+              <ol className="flex flex-col" aria-label={t("Poruke")}>
                 {thread.messages.map((m, i, all) => (
                   <Fragment key={m.id}>
-                    {(i === 0 || dayOf(all[i - 1].created_at) !== dayOf(m.created_at)) && <DayLine>{dayLabel(m.created_at)}</DayLine>}
+                    {(i === 0 || dayOf(all[i - 1].created_at) !== dayOf(m.created_at)) && <DayLine>{dayLabel(t, m.created_at)}</DayLine>}
                     <MessageItem
                       message={m}
                       follows={sameGroup(all[i - 1], m)}
@@ -162,7 +163,7 @@ export function Conversation({ initial }: { initial: Thread }) {
                   </Fragment>
                 ))}
                 {sending.map((m) => (
-                  <Bubble key={`s${m.key}`} mine body={m.body} note="Šalje se" />
+                  <Bubble key={`s${m.key}`} mine body={m.body} note={t("Šalje se")} />
                 ))}
               </ol>
             </div>
@@ -171,7 +172,7 @@ export function Conversation({ initial }: { initial: Thread }) {
             <button
               type="button"
               onClick={() => list.current!.scrollTo({ top: list.current!.scrollHeight, behavior: "smooth" })}
-              aria-label="Na najnoviju poruku"
+              aria-label={t("Na najnoviju poruku")}
               className="absolute bottom-3 left-1/2 grid size-9 -translate-x-1/2 place-items-center rounded-full border border-navy-200 bg-card text-navy-700 transition-colors hover:text-icon-hover"
             >
               <ArrowDown className="size-4" aria-hidden />
@@ -190,16 +191,16 @@ export function Conversation({ initial }: { initial: Thread }) {
                 <button
                   type="button"
                   onClick={() => setProposing(true)}
-                  title={`Izaberi dan i cijenu, a ${thread.other_name} potvrdi jednim klikom`}
+                  title={t("Izaberi dan i cijenu, a {name} potvrdi jednim klikom", { name: thread.other_name })}
                   className="flex h-9 items-center gap-2 rounded-full bg-accent-50 px-4 text-sm font-semibold text-accent-ink transition-colors hover:bg-accent-500 hover:text-white"
                 >
                   <Handshake className="size-4" aria-hidden />
-                  Dogovori se
+                  {t("Dogovori se")}
                 </button>
               )}
             </Composer>
           ) : (
-            <p className="py-1 text-sm text-navy-500">{offer.status === "accepted" ? "Razgovor je zatvoren jer je druga strana obrisala nalog." : "Razgovor je zatvoren jer ponuda više nije aktivna."}</p>
+            <p className="py-1 text-sm text-navy-500">{t(offer.status === "accepted" ? "Razgovor je zatvoren jer je druga strana obrisala nalog." : "Razgovor je zatvoren jer ponuda više nije aktivna.")}</p>
           )}
         </div>
       </div>
@@ -207,14 +208,14 @@ export function Conversation({ initial }: { initial: Thread }) {
       <PersonPanel thread={thread} requestHref={requestHref}>
         {thread.as_customer && offer.status === "pending" && (
           <ConfirmButton
-            label="Odbij ponudu"
-            question="Prevoznik više neće moći poslati ponudu, a razgovor se zatvara."
-            confirm="Da, odbij"
+            label={t("Odbij ponudu")}
+            question={t("Prevoznik više neće moći poslati ponudu, a razgovor se zatvara.")}
+            confirm={t("Da, odbij")}
             busy={pending}
             onConfirm={() => act(() => rejectOffer(offer.id))}
           />
         )}
-        <ReportButton target="offer" id={offer.id} label={thread.as_customer ? "Prijavi prevoznika" : "Prijavi korisnika"} />
+        <ReportButton target="offer" id={offer.id} label={t(thread.as_customer ? "Prijavi prevoznika" : "Prijavi korisnika")} />
       </PersonPanel>
     </div>
   );
@@ -236,6 +237,7 @@ function MessageItem({
   busy: boolean;
   onAnswer: (answer: "accept" | "decline") => void;
 }) {
+  const t = useT();
   if (m.kind === "system") {
     return (
       <li className="self-center px-3 pt-3 text-center text-xs text-navy-500">
@@ -251,31 +253,31 @@ function MessageItem({
       <li className={`mt-3 flex flex-col gap-4 rounded-[1.125rem] border p-4 sm:p-5 ${agreed ? "border-accent-300" : waiting ? "border-accent-500" : "border-navy-100 opacity-60"}`}>
         <p className="flex items-center gap-2 text-sm font-medium text-navy-500">
           <Handshake className="size-4 text-accent-ink" aria-hidden />
-          {m.mine ? "Tvoj prijedlog dogovora" : `${other.name} predlaže dogovor`}
+          {m.mine ? t("Tvoj prijedlog dogovora") : t("{name} predlaže dogovor", { name: other.name })}
           <span className="ml-auto shrink-0 text-xs text-navy-400 tabular-nums">{clock(m.created_at)}</span>
         </p>
         <dl className="grid grid-cols-2 gap-4">
           <div>
-            <dt className={labelClass}>Cijena</dt>
-            <dd className="text-lg font-semibold text-navy-950 sm:text-2xl tabular-nums">{formatKm(m.price_km ?? 0)}</dd>
+            <dt className={labelClass}>{t("Cijena")}</dt>
+            <dd className="text-lg font-semibold text-navy-950 sm:text-2xl tabular-nums">{t.km(m.price_km ?? 0)}</dd>
           </div>
           <div>
-            <dt className={labelClass}>Datum prevoza</dt>
-            <dd className="text-lg font-semibold text-navy-950 sm:text-2xl tabular-nums">{m.transport_date && formatDate(m.transport_date)}</dd>
+            <dt className={labelClass}>{t("Datum prevoza")}</dt>
+            <dd className="text-lg font-semibold text-navy-950 sm:text-2xl tabular-nums">{m.transport_date && t.date(m.transport_date)}</dd>
           </div>
         </dl>
         {waiting && !m.mine ? (
           <div className="flex flex-wrap items-center gap-5 border-t border-navy-100 pt-4">
             <Button type="button" onClick={() => onAnswer("accept")} loading={busy}>
-              Potvrđujem dogovor
+              {t("Potvrđujem dogovor")}
             </Button>
             <button type="button" onClick={() => onAnswer("decline")} disabled={busy} className="text-sm font-medium text-navy-500 hover:text-hot-ink disabled:opacity-50">
-              Odbij
+              {t("Odbij")}
             </button>
           </div>
         ) : (
           <p className={`text-sm font-medium ${agreed ? "text-accent-ink" : "text-navy-500"}`}>
-            {waiting ? `Čeka da ${other.name} potvrdi.` : PROPOSAL_STATUS[m.proposal_status ?? "pending"]}
+            {waiting ? t("Čeka da {name} potvrdi.", { name: other.name }) : t(PROPOSAL_STATUS[m.proposal_status ?? "pending"])}
           </p>
         )}
       </li>
@@ -285,7 +287,7 @@ function MessageItem({
   return <Bubble mine={m.mine} body={m.body} follows={follows} note={ends ? clock(m.created_at) : undefined} photo={<Avatar name={other.name} image={other.avatar_url} size={28} />} />;
 }
 
-const WEEKDAYS = ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"];
+const WEEKDAYS = [msg("Ned"), msg("Pon"), msg("Uto"), msg("Sri"), msg("Čet"), msg("Pet"), msg("Sub")];
 
 /** Every day from `from` to `to` ("YYYY-MM-DD"), at most a month of them */
 function daysBetween(from: string, to: string) {
@@ -302,7 +304,8 @@ function daysBetween(from: string, to: string) {
 
 /** "Agree": pick one of the request's days and confirm the price; the other side confirms with one click */
 function ProposalForm({ thread, busy, onClose, onSubmit }: { thread: Thread; busy: boolean; onClose: () => void; onSubmit: (price: number, day: string) => void }) {
-  const [price, setPrice] = useState(formatNumber(thread.offer.price_km));
+  const t = useT();
+  const [price, setPrice] = useState(t.number(thread.offer.price_km));
   const days = daysBetween(thread.date_from, thread.date_to);
   const [day, setDay] = useState(days.length === 1 ? days[0] : "");
   const [problem, setProblem] = useState("");
@@ -313,15 +316,15 @@ function ProposalForm({ thread, busy, onClose, onSubmit }: { thread: Thread; bus
       onSubmit={(e) => {
         e.preventDefault();
         const value = parsePrice(price);
-        if (!day) return setProblem("Izaberi dan prevoza.");
-        if (!value) return setProblem("Upiši cijenu u KM, npr. 250.");
+        if (!day) return setProblem(t("Izaberi dan prevoza."));
+        if (!value) return setProblem(t("Upiši cijenu u KM, npr. 250."));
         setProblem("");
         onSubmit(value, day);
       }}
     >
-      <p className="text-sm text-navy-600">Izaberi dan i cijenu. Dogovor važi kad {thread.other_name} potvrdi.</p>
+      <p className="text-sm text-navy-600">{t("Izaberi dan i cijenu. Dogovor važi kad {name} potvrdi.", { name: thread.other_name })}</p>
       <fieldset className="flex flex-col gap-3">
-        <legend className={`mb-3 ${labelClass}`}>Koji dan?</legend>
+        <legend className={`mb-3 ${labelClass}`}>{t("Koji dan?")}</legend>
         <div className="flex flex-wrap gap-2">
           {days.map((d) => {
             const date = new Date(`${d}T12:00:00`);
@@ -331,10 +334,8 @@ function ProposalForm({ thread, busy, onClose, onSubmit }: { thread: Thread; bus
                 className="flex min-w-16 cursor-pointer flex-col items-center rounded-xl border border-navy-100 px-3 py-2 text-navy-700 hover:border-navy-300 has-[:checked]:border-accent-500 has-[:checked]:bg-accent-500 has-[:checked]:text-white has-[:focus-visible]:outline-2"
               >
                 <input type="radio" name="proposal-day" value={d} checked={day === d} onChange={() => setDay(d)} className="sr-only" />
-                <span className="text-xs">{WEEKDAYS[date.getDay()]}</span>
-                <span className="font-semibold tabular-nums">
-                  {date.getDate()}.{date.getMonth() + 1}.
-                </span>
+                <span className="text-xs">{t(WEEKDAYS[date.getDay()])}</span>
+                <span className="font-semibold tabular-nums">{t.lang === "en" ? t.date(d).slice(0, -5) : `${date.getDate()}.${date.getMonth() + 1}.`}</span>
               </label>
             );
           })}
@@ -342,7 +343,7 @@ function ProposalForm({ thread, busy, onClose, onSubmit }: { thread: Thread; bus
       </fieldset>
       <div className="flex max-w-xs flex-col gap-1">
         <label htmlFor="proposal-price" className={labelClass}>
-          Cijena
+          {t("Cijena")}
         </label>
         <div className="relative">
           <input id="proposal-price" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} className={`${inputClass} pr-10 text-2xl font-semibold`} />
@@ -352,10 +353,10 @@ function ProposalForm({ thread, busy, onClose, onSubmit }: { thread: Thread; bus
       {problem && <p className="text-sm text-hot-ink">{problem}</p>}
       <div className="flex flex-wrap items-center gap-5">
         <Button type="submit" loading={busy}>
-          Pošalji na potvrdu
+          {t("Pošalji na potvrdu")}
         </Button>
         <button type="button" onClick={onClose} className="text-sm font-medium text-navy-500 hover:text-navy-950">
-          Odustani
+          {t("Odustani")}
         </button>
       </div>
     </form>

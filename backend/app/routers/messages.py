@@ -14,8 +14,9 @@ from sqlalchemy.orm import Session
 
 from app import limits
 from app.auth import AuthUser
-from app.chat import day, system_message
+from app.chat import system_message
 from app.db import get_db
+from app.i18n import T, asked, for_reader
 from app.models import Message, MessageKind, Offer, OfferStatus, Profile, ProposalStatus, RequestStatus, TransportRequest
 from app.notify import Mail, notify
 from app.ratings import rating_stats
@@ -48,7 +49,7 @@ def other_names(db: Session, offers: list[Offer], viewer_id: str) -> dict[int, s
     """Per offer: the carrier's name for the customer, the customer's first name for the carrier."""
     users = auth_users(db, [o.request.customer_id for o in offers])
     return {
-        o.id: (o.carrier.display_name or "Prevoznik")
+        o.id: for_reader(o.carrier.display_name or "Prevoznik")
         if is_customer(o, viewer_id)
         else first_name(users[o.request.customer_id])
         for o in offers
@@ -87,7 +88,11 @@ def waiting_proposal(db: Session, offer_id: int) -> Message | None:
 
 
 def message_out(message: Message, viewer_id: str) -> MessageOut:
-    return MessageOut.model_validate(message).model_copy(update={"mine": message.sender_id == viewer_id})
+    body = message.body
+    if message.kind == MessageKind.SYSTEM and asked() == "en":
+        # Lines from before there was English have only ours; the fixed ones are still found
+        body = message.body_en or for_reader(body)
+    return MessageOut.model_validate(message).model_copy(update={"mine": message.sender_id == viewer_id, "body": body})
 
 
 def unread_counts(db: Session, user_id: str) -> dict[int, int]:
@@ -202,7 +207,7 @@ def propose(offer_id: int, data: ProposalIn, user: AuthUser, db: Session = Depen
         raise HTTPException(status.HTTP_409_CONFLICT, "Tvoj prijedlog čeka odgovor druge strane.")
     first, last = window(offer.request)
     if not first <= data.transport_date <= last:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Datum mora biti između {day(first)} i {day(last)}")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, T("Datum mora biti između {first} i {last}", first=first, last=last))
     limits.check(db, user.id, "proposal")
     db.execute(
         update(Message)
@@ -219,9 +224,9 @@ def propose(offer_id: int, data: ProposalIn, user: AuthUser, db: Session = Depen
         proposal_status=ProposalStatus.PENDING,
     )
     db.add(proposal)
-    notify(db, other_side(offer, user.id), "proposal", f"Novi prijedlog: {data.price_km} KM, {day(data.transport_date)}", f"/dashboard/poruke/{offer.id}",
-           f"{offer.request.pickup_city} → {offer.request.dropoff_city}. Potvrdi ili predloži drugo.",
-           Mail(route=(offer.request.pickup_city, offer.request.dropoff_city), facts=[("Cijena", f"{data.price_km} KM"), ("Datum prevoza", day(data.transport_date))],
+    notify(db, other_side(offer, user.id), "proposal", T("Novi prijedlog: {price} KM, {day}", price=data.price_km, day=data.transport_date), f"/dashboard/poruke/{offer.id}",
+           T("{route}. Potvrdi ili predloži drugo.", route=f"{offer.request.pickup_city} → {offer.request.dropoff_city}"),
+           Mail(route=(offer.request.pickup_city, offer.request.dropoff_city), facts=[("Cijena", f"{data.price_km} KM"), ("Datum prevoza", T("{day}", day=data.transport_date))],
                 text="Druga strana čeka tvoj odgovor. Potvrdi jednim klikom ili predloži nešto drugo."))
     db.commit()
     return message_out(proposal, user.id)
@@ -257,11 +262,12 @@ def accept_proposal(message_id: int, user: AuthUser, db: Session = Depends(get_d
     offer.price_km = proposal.price_km
     offer.agreed_date = proposal.transport_date
     offer.request.status = RequestStatus.AGREED
-    system_message(db, offer.id, f"Dogovoreno: {proposal.price_km} KM, {day(proposal.transport_date)}", user.id)
+    agreed = T("Dogovoreno: {price} KM, {day}", price=proposal.price_km, day=proposal.transport_date)
+    system_message(db, offer.id, agreed, user.id)
     route = f"{offer.request.pickup_city} → {offer.request.dropoff_city}"
-    notify(db, proposal.sender_id, "agreed", f"Dogovoreno: {proposal.price_km} KM, {day(proposal.transport_date)}", f"/dashboard/poruke/{offer.id}",
-           f"{route}. Kontakt druge strane je sad vidljiv.",
-           Mail(route=(offer.request.pickup_city, offer.request.dropoff_city), facts=[("Cijena", f"{proposal.price_km} KM"), ("Datum prevoza", day(proposal.transport_date))],
+    notify(db, proposal.sender_id, "agreed", agreed, f"/dashboard/poruke/{offer.id}",
+           T("{route}. Kontakt druge strane je sad vidljiv.", route=route),
+           Mail(route=(offer.request.pickup_city, offer.request.dropoff_city), facts=[("Cijena", f"{proposal.price_km} KM"), ("Datum prevoza", T("{day}", day=proposal.transport_date))],
                 text="Obje strane su potvrdile. U razgovoru sada vidiš kontakt druge strane."))
     others = db.scalars(select(Offer).where(Offer.request_id == offer.request_id, Offer.id != offer.id, Offer.status == OfferStatus.PENDING))
     for other in others:

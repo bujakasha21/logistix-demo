@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { useT } from "#i18n";
 import { BackLink } from "@/components/dashboard/BackLink";
 import { REPORT_REASONS, type AdminReportDetail, type ReportFacts, type ReportedMessage } from "@/lib/admin";
 import { requireAdmin } from "@/lib/admin-data";
 import { formatNumber, plural } from "@/lib/format";
 import { PROPOSAL_STATUS, messageTime } from "@/lib/messages";
-import { formatKm } from "@/lib/offers";
-import { formatDate } from "@/lib/requests";
+import { getT } from "@/lib/i18n/server";
 import { ApiError, apiFetch } from "@/lib/session";
 import { ReportBadge } from "../ReportRow";
 import { CloseReport } from "./CloseReport";
@@ -20,6 +20,7 @@ const SOURCE = { profile: "s profila prevoznika", request: "sa zahtjeva", conver
 /** One report: what was written, both conversations, what the app knows about both, and the decision */
 export default async function Page({ params }: PageProps<"/dashboard/admin/prijave/[id]">) {
   const { id } = await params;
+  const t = await getT();
   await requireAdmin(`/dashboard/admin/prijave/${id}`);
   const r = await apiFetch<AdminReportDetail>(`/admin/reports/${encodeURIComponent(id)}`).catch((error) => {
     if (error instanceof ApiError && (error.status === 404 || error.status === 422)) notFound();
@@ -40,9 +41,9 @@ export default async function Page({ params }: PageProps<"/dashboard/admin/prija
           <section className="card flex flex-col gap-4 p-5 sm:p-6">
             <p className="text-lg wrap-anywhere whitespace-pre-line text-navy-950">{r.details}</p>
             <p className="text-sm text-navy-500">
-              {r.reporter.name} prijavljuje: {r.subject.name}. Poslano {formatDate(r.created_at)} {SOURCE[r.source]}
+              {r.reporter.name} prijavljuje: {r.subject.name}. Poslano {t.date(r.created_at)} {SOURCE[r.source]}
               {r.route && `, ${r.route}`}
-              {r.agreed_date && `. Dogovoreno: ${formatKm(r.agreed_km ?? 0)}, ${formatDate(r.agreed_date)}`}
+              {r.agreed_date && `. Dogovoreno: ${t.km(r.agreed_km ?? 0)}, ${t.date(r.agreed_date)}`}
             </p>
             {r.status === "open" && <CloseReport id={r.id} />}
           </section>
@@ -60,6 +61,7 @@ export default async function Page({ params }: PageProps<"/dashboard/admin/prija
 
 /** What they wrote to each other, read only */
 function Transcript({ messages, names }: { messages: ReportedMessage[]; names: { reporter: string; subject: string } }) {
+  const t = useT();
   return (
     <section className="card overflow-hidden">
       <div className="border-b border-navy-100 px-4 py-4 sm:px-5">
@@ -70,11 +72,11 @@ function Transcript({ messages, names }: { messages: ReportedMessage[]; names: {
         {messages.map((m) => (
           <li key={m.id} className="text-sm">
             <p className="text-navy-500">
-              <span className="font-semibold text-navy-950">{m.author ? names[m.author] : "LogistiX"}</span> {messageTime(m.created_at)}
+              <span className="font-semibold text-navy-950">{m.author ? names[m.author] : "LogistiX"}</span> {messageTime(t, m.created_at)}
             </p>
             <p className="mt-0.5 wrap-anywhere whitespace-pre-line text-navy-800">
               {m.kind === "proposal"
-                ? `Prijedlog: ${formatKm(m.price_km ?? 0)}, ${m.transport_date ? formatDate(m.transport_date) : ""} (${PROPOSAL_STATUS[m.proposal_status ?? "pending"].toLowerCase()})`
+                ? `Prijedlog: ${t.km(m.price_km ?? 0)}, ${m.transport_date ? t.date(m.transport_date) : ""} (${PROPOSAL_STATUS[m.proposal_status ?? "pending"].toLowerCase()})`
                 : m.body}
             </p>
           </li>

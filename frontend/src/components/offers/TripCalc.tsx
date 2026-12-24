@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "#i18n";
 import { TYPICAL_FUEL_USE } from "@/lib/analytics";
 import type { Vehicle } from "@/lib/carrier";
-import { formatNumber } from "@/lib/format";
+import type { Lang } from "@/lib/i18n/core";
 import type { RouteLeg } from "@/lib/route";
 import { VEHICLES } from "@/lib/vehicles";
 
@@ -29,8 +30,10 @@ export function duration(minutes: number) {
 
 const litresUse = (v: Vehicle) => (v.fuel_l_per_100km ? Number(v.fuel_l_per_100km) : (TYPICAL_FUEL_USE[v.type] ?? 15));
 
-function parsePrice(raw: string) {
-  const n = Number(raw.replace(/\./g, "").replace(",", ".").trim());
+/** "1.250,50"; in English "1,250.50", where a dot before three digits still counts as thousands */
+function parsePrice(raw: string, lang: Lang) {
+  const text = lang === "en" ? raw.replace(/[.,](?=\d{3}(?!\d))/g, "") : raw.replace(/\./g, "").replace(",", ".");
+  const n = Number(text.trim());
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
 }
 
@@ -39,42 +42,43 @@ function parsePrice(raw: string) {
  * from the base to pickup, the tour, and back to the base.
  */
 export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, marketPrice, marketSamples }: Props) {
+  const t = useT();
   const [vehicleId, setVehicleId] = useState(vehicles[0]?.id ?? null);
-  const [price, setPrice] = useState(offerPrice ? formatNumber(offerPrice) : "");
+  const [price, setPrice] = useState(offerPrice ? t.number(offerPrice) : "");
   const vehicle = vehicles.find((v) => v.id === vehicleId) ?? null;
   const use = vehicle ? litresUse(vehicle) : 15;
   const totalKm = tour.km + (toPickup?.km ?? 0) + (back?.km ?? 0);
   const litres = (totalKm * use) / 100;
   const fuelKm = diesel ? Math.round(litres * diesel.price) : null;
-  const priceKm = parsePrice(price);
+  const priceKm = parsePrice(price, t.lang);
   const left = priceKm !== null && fuelKm !== null ? priceKm - fuelKm : null;
 
   return (
     <section className="card flex flex-col gap-6 p-5 sm:p-6" aria-labelledby="racunica">
       <h2 id="racunica" className="text-xl font-bold text-navy-950">
-        Računica
+        {t("Računica")}
       </h2>
 
       <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
         <div className="flex flex-col gap-0.5">
-          <dt className="text-sm text-navy-500">Tura, putem</dt>
-          <dd className="text-2xl font-semibold text-navy-950 tabular-nums">{formatNumber(tour.km)} km</dd>
-          <dd className="text-xs text-navy-500">oko {duration(tour.minutes)} vožnje</dd>
+          <dt className="text-sm text-navy-500">{t("Tura, putem")}</dt>
+          <dd className="text-2xl font-semibold text-navy-950 tabular-nums">{t.number(tour.km)} km</dd>
+          <dd className="text-xs text-navy-500">{t("oko {time} vožnje", { time: duration(tour.minutes) })}</dd>
         </div>
         {toPickup && (
           <div className="flex flex-col gap-0.5">
-            <dt className="text-sm text-navy-500">Do utovara i nazad</dt>
-            <dd className="text-2xl font-semibold text-navy-950 tabular-nums">{formatNumber(toPickup.km + (back?.km ?? 0))} km</dd>
+            <dt className="text-sm text-navy-500">{t("Do utovara i nazad")}</dt>
+            <dd className="text-2xl font-semibold text-navy-950 tabular-nums">{t.number(toPickup.km + (back?.km ?? 0))} km</dd>
             <dd className="text-xs text-navy-500">
-              {formatNumber(toPickup.km)} km do utovara, {formatNumber(back?.km ?? 0)} km nazad
+              {t("{a} km do utovara, {b} km nazad", { a: t.number(toPickup.km), b: t.number(back?.km ?? 0) })}
             </dd>
           </div>
         )}
         <div className="flex flex-col gap-0.5">
-          <dt className="text-sm text-navy-500">Ukupno</dt>
-          <dd className="text-2xl font-semibold text-navy-950 tabular-nums">{formatNumber(totalKm)} km</dd>
+          <dt className="text-sm text-navy-500">{t("Ukupno")}</dt>
+          <dd className="text-2xl font-semibold text-navy-950 tabular-nums">{t.number(totalKm)} km</dd>
           <dd className="text-xs text-navy-500">
-            oko {duration(tour.minutes + (toPickup?.minutes ?? 0) + (back?.minutes ?? 0))} za volanom
+            {t("oko {time} za volanom", { time: duration(tour.minutes + (toPickup?.minutes ?? 0) + (back?.minutes ?? 0)) })}
           </dd>
         </div>
       </dl>
@@ -82,7 +86,7 @@ export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, m
       <div className="flex flex-col gap-5 rounded-xl bg-navy-50 p-5 sm:p-6">
         {vehicles.length > 1 && (
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm text-navy-500">Vozilo</legend>
+            <legend className="mb-2 text-sm text-navy-500">{t("Vozilo")}</legend>
             <div className="flex flex-wrap gap-2">
               {vehicles.map((v) => (
                 <label
@@ -92,7 +96,7 @@ export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, m
                   }`}
                 >
                   <input type="radio" name="calc-vehicle" className="sr-only" checked={v.id === vehicleId} onChange={() => setVehicleId(v.id)} />
-                  {v.name || VEHICLES[v.type]}
+                  {v.name || t(VEHICLES[v.type])}
                 </label>
               ))}
             </div>
@@ -101,16 +105,16 @@ export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, m
 
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
           <div>
-            <dt className="text-sm text-navy-500">Gorivo</dt>
-            <dd className="text-lg font-semibold text-navy-950 tabular-nums">{fuelKm !== null ? `${formatNumber(fuelKm)} KM` : "—"}</dd>
+            <dt className="text-sm text-navy-500">{t("Gorivo")}</dt>
+            <dd className="text-lg font-semibold text-navy-950 tabular-nums">{fuelKm !== null ? t.km(fuelKm) : "—"}</dd>
             <dd className="text-xs text-navy-500 tabular-nums">
-              {formatNumber(Math.round(litres))} l dizela, {formatNumber(use)} l/100 km
-              {vehicle && !vehicle.fuel_l_per_100km && " (okvirno)"}
+              {t("{litres} l dizela, {use} l/100 km", { litres: t.number(Math.round(litres)), use: t.number(use) })}
+              {vehicle && !vehicle.fuel_l_per_100km && ` ${t("(okvirno)")}`}
             </dd>
           </div>
           <div>
             <label htmlFor="calc-price" className="text-sm text-navy-500">
-              Tvoja cijena
+              {t("Tvoja cijena")}
             </label>
             <div className="flex items-baseline gap-1 border-b border-navy-200 focus-within:border-navy-950">
               <input
@@ -118,7 +122,7 @@ export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, m
                 inputMode="numeric"
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                placeholder="npr. 250"
+                placeholder={t("npr. {n}", { n: 250 })}
                 className="w-full bg-transparent py-0.5 text-lg font-semibold text-navy-950 tabular-nums outline-none placeholder:font-light placeholder:text-navy-300"
               />
               <span className="text-sm text-navy-500">KM</span>
@@ -128,29 +132,31 @@ export function TripCalc({ tour, toPickup, back, vehicles, diesel, offerPrice, m
 
         {left !== null && priceKm !== null && (
           <div className="flex flex-col gap-1 border-t border-navy-100 pt-4">
-            <p className="text-sm text-navy-500">Ostaje poslije goriva</p>
+            <p className="text-sm text-navy-500">{t("Ostaje poslije goriva")}</p>
             <p className={`text-3xl font-semibold tabular-nums ${left < 0 ? "text-hot-ink" : "text-navy-950"}`}>
               {left < 0 && "−"}
-              {formatNumber(Math.abs(left))} KM
+              {t.km(Math.abs(left))}
             </p>
             <p className="text-xs text-navy-500 tabular-nums">
-              {formatNumber(priceKm / Math.max(tour.km, 1), 2)} KM po km ture, {formatNumber(left / Math.max(totalKm, 1), 2)} KM po
-              pređenom km. Putarina, amortizacija i rad nisu uračunati.
+              {t("{a} KM po km ture, {b} KM po pređenom km. Putarina, amortizacija i rad nisu uračunati.", {
+                a: t.number(priceKm / Math.max(tour.km, 1), 2),
+                b: t.number(left / Math.max(totalKm, 1), 2),
+              })}
             </p>
           </div>
         )}
 
         {marketPrice !== null && (
           <p className="border-t border-navy-100 pt-4 text-sm text-navy-700">
-            Za ovoliku udaljenost prevoznici na LogistiX-u su dogovarali oko{" "}
-            <strong className="font-semibold text-navy-950 tabular-nums">{formatNumber(marketPrice)} KM</strong>{" "}
-            <span className="text-navy-500">(prosjek {marketSamples} dogovorenih tura).</span>
+            {t("Za ovoliku udaljenost prevoznici na LogistiX-u su dogovarali oko")}{" "}
+            <strong className="font-semibold text-navy-950 tabular-nums">{t.km(marketPrice)}</strong>{" "}
+            <span className="text-navy-500">{t("(prosjek {n} dogovorenih tura).", { n: marketSamples })}</span>
           </p>
         )}
 
         {diesel && (
           <p className="text-xs text-navy-500">
-            Dizel {formatNumber(diesel.price, 2)} KM/l, prosjek BiH na dan {diesel.day}
+            {t("Dizel {price} KM/l, prosjek BiH na dan {day}", { price: t.number(diesel.price, 2), day: diesel.day })}
           </p>
         )}
       </div>

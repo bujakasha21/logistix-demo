@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.auth import AuthUser
 from app.db import get_db
 from app.deletion import delete_account, my_jobs, waiting_until
+from app.i18n import asked
 from app.models import CarrierProfile, Profile, RequestStatus, Role, TransportRequest, Vehicle
 from app.schemas import DeletedFiles, DeletionStatus, MyStats, ProfileOut, ProfileUpdate, RoleIn
 
@@ -24,6 +25,11 @@ def get_profile(user: AuthUser, db: Session = Depends(get_db)):
     if profile is None:
         # 404 tells the frontend: this user has not picked a role yet
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Profil još nije napravljen.")
+    # Notifications and mails follow the language the person uses
+    if (language := asked()) and language != profile.language:
+        profile.language = language
+        db.commit()
+        db.refresh(profile)
     return profile_out(db, profile)
 
 
@@ -33,7 +39,7 @@ def choose_role(data: RoleIn, user: AuthUser, db: Session = Depends(get_db)):
     if db.get(Profile, user.id) is not None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Uloga je već izabrana.")
 
-    profile = Profile(user_id=user.id, role=data.role)
+    profile = Profile(user_id=user.id, role=data.role, language=asked() or "sr")
     db.add(profile)
     if data.role == Role.CARRIER:
         db.add(CarrierProfile(user_id=user.id))

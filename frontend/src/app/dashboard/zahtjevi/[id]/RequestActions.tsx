@@ -1,12 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useT } from "#i18n";
 import { cancelRequest } from "@/app/dashboard/offer-actions";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import type { RequestStatus } from "@/lib/requests";
 
 /** Customer's own request: change it while no offers came, cancel it until a carrier is chosen */
 export function RequestActions({ id, status, pendingOffers }: { id: number; status: RequestStatus; pendingOffers: number }) {
+  const t = useT();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -26,15 +28,16 @@ export function RequestActions({ id, status, pendingOffers }: { id: number; stat
       {confirming ? (
         <>
           <p className="text-sm text-navy-700">
-            Otkazati zahtjev? Prevoznici ga više neće vidjeti
-            {pendingOffers > 0 && (pendingOffers === 1 ? ", a ponuda koja čeka se odbija" : `, a ${pendingOffers} ponude koje čekaju se odbijaju`)}.
+            {pendingOffers > 1
+              ? t("Otkazati zahtjev? Prevoznici ga više neće vidjeti, a {n} ponude koje čekaju se odbijaju.", { n: pendingOffers })
+              : t(pendingOffers === 1 ? "Otkazati zahtjev? Prevoznici ga više neće vidjeti, a ponuda koja čeka se odbija." : "Otkazati zahtjev? Prevoznici ga više neće vidjeti.")}
           </p>
           <div className="flex flex-wrap items-center gap-5">
             <Button type="button" onClick={cancel} loading={pending} className="bg-hot! text-on-hot! hover:bg-hot/85!">
-              Da, otkaži
+              {t("Da, otkaži")}
             </Button>
             <button type="button" onClick={() => setConfirming(false)} className="text-sm font-medium text-navy-500 hover:text-navy-950">
-              Odustani
+              {t("Odustani##zahtjev")}
             </button>
           </div>
         </>
@@ -42,11 +45,11 @@ export function RequestActions({ id, status, pendingOffers }: { id: number; stat
         <div className="flex flex-wrap items-center gap-5">
           {status === "open" && (
             <ButtonLink href={`/dashboard/zahtjevi/${id}/izmjena`} variant="quiet">
-              Izmijeni
+              {t("Izmijeni")}
             </ButtonLink>
           )}
           <button type="button" onClick={() => setConfirming(true)} className="text-sm font-medium text-navy-500 hover:text-hot-ink">
-            Otkaži zahtjev
+            {t("Otkaži zahtjev")}
           </button>
         </div>
       )}

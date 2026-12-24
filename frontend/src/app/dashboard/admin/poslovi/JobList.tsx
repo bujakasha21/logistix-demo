@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { useT } from "#i18n";
 import { Badge, PrivateTag } from "@/components/offers/parts";
 import type { AdminJob } from "@/lib/admin";
 import { plural } from "@/lib/format";
-import { formatKm } from "@/lib/offers";
-import { CATEGORIES, STATUS, formatDate, formatRange } from "@/lib/requests";
+import { CATEGORIES, STATUS } from "@/lib/requests";
 
 const person = "font-medium text-navy-800 hover:underline";
 
 /** Requests as the admin sees them: both sides, the status and the agreed price */
 export function JobList({ jobs }: { jobs: AdminJob[] }) {
+  const t = useT();
   return (
     <ul className="flex flex-col divide-y divide-navy-100">
       {jobs.map((j) => (
@@ -42,12 +43,12 @@ export function JobList({ jobs }: { jobs: AdminJob[] }) {
           </div>
           <div className="shrink-0 text-sm sm:text-right">
             {j.price_km !== null ? (
-              <p className="text-lg font-semibold text-navy-950 tabular-nums">{formatKm(j.price_km)}</p>
+              <p className="text-lg font-semibold text-navy-950 tabular-nums">{t.km(j.price_km)}</p>
             ) : (
               <p className="font-medium text-navy-800">{j.offers ? `${j.offers} ${plural(j.offers, "ponuda", "ponude", "ponuda")}` : "Bez ponuda"}</p>
             )}
-            <p className="text-navy-600 tabular-nums">{j.agreed_date ? formatDate(j.agreed_date) : formatRange(j.transport_date, j.transport_date_to)}</p>
-            <p className="text-xs text-navy-400">Objavljen {formatDate(j.created_at)}</p>
+            <p className="text-navy-600 tabular-nums">{j.agreed_date ? t.date(j.agreed_date) : t.range(j.transport_date, j.transport_date_to)}</p>
+            <p className="text-xs text-navy-400">Objavljen {t.date(j.created_at)}</p>
           </div>
         </li>
       ))}

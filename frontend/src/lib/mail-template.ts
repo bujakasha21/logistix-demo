@@ -2,12 +2,15 @@
 // Notifications (offers, agreements, rides) come from the API and look the same:
 // backend/app/mail_template.py. Change both together.
 
+import type { T } from "./i18n/core";
+
 const FONT = "font-family:Manrope,'Segoe UI',Helvetica,Arial,sans-serif";
 
 const ENTITIES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ENTITIES[c]);
 
 export type MailContent = {
+  t: T;
   greeting: string;
   title: string;
   text: string;
@@ -16,11 +19,11 @@ export type MailContent = {
   note?: string;
 };
 
-export function mailHtml({ greeting, title, text, button, note }: MailContent) {
+export function mailHtml({ t, greeting, title, text, button, note }: MailContent) {
   const url = escape(button.url);
   const small = note ? `<tr><td style="${FONT};padding:0 32px 28px;font-size:13px;line-height:20px;color:#5c6670">${escape(note)}</td></tr>` : "";
   return `<!DOCTYPE html>
-<html lang="sr-Latn">
+<html lang="${t.lang === "en" ? "en" : "sr-Latn"}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escape(title)}</title></head>
 <body style="margin:0;padding:0;background:#f4f6f9">
 <div style="display:none;max-height:0;overflow:hidden">${escape(text)}</div>
@@ -33,7 +36,7 @@ export function mailHtml({ greeting, title, text, button, note }: MailContent) {
 <tr><td style="padding:0 32px 32px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#11468f"><a href="${url}" style="${FONT};display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none">${escape(button.label)}</a></td></tr></table></td></tr>
 ${small}
 </table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="${FONT};padding:20px 32px;font-size:12px;line-height:19px;color:#5c6670">LogistiX, prevoz po Bosni i Hercegovini.<br>Dugme ne radi? Otvori: <a href="${url}" style="color:#11468f;word-break:break-all">${url}</a></td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="${FONT};padding:20px 32px;font-size:12px;line-height:19px;color:#5c6670">${t("LogistiX, prevoz po Bosni i Hercegovini.")}<br>${t("Dugme ne radi? Otvori:")} <a href="${url}" style="color:#11468f;word-break:break-all">${url}</a></td></tr></table>
 </td></tr></table>
 </body></html>`;
 }

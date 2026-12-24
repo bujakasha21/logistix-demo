@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { RequestResetForm } from "@/components/auth/PasswordResetForms";
+import { pageTitle } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Zaboravljena lozinka" };
+export const generateMetadata = pageTitle("Zaboravljena lozinka");
 
 export default function Page() {
   return <RequestResetForm />;

@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "#i18n";
 import { signIn } from "@/lib/auth-client";
 import { Button } from "@/components/ui";
+import { msg } from "@/lib/i18n/core";
 
 type Provider = "google" | "facebook";
 
-const LABELS: Record<Provider, string> = { google: "Nastavi sa Google", facebook: "Nastavi sa Facebook" };
+const LABELS: Record<Provider, string> = { google: msg("Nastavi sa Google"), facebook: msg("Nastavi sa Facebook") };
 
 function ProviderIcon({ provider }: { provider: Provider }) {
   if (provider === "google") {
@@ -27,6 +29,7 @@ function ProviderIcon({ provider }: { provider: Provider }) {
 }
 
 export function SocialButtons({ next, providers }: { next: string; providers: Record<Provider, boolean> }) {
+  const t = useT();
   const [pending, setPending] = useState<Provider | null>(null);
 
   const start = async (provider: Provider) => {
@@ -48,13 +51,15 @@ export function SocialButtons({ next, providers }: { next: string; providers: Re
           onClick={() => start(provider)}
         >
           {pending !== provider && <ProviderIcon provider={provider} />}
-          {LABELS[provider]}
+          {t(LABELS[provider])}
         </Button>
       ))}
       {(!providers.google || !providers.facebook) && process.env.NODE_ENV === "development" && (
         <p className="text-center text-xs text-navy-400">
-          Razvoj: prijava preko {[!providers.google && "Googlea", !providers.facebook && "Facebooka"].filter(Boolean).join(" i ")}{" "}
-          čeka ključeve u <code>.env.local</code>.
+          {t("Razvoj: prijava preko {list} čeka ključeve u", {
+            list: [!providers.google && t("Googlea"), !providers.facebook && t("Facebooka")].filter(Boolean).join(` ${t("i")} `),
+          })}{" "}
+          <code>.env.local</code>.
         </p>
       )}
     </div>

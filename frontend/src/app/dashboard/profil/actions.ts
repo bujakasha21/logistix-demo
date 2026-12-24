@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getT } from "@/lib/i18n/server";
 import type { Role } from "@/lib/profile";
 import { ApiError, apiFetch } from "@/lib/session";
 
@@ -27,7 +28,8 @@ export async function setRideMails(on: boolean): Promise<{ error?: string }> {
   try {
     await apiFetch("/me/carrier-profile", { method: "PATCH", body: JSON.stringify({ ride_mails: on }) });
   } catch {
-    return { error: "Nije sačuvano. Pokušaj ponovo." };
+    const t = await getT();
+    return { error: t("Nije sačuvano. Pokušaj ponovo.") };
   }
   revalidatePath("/dashboard/profil");
   return {};

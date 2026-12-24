@@ -2,10 +2,13 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { useT } from "#i18n";
 import { labelClass } from "@/components/ui";
+import { msg, type T } from "@/lib/i18n/core";
 
 const MONTHS = ["januar", "februar", "mart", "april", "maj", "juni", "juli", "august", "septembar", "oktobar", "novembar", "decembar"];
-const DAYS = ["Po", "Ut", "Sr", "Če", "Pe", "Su", "Ne"];
+const ENGLISH_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS = [msg("Po"), msg("Ut"), msg("Sr"), msg("Če"), msg("Pe"), msg("Su"), msg("Ne")];
 
 // Dates are "YYYY-MM-DD" strings in local time, so nothing shifts across time zones
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -18,8 +21,10 @@ const addDays = (s: string, n: number) => {
   d.setDate(d.getDate() + n);
   return iso(d);
 };
-const short = (s: string) => `${parse(s).getDate()}. ${MONTHS[parse(s).getMonth()].slice(0, 3)}`;
-const long = (s: string) => `${short(s)} ${parse(s).getFullYear()}.`;
+const monthOf = (t: T, d: Date) => (t.lang === "en" ? ENGLISH_MONTHS : MONTHS)[d.getMonth()];
+/** "20. dec" and "20. dec 2026."; English "20 Dec" and "20 Dec 2026" */
+const short = (t: T, s: string) => `${parse(s).getDate()}${t.lang === "en" ? "" : "."} ${monthOf(t, parse(s)).slice(0, 3)}`;
+const long = (t: T, s: string) => `${short(t, s)} ${parse(s).getFullYear()}${t.lang === "en" ? "" : "."}`;
 
 function monthDays(year: number, month: number) {
   const first = new Date(year, month, 1);
@@ -31,6 +36,7 @@ function monthDays(year: number, month: number) {
 type Range = { from: string; to: string | null };
 
 export function DateRangeInput({ label, hint, min, defaultValue }: { label: string; hint?: string; min: string; defaultValue?: Range }) {
+  const t = useT();
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -75,10 +81,10 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
   const canGoBack = view.year * 12 + view.month > parse(min).getFullYear() * 12 + parse(min).getMonth();
 
   const text = !range
-    ? "Izaberi od – do"
+    ? t("Izaberi od – do")
     : range.to
-      ? `${short(range.from)} – ${long(range.to)}`
-      : long(range.from);
+      ? `${short(t, range.from)} – ${long(t, range.to)}`
+      : long(t, range.from);
 
   return (
     <div ref={box} className="relative flex flex-col gap-1">
@@ -103,9 +109,9 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
         <div className="absolute top-full left-0 z-20 mt-2 w-full min-w-[19rem] rounded-xl bg-surface p-4 shadow-card ring-1 ring-navy-100 sm:w-auto sm:p-5">
           <div className="mb-4 flex flex-wrap gap-2">
             {[
-              { label: "Što prije", from: min, to: addDays(min, 2) },
-              { label: "Ovaj vikend", from: saturday, to: addDays(saturday, 1) },
-              { label: "Sljedećih 7 dana", from: min, to: addDays(min, 6) },
+              { label: t("Što prije"), from: min, to: addDays(min, 2) },
+              { label: t("Ovaj vikend"), from: saturday, to: addDays(saturday, 1) },
+              { label: t("Sljedećih 7 dana"), from: min, to: addDays(min, 6) },
             ].map((q) => (
               <button
                 key={q.label}
@@ -125,19 +131,19 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
                 <div key={n} className={n === 1 ? "hidden sm:block" : ""}>
                   <div className="mb-3 flex h-8 items-center justify-between">
                     {n === 0 ? (
-                      <button type="button" onClick={() => shift(-1)} disabled={!canGoBack} aria-label="Prethodni mjesec" className="rounded-full grid size-8 place-items-center text-navy-500 hover:bg-navy-50 disabled:opacity-30">
+                      <button type="button" onClick={() => shift(-1)} disabled={!canGoBack} aria-label={t("Prethodni mjesec")} className="rounded-full grid size-8 place-items-center text-navy-500 hover:bg-navy-50 disabled:opacity-30">
                         <ChevronLeft className="size-4" />
                       </button>
                     ) : (
                       <span className="size-8" />
                     )}
                     <p className="text-sm font-semibold text-navy-950 capitalize">
-                      {MONTHS[d.getMonth()]} {d.getFullYear()}
+                      {monthOf(t, d)} {d.getFullYear()}
                     </p>
                     <button
                       type="button"
                       onClick={() => shift(1)}
-                      aria-label="Sljedeći mjesec"
+                      aria-label={t("Sljedeći mjesec")}
                       className={`rounded-full grid size-8 place-items-center text-navy-500 hover:bg-navy-50 ${n === 0 ? "sm:invisible" : ""}`}
                     >
                       <ChevronRight className="size-4" />
@@ -146,7 +152,7 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
                   <div className="grid grid-cols-7 text-center text-xs text-navy-400">
                     {DAYS.map((day) => (
                       <span key={day} className="pb-2">
-                        {day}
+                        {t(day)}
                       </span>
                     ))}
                   </div>
@@ -164,7 +170,7 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
                             onClick={() => pick(day)}
                             onMouseEnter={() => setHover(day)}
                             aria-pressed={edge}
-                            aria-label={long(day)}
+                            aria-label={long(t, day)}
                             className={`size-9 text-sm tabular-nums transition-colors disabled:text-navy-200 ${
                               edge ? "bg-accent-500 font-semibold text-white" : "text-navy-800 hover:bg-navy-100"
                             } ${day === min && !edge ? "font-semibold text-accent-ink" : ""}`}
@@ -181,15 +187,15 @@ export function DateRangeInput({ label, hint, min, defaultValue }: { label: stri
           </div>
 
           <div className="mt-4 flex items-center justify-between text-sm">
-            <p className="text-navy-500">{range && !range.to ? "Izaberi i krajnji dan ili zatvori" : " "}</p>
+            <p className="text-navy-500">{range && !range.to ? t("Izaberi i krajnji dan ili zatvori") : " "}</p>
             <div className="flex gap-4">
               {range && (
                 <button type="button" onClick={() => setRange(null)} className="font-medium text-navy-500 hover:text-navy-950">
-                  Očisti
+                  {t("Očisti")}
                 </button>
               )}
               <button type="button" onClick={() => setOpen(false)} className="font-semibold text-navy-950">
-                Gotovo
+                {t("Gotovo")}
               </button>
             </div>
           </div>

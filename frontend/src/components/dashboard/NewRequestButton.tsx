@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { useT } from "#i18n";
 
 /** A circle with a plus; on hover or keyboard focus the plus turns and the button slides open to its name */
 export function NewRequestButton() {
+  const t = useT();
   return (
     <Link
       href="/dashboard/zahtjevi/novi"
-      aria-label="Novi zahtjev"
+      aria-label={t("Novi zahtjev")}
       className="group inline-flex h-10 items-center rounded-full bg-accent-500 text-sm font-semibold text-white transition-colors duration-300 hover:bg-accent-600"
     >
       <span className="grid size-10 shrink-0 place-items-center">
@@ -18,7 +20,7 @@ export function NewRequestButton() {
         aria-hidden
       >
         <span className="overflow-hidden whitespace-nowrap">
-          <span className="pr-5">Novi zahtjev</span>
+          <span className="pr-5">{t("Novi zahtjev")}</span>
         </span>
       </span>
     </Link>

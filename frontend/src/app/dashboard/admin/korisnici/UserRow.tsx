@@ -3,15 +3,16 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { BadgeCheck, Ban, ShieldCheck } from "lucide-react";
+import { useT } from "#i18n";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { Badge } from "@/components/offers/parts";
 import { Alert, Button, inputClass } from "@/components/ui";
 import type { AdminUser } from "@/lib/admin";
-import { formatDate } from "@/lib/requests";
 import { blockUser, unblockUser, verifyCarrier } from "../actions";
 
 /** One account: who it is, what it did, and the admin's actions on it */
 export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
+  const t = useT();
   const [blocking, setBlocking] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
@@ -56,13 +57,13 @@ export function UserRow({ user, self }: { user: AdminUser; self: boolean }) {
             {c?.display_name && user.name && c.display_name !== user.name ? `, ${user.name}` : ""}
           </p>
           <p className="mt-1 text-xs text-navy-400">
-            Od {formatDate(user.created_at)}, {user.requests} zahtjeva, {user.offers} ponuda
+            Od {t.date(user.created_at)}, {user.requests} zahtjeva, {user.offers} ponuda
             {c?.base_city ? `, baza ${c.base_city}` : ""}
             {c && c.setup_step < 4 ? ", profil prevoznika nije završen" : ""}
           </p>
           {user.blocked_at && (
             <p className="mt-1 text-sm text-hot-ink">
-              Blokiran {formatDate(user.blocked_at)}: {user.blocked_reason}
+              Blokiran {t.date(user.blocked_at)}: {user.blocked_reason}
             </p>
           )}
         </div>

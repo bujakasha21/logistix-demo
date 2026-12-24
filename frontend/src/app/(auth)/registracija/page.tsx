@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth/AuthForm";
 import { enabledProviders } from "@/lib/auth";
+import { pageTitle } from "@/lib/i18n/server";
 import { safeNext } from "@/lib/redirect";
 import { getSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Registracija" };
+export const generateMetadata = pageTitle("Registracija");
 
 export default async function Page({ searchParams }: PageProps<"/registracija">) {
   const params = await searchParams;

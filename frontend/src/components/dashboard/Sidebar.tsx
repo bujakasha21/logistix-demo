@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, PanelLeft } from "lucide-react";
+import { useT } from "#i18n";
 import { Logo } from "@/components/ui";
 import { ProfileMenu } from "./ProfileMenu";
 import { UnreadCount } from "./UnreadCount";
@@ -35,8 +36,9 @@ export function SidebarProvider({ initial, children }: { initial: boolean; child
 }
 
 export function SidebarTrigger() {
+  const t = useT();
   const { collapsed, toggle } = use(SidebarContext);
-  const label = collapsed ? "Proširi meni" : "Skupi meni";
+  const label = t(collapsed ? "Proširi meni" : "Skupi meni");
   return (
     <button
       type="button"
@@ -54,6 +56,7 @@ export function SidebarTrigger() {
 
 /** Desktop menu. Folding only narrows it: icons keep their place, and everything beside them fades */
 export function SideNav({ area, unread, name, image }: { area: Area; unread: number; name: string; image: string | null }) {
+  const t = useT();
   const { collapsed } = use(SidebarContext);
   const fade = `transition-opacity duration-200 motion-reduce:transition-none ${collapsed ? "opacity-0" : "opacity-100"}`;
   return (
@@ -65,7 +68,7 @@ export function SideNav({ area, unread, name, image }: { area: Area; unread: num
     >
       <div className="-mx-3 flex h-[4.5rem] shrink-0 items-center overflow-hidden border-b border-white/10 px-[1.3125rem]">
         {collapsed ? (
-          <Link href="/" aria-label="LogistiX, početna" className="rounded-md grid size-6 shrink-0 place-items-center bg-accent-500 font-extrabold text-white">
+          <Link href="/" aria-label={t("LogistiX, početna")} className="rounded-md grid size-6 shrink-0 place-items-center bg-accent-500 font-extrabold text-white">
             X
           </Link>
         ) : (
@@ -73,11 +76,11 @@ export function SideNav({ area, unread, name, image }: { area: Area; unread: num
         )}
       </div>
 
-      <nav aria-label="Glavni meni" className="flex flex-1 flex-col gap-5 py-5">
+      <nav aria-label={t("Glavni meni")} className="flex flex-1 flex-col gap-5 py-5">
         {GROUPS[area].map((group) => (
-          <div key={group.label} role="group" aria-label={group.label} className="flex flex-col gap-0.5">
+          <div key={group.label} role="group" aria-label={t(group.label)} className="flex flex-col gap-0.5">
             <p aria-hidden className={`mb-1 truncate px-3 text-xs font-medium text-white/50 ${fade}`}>
-              {group.label}
+              {t(group.label)}
             </p>
             {group.hrefs.map((href) => {
               const item = NAV[area].find((i) => i.href === href)!;
@@ -95,6 +98,7 @@ export function SideNav({ area, unread, name, image }: { area: Area; unread: num
 }
 
 function SideItem({ item, unread, collapsed, fade }: { item: NavItem; unread: number; collapsed: boolean; fade: string }) {
+  const t = useT();
   const pathname = usePathname();
   const view = useSearchParams().get("prikaz");
   const [open, setOpen] = useState(true);
@@ -113,14 +117,14 @@ function SideItem({ item, unread, collapsed, fade }: { item: NavItem; unread: nu
           {/* Folded: a dot stands in for the number */}
           {unread > 0 && collapsed && <span aria-hidden className="absolute -top-1 -right-1 size-2 rounded-full bg-signal" />}
         </span>
-        <span className={`min-w-0 flex-1 truncate ${fade}`}>{item.label}</span>
+        <span className={`min-w-0 flex-1 truncate ${fade}`}>{t(item.label)}</span>
         <span className={fade}>
           <UnreadCount count={unread} />
         </span>
       </Link>
       {collapsed && (
         <span aria-hidden className="pointer-events-none absolute top-1/2 left-full ml-5 -translate-y-1/2 rounded-lg bg-brand px-3 py-1.5 text-sm font-medium whitespace-nowrap text-white opacity-0 transition-opacity peer-hover:opacity-100 peer-focus-visible:opacity-100">
-          {item.label}
+          {t(item.label)}
         </span>
       )}
 
@@ -131,7 +135,7 @@ function SideItem({ item, unread, collapsed, fade }: { item: NavItem; unread: nu
               type="button"
               onClick={() => setOpen((o) => !o)}
               aria-expanded={open}
-              aria-label={`${open ? "Sakrij" : "Prikaži"} podmeni: ${item.label}`}
+              aria-label={t(open ? "Sakrij podmeni: {name}" : "Prikaži podmeni: {name}", { name: t(item.label) })}
               className="absolute top-0 right-0 grid size-10 place-items-center text-white/50 hover:text-white"
             >
               <ChevronRight className={`size-4 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-90" : ""}`} strokeWidth={1.75} aria-hidden />
@@ -146,7 +150,7 @@ function SideItem({ item, unread, collapsed, fade }: { item: NavItem; unread: nu
                     aria-current={pathname === item.href && view === sub.view ? "page" : undefined}
                     className="flex h-9 items-center truncate px-3 text-sm whitespace-nowrap text-white/60 transition-colors hover:bg-white/8 hover:text-white aria-[current=page]:font-semibold aria-[current=page]:text-white"
                   >
-                    {sub.label}
+                    {t(sub.label)}
                   </Link>
                 </li>
               ))}

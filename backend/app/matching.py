@@ -4,9 +4,10 @@ from datetime import date
 from math import asin, cos, radians, sin, sqrt
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, contains_eager, selectinload
 
 from app.chat import days
+from app.i18n import T
 from app.models import CarrierProfile, EmptyTrip, Profile, RequestCategory, Role, TransportRequest, VehicleType
 from app.notify import Mail, notify
 
@@ -75,7 +76,7 @@ def announce(db: Session, request: TransportRequest) -> None:
     carriers = db.scalars(
         select(CarrierProfile)
         .join(Profile)
-        .options(selectinload(CarrierProfile.vehicles))
+        .options(contains_eager(CarrierProfile.profile), selectinload(CarrierProfile.vehicles))
         .where(
             Profile.role == Role.CARRIER,
             Profile.blocked_at.is_(None),
@@ -98,23 +99,23 @@ def announce(db: Session, request: TransportRequest) -> None:
         by_mail = carrier.ride_mails and mails < MAX_MAILS
         mails += by_mail
         if trip := trips.get(carrier.user_id):
-            title = "Tura na tvom putu"
-            where = f"na putu {trip.from_city} → {trip.to_city}"
-            fact = ("Tvoja vožnja", f"{trip.from_city} → {trip.to_city}")
+            title = "Hitno, tura na tvom putu: {route}" if request.urgent else "Tura na tvom putu: {route}"
+            way = f"{trip.from_city} → {trip.to_city}"
+            where = T("na putu {trip}", trip=way)
+            fact = ("Tvoja vožnja", way)
             text = "Ova tura je na putu koji si najavio/la kao prazan. Pogledaj detalje i pošalji svoju cijenu."
         else:
-            title = "Nova tura"
-            where = "u tvom mjestu" if km < 1 else f"{round(km)} km od tebe"
+            title = "Hitno, nova tura: {route}" if request.urgent else "Nova tura: {route}"
+            where = "u tvom mjestu" if km < 1 else T("{km} km od tebe", km=round(km))
             fact = ("Udaljenost", where)
             text = "Neko u tvom krugu traži prevoz. Pogledaj detalje i pošalji svoju cijenu."
         if request.urgent:
-            title = f"Hitno, {title[0].lower()}{title[1:]}"
-            text = f"Korisniku je prevoz hitan. {text}"
+            text = T("Korisniku je prevoz hitan. {text}", text=text)
         mail = Mail(
             route=(request.pickup_city, request.dropoff_city),
             facts=[("Kada", days(request)), fact],
             text=text,
             note=TURN_OFF,
         )
-        notify(db, carrier.user_id, "new_ride", f"{title}: {request.pickup_city} → {request.dropoff_city}", f"/dashboard/ture/{request.id}",
-               f"{days(request)}, {where}. Pogledaj i pošalji ponudu.", mail if by_mail else None)
+        notify(db, carrier.user_id, "new_ride", T(title, route=f"{request.pickup_city} → {request.dropoff_city}"), f"/dashboard/ture/{request.id}",
+               T("{days}, {where}. Pogledaj i pošalji ponudu.", days=days(request), where=where), mail if by_mail else None)

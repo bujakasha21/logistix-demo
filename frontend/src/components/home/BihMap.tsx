@@ -1,3 +1,4 @@
+import { useT } from "#i18n";
 import { BIH_CITIES, BIH_OUTLINE, BIH_VIEWBOX } from "@/lib/bih-map";
 
 /**
@@ -6,15 +7,18 @@ import { BIH_CITIES, BIH_OUTLINE, BIH_VIEWBOX } from "@/lib/bih-map";
  * Data: src/lib/bih-map.ts (built by scripts/bih_map.py).
  */
 export function BihMap({ className = "" }: { className?: string }) {
+  const t = useT();
   const { width, height } = BIH_VIEWBOX;
   return (
     <svg
       viewBox={`-40 -30 ${width + 80} ${height + 60}`}
       className={`on-brand ${className}`}
       role="img"
-      aria-label={`Mapa Bosne i Hercegovine sa gradovima: ${BIH_CITIES.filter((c) => c.major)
-        .map((c) => c.name)
-        .join(", ")}`}
+      aria-label={t("Mapa Bosne i Hercegovine sa gradovima: {cities}", {
+        cities: BIH_CITIES.filter((c) => c.major)
+          .map((c) => c.name)
+          .join(", "),
+      })}
     >
       {/* The light edge keeps the shape visible on the dark page background in dark mode */}
       <path d={BIH_OUTLINE} className="fill-brand" stroke="white" strokeOpacity={0.18} strokeWidth={2} strokeLinejoin="round" />

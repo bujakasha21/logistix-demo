@@ -7,13 +7,14 @@ import { PageHeader } from "@/components/dashboard/PageHeader";
 import type { AdminJob } from "@/lib/admin";
 import { getAdminOverview, requireAdmin } from "@/lib/admin-data";
 import { formatNumber, plural } from "@/lib/format";
-import { formatKm } from "@/lib/offers";
+import { getT } from "@/lib/i18n/server";
 import { apiFetch } from "@/lib/session";
 import { JobList } from "./poslovi/JobList";
 
 export const metadata: Metadata = { title: "Administracija" };
 
 export default async function Page() {
+  const t = await getT();
   await requireAdmin();
   const [o, jobs] = await Promise.all([getAdminOverview(), apiFetch<AdminJob[]>("/admin/jobs")]);
   const agreed = o.jobs_done + o.jobs_upcoming;
@@ -23,12 +24,12 @@ export default async function Page() {
       <PageHeader title="Administracija" text="Šta se dešava na LogistiX-u." />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat featured icon={Banknote} label="Promet završenih poslova" value={formatKm(o.done_km)} note={o.upcoming_km ? `još ${formatKm(o.upcoming_km)} dogovoreno` : null} />
+        <Stat featured icon={Banknote} label="Promet završenih poslova" value={t.km(o.done_km)} note={o.upcoming_km ? `još ${t.km(o.upcoming_km)} dogovoreno` : null} />
         <Stat
           icon={CalendarCheck}
           label="Dogovoreni poslovi"
           value={agreed}
-          note={agreed ? `${o.jobs_done} ${plural(o.jobs_done, "završen", "završena", "završenih")}, prosjek ${formatKm(o.avg_job_km ?? 0)}` : "još nijedan"}
+          note={agreed ? `${o.jobs_done} ${plural(o.jobs_done, "završen", "završena", "završenih")}, prosjek ${t.km(o.avg_job_km ?? 0)}` : "još nijedan"}
           href="/dashboard/admin/poslovi?prikaz=dogovoreni"
         />
         <Stat

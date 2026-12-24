@@ -1,3 +1,5 @@
+import { msg, type T } from "./i18n/core";
+
 export type MonthStats = { month: string; offers: number; jobs: number; earned_km: number };
 
 export type CarrierStats = {
@@ -25,18 +27,20 @@ export type FuelPrices = {
 };
 
 export const FUEL_LABEL: Record<FuelKind, string> = {
-  diesel: "Dizel",
-  petrol95: "Benzin 95",
-  petrol98: "Benzin 98",
-  lpg: "Autoplin",
+  diesel: msg("Dizel"),
+  petrol95: msg("Benzin 95"),
+  petrol98: msg("Benzin 98"),
+  lpg: msg("Autoplin"),
 };
 
 const MONTHS = ["januar", "februar", "mart", "april", "maj", "juni", "juli", "avgust", "septembar", "oktobar", "novembar", "decembar"];
 
+const ENGLISH_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 /** "2026-12" → "decembar 2026" (long) or "dec" (short) */
-export function monthName(key: string, short = false) {
+export function monthName(t: T, key: string, short = false) {
   const [year, month] = key.split("-").map(Number);
-  const name = MONTHS[month - 1];
+  const name = (t.lang === "en" ? ENGLISH_MONTHS : MONTHS)[month - 1];
   return short ? name.slice(0, 3) : `${name} ${year}`;
 }
 

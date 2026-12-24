@@ -4,6 +4,7 @@
 import "@/lib/install";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useT } from "#i18n";
 
 const START = "logistix:navigate";
 
@@ -21,6 +22,7 @@ function isPageChange(e: MouseEvent) {
 }
 
 function Line() {
+  const t = useT();
   const url = `${usePathname()}?${useSearchParams()}`;
   // The page the navigation started from: while we are still on it the line fills, once the address changes it completes
   const [run, setRun] = useState<{ id: number; from: string } | null>(null);
@@ -53,7 +55,7 @@ function Line() {
     <div
       key={run.id}
       role="progressbar"
-      aria-label="Učitavanje"
+      aria-label={t("Učitavanje")}
       className={`progress-line fixed inset-x-0 top-0 z-50 h-px bg-hot ${done ? "is-done" : ""}`}
       onTransitionEnd={(e) => e.propertyName === "opacity" && setRun(null)}
     />

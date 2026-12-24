@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { useT } from "#i18n";
 
 const buttonStyles = {
   primary: "bg-accent-500 text-white hover:bg-accent-600",
@@ -78,11 +79,12 @@ export function Field({
 
 /** Thin line that fills and thickens as the form fills up. Fixed across the top of the page, or inline. */
 export function ProgressLine({ value, inline = false }: { value: number; inline?: boolean }) {
+  const t = useT();
   const v = Math.min(1, Math.max(0, value));
   return (
     <div
       role="progressbar"
-      aria-label="Popunjeno"
+      aria-label={t("Popunjeno")}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(v * 100)}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useT } from "#i18n";
 import { authClient, signIn, signUp } from "@/lib/auth-client";
 import { startProgress } from "@/components/loading/ProgressLine";
 import { authErrorMessage } from "@/lib/auth-errors";
@@ -21,6 +22,7 @@ export function AuthForm({
   oauthError?: string;
   providers: { google: boolean; facebook: boolean };
 }) {
+  const t = useT();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -33,7 +35,7 @@ export function AuthForm({
 
   const switchMode = (value: Mode) => {
     setMode(value);
-    document.title = `${value === "prijava" ? "Prijava" : "Registracija"} | LogistiX`;
+    document.title = `${t(value === "prijava" ? "Prijava" : "Registracija")} | LogistiX`;
     setError("");
     setUnverified(false);
     window.history.replaceState(null, "", `/${value}${next !== "/dashboard" ? `?next=${encodeURIComponent(next)}` : ""}`);
@@ -79,12 +81,12 @@ export function AuthForm({
     return (
       <div className="flex flex-col gap-4">
         {mode === "registracija" && <ProgressLine value={0.3} />}
-        <h1 className="text-3xl font-bold text-navy-950">Provjeri email</h1>
+        <h1 className="text-3xl font-bold text-navy-950">{t("Provjeri email")}</h1>
         <p className="text-lg text-navy-600">
-          Link za potvrdu je poslan na <strong className="font-semibold text-navy-950">{sentTo}</strong>.
+          {t("Link za potvrdu je poslan na")} <strong className="font-semibold text-navy-950">{sentTo}</strong>.
         </p>
         <button type="button" onClick={() => setSentTo("")} className="self-start text-sm font-medium text-navy-500 underline underline-offset-4">
-          Pogrešan email
+          {t("Pogrešan email")}
         </button>
       </div>
     );
@@ -93,19 +95,19 @@ export function AuthForm({
   return (
     <div className="flex flex-col gap-8">
       {mode === "registracija" && <ProgressLine value={accountProgress * 0.3} />}
-      <h1 className="text-3xl font-bold text-navy-950">{mode === "prijava" ? "Prijava" : "Napravi nalog"}</h1>
+      <h1 className="text-3xl font-bold text-navy-950">{t(mode === "prijava" ? "Prijava" : "Napravi nalog")}</h1>
 
       <SocialButtons next={next} providers={providers} />
 
-      <p className="text-sm text-navy-400">ili emailom</p>
+      <p className="text-sm text-navy-400">{t("ili emailom")}</p>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-6">
         {error && (
           <Alert>
-            {error}
+            {t(error)}
             {unverified && (
               <button type="button" onClick={resendVerification} className="ml-1 font-semibold underline">
-                Pošalji link ponovo
+                {t("Pošalji link ponovo")}
               </button>
             )}
           </Alert>
@@ -114,7 +116,7 @@ export function AuthForm({
         {mode === "registracija" && (
           <Field
             id="name"
-            label="Ime i prezime"
+            label={t("Ime i prezime")}
             autoComplete="name"
             required
             minLength={2}
@@ -134,12 +136,12 @@ export function AuthForm({
         <div className="relative">
           <Field
             id="password"
-            label="Lozinka"
+            label={t("Lozinka")}
             type={showPassword ? "text" : "password"}
             autoComplete={mode === "prijava" ? "current-password" : "new-password"}
             required
             minLength={8}
-            placeholder={mode === "registracija" ? "najmanje 8 znakova" : undefined}
+            placeholder={mode === "registracija" ? t("najmanje 8 znakova") : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -147,31 +149,31 @@ export function AuthForm({
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             className="absolute right-0 bottom-2.5 px-1 py-1 text-xs font-semibold text-navy-400 hover:text-navy-900"
-            aria-label={showPassword ? "Sakrij lozinku" : "Prikaži lozinku"}
+            aria-label={t(showPassword ? "Sakrij lozinku" : "Prikaži lozinku")}
           >
-            {showPassword ? "Sakrij" : "Prikaži"}
+            {t(showPassword ? "Sakrij" : "Prikaži")}
           </button>
         </div>
 
         {mode === "prijava" && (
           <Link href="/zaboravljena-lozinka" className="-mt-3 self-end text-sm text-navy-500 hover:text-navy-900">
-            Zaboravljena lozinka?
+            {t("Zaboravljena lozinka?")}
           </Link>
         )}
 
         <Button type="submit" loading={loading} className="h-12">
-          {mode === "prijava" ? "Prijavi se" : "Napravi nalog"}
+          {t(mode === "prijava" ? "Prijavi se" : "Napravi nalog")}
         </Button>
 
         {mode === "registracija" && (
           <p className="text-xs text-navy-400">
-            Registracijom prihvataš{" "}
+            {t("Registracijom prihvataš")}{" "}
             <Link href="/uslovi" className="underline">
-              uslove korištenja
+              {t("uslove korištenja")}
             </Link>{" "}
-            i{" "}
+            {t("i")}{" "}
             <Link href="/privatnost" className="underline">
-              politiku privatnosti
+              {t("politiku privatnosti")}
             </Link>
             .
           </p>
@@ -179,13 +181,13 @@ export function AuthForm({
       </form>
 
       <p className="text-sm text-navy-500">
-        {mode === "prijava" ? "Nemaš nalog?" : "Već imaš nalog?"}{" "}
+        {t(mode === "prijava" ? "Nemaš nalog?" : "Već imaš nalog?")}{" "}
         <button
           type="button"
           onClick={() => switchMode(mode === "prijava" ? "registracija" : "prijava")}
           className="font-semibold text-navy-950 underline decoration-accent-500 decoration-2 underline-offset-4"
         >
-          {mode === "prijava" ? "Registruj se" : "Prijavi se"}
+          {t(mode === "prijava" ? "Registruj se" : "Prijavi se")}
         </button>
       </p>
     </div>

@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { del, get, put } from "@vercel/blob";
+import { getT } from "./i18n/server";
 
 // Uploaded images are served by /api/<route>/<file>, so their URLs never change with where they are kept:
 // on Vercel (BLOB_READ_WRITE_TOKEN set) in a private Vercel Blob store, locally on disk in frontend/uploads/<folder>.
@@ -22,9 +23,10 @@ export const UPLOADS = {
 type Folder = keyof typeof UPLOADS;
 
 export async function saveImage(folder: Folder, owner: string, file: FormDataEntryValue | null) {
+  const t = await getT();
   const { route, maxMb } = UPLOADS[folder];
-  if (!(file instanceof File) || !EXT[file.type]) return { error: "Slika mora biti JPG, PNG ili WebP." };
-  if (file.size > maxMb * 1024 * 1024) return { error: `Slika može imati najviše ${maxMb} MB.` };
+  if (!(file instanceof File) || !EXT[file.type]) return { error: t("Slika mora biti JPG, PNG ili WebP.") };
+  if (file.size > maxMb * 1024 * 1024) return { error: t("Slika može imati najviše {n} MB.", { n: maxMb }) };
 
   const name = `${owner}-${randomBytes(6).toString("hex")}.${EXT[file.type]}`;
   if (inBlob()) {

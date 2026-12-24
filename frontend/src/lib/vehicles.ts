@@ -1,20 +1,21 @@
 import { Car, Container, Snowflake, Truck, Van, type LucideIcon } from "lucide-react";
+import { msg } from "./i18n/core";
 
 export const VEHICLES: Record<string, string> = {
-  van: "Kombi",
-  truck: "Kamion",
-  tarp_truck: "Kamion s ceradom",
-  semi: "Šleper",
-  car_trailer: "Auto-prikolica",
-  refrigerated: "Hladnjača",
+  van: msg("Kombi"),
+  truck: msg("Kamion"),
+  tarp_truck: msg("Kamion s ceradom"),
+  semi: msg("Šleper"),
+  car_trailer: msg("Auto-prikolica"),
+  refrigerated: msg("Hladnjača"),
 };
 
 /** Weight classes a carrier picks from; a vehicle keeps the top of its class in kg */
 export const PAYLOAD_CLASSES = [
-  { kg: 3500, label: "Do 3,5 t" },
-  { kg: 7500, label: "3,5 – 7,5 t" },
-  { kg: 12000, label: "7,5 – 12 t" },
-  { kg: 40000, label: "Preko 12 t" },
+  { kg: 3500, label: msg("Do 3,5 t") },
+  { kg: 7500, label: msg("3,5 – 7,5 t") },
+  { kg: 12000, label: msg("7,5 – 12 t") },
+  { kg: 40000, label: msg("Preko 12 t") },
 ] as const;
 
 /** Older vehicles were saved with an exact number; they show as their class */

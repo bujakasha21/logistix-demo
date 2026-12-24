@@ -1,3 +1,4 @@
+import { msg } from "./i18n/core";
 import type { ProblemKind } from "./offers";
 
 /** From bihamk.ba and ams-rs.com, checked 24.12.2026. `abroad`: from a foreign number or outside BiH */
@@ -7,16 +8,16 @@ export const ROAD_SERVICES = [
 ];
 
 export const EMERGENCY = [
-  { name: "Hitna pomoć", number: "124" },
-  { name: "Policija", number: "122" },
-  { name: "Vatrogasci", number: "123" },
+  { name: msg("Hitna pomoć"), number: "124" },
+  { name: msg("Policija"), number: "122" },
+  { name: msg("Vatrogasci"), number: "123" },
 ];
 
 export const PROBLEMS: Record<ProblemKind, string> = {
-  breakdown: "Kvar na vozilu",
-  tyre: "Probušena guma",
-  accident: "Saobraćajna nezgoda",
-  other: "Zastoj na putu",
+  breakdown: msg("Kvar na vozilu"),
+  tyre: msg("Probušena guma"),
+  accident: msg("Saobraćajna nezgoda"),
+  other: msg("Zastoj na putu"),
 };
 
 export const telHref = (number: string) => `tel:${number.replace(/\s/g, "")}`;

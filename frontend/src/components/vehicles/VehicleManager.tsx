@@ -1,13 +1,14 @@
 "use client";
 
 import { useRef, useState, useTransition, type KeyboardEvent } from "react";
+import { useT } from "#i18n";
 import { ImagePlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { deleteVehicle, saveVehicle } from "@/app/dashboard/vozila/actions";
 import { Switch, Tile, UnitInput, pillClass } from "@/components/form/controls";
 import { Alert, Button, Field, labelClass } from "@/components/ui";
 import type { Vehicle, VehicleInput } from "@/lib/carrier";
 import { uploadImage } from "@/lib/upload-image";
-import { formatNumber } from "@/lib/format";
+import type { T } from "@/lib/i18n/core";
 import { PAYLOAD_CLASSES, VEHICLES, VEHICLE_ICONS, payloadClass } from "@/lib/vehicles";
 
 type Draft = {
@@ -37,18 +38,18 @@ const EMPTY: Draft = {
   fuel: "",
 };
 
-const toDraft = (v: Vehicle): Draft => ({
+const toDraft = (t: T, v: Vehicle): Draft => ({
   type: v.type,
   name: v.name ?? "",
   image: v.image,
   // An older exact number becomes its class
   payload: PAYLOAD_CLASSES.find((c) => v.payload_kg <= c.kg)?.kg ?? 40000,
-  volume: v.volume_m3 ? formatNumber(Number(v.volume_m3)) : "",
+  volume: v.volume_m3 ? t.number(Number(v.volume_m3)) : "",
   length: v.length_cm ? String(v.length_cm) : "",
   width: v.width_cm ? String(v.width_cm) : "",
   height: v.height_cm ? String(v.height_cm) : "",
   hasLift: v.has_lift,
-  fuel: v.fuel_l_per_100km ? formatNumber(Number(v.fuel_l_per_100km)) : "",
+  fuel: v.fuel_l_per_100km ? t.number(Number(v.fuel_l_per_100km)) : "",
 });
 
 /*
@@ -57,38 +58,38 @@ const toDraft = (v: Vehicle): Draft => ({
  */
 type Parsed = { value: number | null; error?: string };
 
-function parseVolume(raw: string): Parsed {
+function parseVolume(t: T, raw: string): Parsed {
   const text = raw.trim().replace(",", ".");
   if (!text) return { value: null };
   const m3 = Number(text);
   if (!Number.isFinite(m3) || m3 <= 0 || m3 > 200)
-    return { value: null, error: "Od 0,1 do 200 m³." };
+    return { value: null, error: t("Od 0,1 do 200 m³.") };
   return { value: Math.round(m3 * 10) / 10 };
 }
 
-function parseFuel(raw: string): Parsed {
+function parseFuel(t: T, raw: string): Parsed {
   const text = raw.trim().replace(",", ".");
   if (!text) return { value: null };
   const litres = Number(text);
   if (!Number.isFinite(litres) || litres < 3 || litres > 80)
-    return { value: null, error: "Od 3 do 80 l na 100 km." };
+    return { value: null, error: t("Od 3 do 80 l na 100 km.") };
   return { value: Math.round(litres * 10) / 10 };
 }
 
-function parseCm(raw: string): Parsed {
+function parseCm(t: T, raw: string): Parsed {
   const text = raw.trim().replace(",", ".");
   if (!text) return { value: null };
   const n = Number(text);
   if (!Number.isFinite(n) || n <= 0)
-    return { value: null, error: "Upiši broj veći od nule." };
+    return { value: null, error: t("Upiši broj veći od nule.") };
   if (Number.isInteger(n)) return { value: n };
   // A decimal here is almost always metres: 1,90 → 190 cm
   const cm = Math.round(n < 30 ? n * 100 : n);
-  return { value: null, error: `U cm: ${cm}` };
+  return { value: null, error: t("U cm: {n}", { n: cm }) };
 }
 
-export function vehicleTitle(v: Pick<Vehicle, "name" | "type">) {
-  return v.name || VEHICLES[v.type] || v.type;
+export function vehicleTitle(t: T, v: Pick<Vehicle, "name" | "type">) {
+  return v.name || t(VEHICLES[v.type] || v.type);
 }
 
 function Thumb({
@@ -129,6 +130,7 @@ export function VehicleManager({
   keepOne?: boolean;
   onChange?: (vehicles: Vehicle[], editing: boolean) => void;
 }) {
+  const t = useT();
   const [vehicles, setVehicles] = useState(initial);
   // null: nothing open, "new": a new vehicle, a number: editing that vehicle
   const [open, setOpen] = useState<number | "new" | null>(
@@ -155,7 +157,7 @@ export function VehicleManager({
     setDraft(
       target === "new"
         ? EMPTY
-        : toDraft(vehicles.find((v) => v.id === target)!),
+        : toDraft(t, vehicles.find((v) => v.id === target)!),
     );
     report(vehicles, true);
   };
@@ -176,14 +178,14 @@ export function VehicleManager({
   const save = () => {
     const found: typeof errors = {};
     if (!draft.name.trim())
-      found.name = "Upiši kako se vozilo zove, npr. Mercedes Sprinter.";
-    if (!draft.type) found.type = "Izaberi vrstu vozila.";
-    const volume = parseVolume(draft.volume);
-    const length = parseCm(draft.length);
-    const width = parseCm(draft.width);
-    const height = parseCm(draft.height);
-    const fuel = parseFuel(draft.fuel);
-    if (!draft.payload) found.payload = "Izaberi nosivost.";
+      found.name = t("Upiši kako se vozilo zove, npr. Mercedes Sprinter.");
+    if (!draft.type) found.type = t("Izaberi vrstu vozila.");
+    const volume = parseVolume(t, draft.volume);
+    const length = parseCm(t, draft.length);
+    const width = parseCm(t, draft.width);
+    const height = parseCm(t, draft.height);
+    const fuel = parseFuel(t, draft.fuel);
+    if (!draft.payload) found.payload = t("Izaberi nosivost.");
     if (volume.error) found.volume = volume.error;
     if (length.error) found.length = length.error;
     if (width.error) found.width = width.error;
@@ -261,7 +263,7 @@ export function VehicleManager({
           disabled={uploading}
           className="group relative grid size-28 shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-navy-200 bg-navy-50 text-navy-400 hover:border-accent-500 disabled:opacity-60"
           aria-label={
-            draft.image ? "Promijeni sliku vozila" : "Dodaj sliku vozila"
+            t(draft.image ? "Promijeni sliku vozila" : "Dodaj sliku vozila")
           }
         >
           {draft.image ? (
@@ -278,7 +280,7 @@ export function VehicleManager({
                 strokeWidth={1.5}
                 aria-hidden
               />
-              {uploading ? "Šaljem…" : "Slika vozila"}
+              {t(uploading ? "Šaljem…" : "Slika vozila")}
             </span>
           )}
         </button>
@@ -293,8 +295,8 @@ export function VehicleManager({
         <div className="flex-1">
           <Field
             id="vehicle-name"
-            label="Naziv vozila"
-            placeholder="npr. Mercedes Sprinter"
+            label={t("Naziv vozila")}
+            placeholder={t("npr. Mercedes Sprinter")}
             maxLength={80}
             value={draft.name}
             error={errors.name}
@@ -303,17 +305,17 @@ export function VehicleManager({
         </div>
       </div>
       {errors.image && (
-        <p className="-mt-4 text-sm text-hot-ink">{errors.image}</p>
+        <p className="-mt-4 text-sm text-hot-ink">{t(errors.image)}</p>
       )}
 
       <fieldset className="flex flex-col gap-2">
-        <legend className="sr-only">Vrsta vozila</legend>
+        <legend className="sr-only">{t("Vrsta vozila")}</legend>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {Object.entries(VEHICLES).map(([value, label]) => (
             <Tile
               key={value}
               icon={VEHICLE_ICONS[value]}
-              label={label}
+              label={t(label)}
               input={
                 <input
                   type="radio"
@@ -331,7 +333,7 @@ export function VehicleManager({
       </fieldset>
 
       <fieldset className="flex flex-col gap-3">
-        <legend className={`mb-3 ${labelClass}`}>Nosivost</legend>
+        <legend className={`mb-3 ${labelClass}`}>{t("Nosivost")}</legend>
         <div className="flex flex-wrap gap-2">
           {PAYLOAD_CLASSES.map((c, i) => (
             <button
@@ -342,7 +344,7 @@ export function VehicleManager({
               onClick={() => set("payload", c.kg)}
               className={pillClass}
             >
-              {c.label}
+              {t(c.label)}
             </button>
           ))}
         </div>
@@ -353,7 +355,7 @@ export function VehicleManager({
         <UnitInput
           type="text"
           id="vehicle-volume"
-          label="Zapremina"
+          label={t("Zapremina")}
           unit="m³"
           value={draft.volume}
           error={errors.volume}
@@ -362,7 +364,7 @@ export function VehicleManager({
         <UnitInput
           type="text"
           id="vehicle-length"
-          label="Dužina"
+          label={t("Dužina")}
           unit="cm"
           value={draft.length}
           error={errors.length}
@@ -371,7 +373,7 @@ export function VehicleManager({
         <UnitInput
           type="text"
           id="vehicle-width"
-          label="Širina"
+          label={t("Širina")}
           unit="cm"
           value={draft.width}
           error={errors.width}
@@ -380,7 +382,7 @@ export function VehicleManager({
         <UnitInput
           type="text"
           id="vehicle-height"
-          label="Visina"
+          label={t("Visina")}
           unit="cm"
           value={draft.height}
           error={errors.height}
@@ -392,21 +394,21 @@ export function VehicleManager({
         <UnitInput
           type="text"
           id="vehicle-fuel"
-          label="Potrošnja (neobavezno)"
-          unit="l/100 km"
+          label={t("Potrošnja (neobavezno)")}
+          unit={t("l/100 km")}
           inputMode="decimal"
           value={draft.fuel}
           error={errors.fuel}
           onChange={(e) => set("fuel", e.target.value)}
         />
         <p className="mt-1 text-xs text-navy-500">
-          Za procjenu troška goriva na turi. Bez nje računamo okvirno za ovu vrstu vozila.
+          {t("Za procjenu troška goriva na turi. Bez nje računamo okvirno za ovu vrstu vozila.")}
         </p>
       </div>
 
       <Switch
-        label="Hidraulična rampa"
-        text="Za teške terete bez ručnog utovara."
+        label={t("Hidraulična rampa")}
+        text={t("Za teške terete bez ručnog utovara.")}
         checked={draft.hasLift}
         onChange={(e) => set("hasLift", e.target.checked)}
       />
@@ -420,7 +422,7 @@ export function VehicleManager({
           loading={pending}
           className="h-11 px-6"
         >
-          Sačuvaj vozilo
+          {t("Sačuvaj vozilo")}
         </Button>
         {vehicles.length > 0 && (
           <button
@@ -428,7 +430,7 @@ export function VehicleManager({
             onClick={close}
             className="text-sm font-medium text-navy-500 hover:text-navy-950"
           >
-            Odustani
+            {t("Odustani")}
           </button>
         )}
       </div>
@@ -448,19 +450,19 @@ export function VehicleManager({
             <Thumb vehicle={v} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold text-navy-950">
-                {vehicleTitle(v)}
+                {vehicleTitle(t, v)}
               </p>
               <p className="truncate text-sm text-navy-500">
-                {VEHICLES[v.type]}, {payloadClass(v.payload_kg)}
-                {v.volume_m3 ? `, ${formatNumber(Number(v.volume_m3))} m³` : ""}
-                {v.has_lift ? ", rampa" : ""}
+                {t(VEHICLES[v.type])}, {t(payloadClass(v.payload_kg))}
+                {v.volume_m3 ? `, ${t.number(Number(v.volume_m3))} m³` : ""}
+                {v.has_lift ? `, ${t("rampa")}` : ""}
               </p>
             </div>
             <button
               type="button"
               onClick={() => edit(v.id)}
               disabled={open !== null || pending}
-              aria-label={`Uredi ${vehicleTitle(v)}`}
+              aria-label={t("Uredi {name}", { name: vehicleTitle(t, v) })}
               className="grid size-9 place-items-center text-navy-400 hover:text-accent-ink disabled:opacity-40"
             >
               <Pencil className="size-[18px]" strokeWidth={1.75} />
@@ -473,10 +475,10 @@ export function VehicleManager({
               }
               title={
                 keepOne && vehicles.length === 1
-                  ? "Prevoznik mora imati bar jedno vozilo"
+                  ? t("Prevoznik mora imati bar jedno vozilo")
                   : undefined
               }
-              aria-label={`Obriši ${vehicleTitle(v)}`}
+              aria-label={t("Obriši {name}", { name: vehicleTitle(t, v) })}
               className="grid size-9 place-items-center text-navy-400 hover:text-hot-ink disabled:opacity-40 disabled:hover:text-navy-400"
             >
               <Trash2 className="size-[18px]" strokeWidth={1.75} />
@@ -494,7 +496,7 @@ export function VehicleManager({
           className="rounded-xl flex items-center justify-center gap-2 border border-dashed border-navy-200 bg-card py-4 text-sm font-medium text-navy-600 transition-colors hover:border-accent-500 hover:text-navy-950"
         >
           <Plus className="size-4 text-accent-ink" aria-hidden />
-          {vehicles.length ? "Dodaj još jedno vozilo" : "Dodaj vozilo"}
+          {t(vehicles.length ? "Dodaj još jedno vozilo" : "Dodaj vozilo")}
         </button>
       )}
     </div>

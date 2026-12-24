@@ -2,6 +2,8 @@ import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { jwt } from "better-auth/plugins";
 import { Pool } from "pg";
+import type { T } from "./i18n/core";
+import { getT } from "./i18n/server";
 import { sendMail } from "./mail";
 import { removeImage } from "./uploads";
 
@@ -10,7 +12,7 @@ const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 const hasGoogle = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 const hasFacebook = Boolean(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET);
 
-const hello = (name: string) => `Zdravo ${name.split(" ")[0]},`;
+const hello = (t: T, name: string) => t("Zdravo {name},", { name: name.split(" ")[0] });
 
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
@@ -21,14 +23,16 @@ export const auth = betterAuth({
     requireEmailVerification: true,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
+      const t = await getT();
       await sendMail({
+        t,
         to: user.email,
-        subject: "Nova lozinka – LogistiX",
-        greeting: hello(user.name),
-        title: "Postavi novu lozinku",
-        text: "Klikni na dugme i upiši novu lozinku. Link važi 1 sat.",
-        button: { label: "Nova lozinka", url },
-        note: "Ako nisi tražio/la novu lozinku, ignoriši ovaj mail. Stara i dalje važi.",
+        subject: t("Nova lozinka – LogistiX"),
+        greeting: hello(t, user.name),
+        title: t("Postavi novu lozinku"),
+        text: t("Klikni na dugme i upiši novu lozinku. Link važi 1 sat."),
+        button: { label: t("Nova lozinka"), url },
+        note: t("Ako nisi tražio/la novu lozinku, ignoriši ovaj mail. Stara i dalje važi."),
       });
     },
   },
@@ -38,14 +42,16 @@ export const auth = betterAuth({
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
+      const t = await getT();
       await sendMail({
+        t,
         to: user.email,
-        subject: "Potvrdi email – LogistiX",
-        greeting: hello(user.name),
-        title: "Potvrdi svoju email adresu",
-        text: "Još jedan klik i nalog je spreman. Poslije potvrde te odmah prijavljujemo.",
-        button: { label: "Potvrdi email", url },
-        note: "Ako nisi otvorio/la nalog na LogistiX-u, ignoriši ovaj mail.",
+        subject: t("Potvrdi email – LogistiX"),
+        greeting: hello(t, user.name),
+        title: t("Potvrdi svoju email adresu"),
+        text: t("Još jedan klik i nalog je spreman. Poslije potvrde te odmah prijavljujemo."),
+        button: { label: t("Potvrdi email"), url },
+        note: t("Ako nisi otvorio/la nalog na LogistiX-u, ignoriši ovaj mail."),
       });
     },
   },
@@ -55,14 +61,16 @@ export const auth = betterAuth({
       deleteTokenExpiresIn: 60 * 60,
       // The mail leads to our own page with a button, not straight to the deletion
       sendDeleteAccountVerification: async ({ user, token }) => {
+        const t = await getT();
         await sendMail({
+          t,
           to: user.email,
-          subject: "Brisanje naloga – LogistiX",
-          greeting: hello(user.name),
-          title: "Brisanje naloga",
-          text: "Na sljedećoj stranici piše šta se briše, a nalog se briše tek kad tamo potvrdiš. Link važi 1 sat.",
-          button: { label: "Nastavi na brisanje", url: `${process.env.BETTER_AUTH_URL}/dashboard/profil/obrisi?token=${token}` },
-          note: "Ako nisi tražio/la brisanje, ignoriši ovaj mail. Nalog ostaje kakav jeste.",
+          subject: t("Brisanje naloga – LogistiX"),
+          greeting: hello(t, user.name),
+          title: t("Brisanje naloga"),
+          text: t("Na sljedećoj stranici piše šta se briše, a nalog se briše tek kad tamo potvrdiš. Link važi 1 sat."),
+          button: { label: t("Nastavi na brisanje"), url: `${process.env.BETTER_AUTH_URL}/dashboard/profil/obrisi?token=${token}` },
+          note: t("Ako nisi tražio/la brisanje, ignoriši ovaj mail. Nalog ostaje kakav jeste."),
         });
       },
       // Our data first: if the API refuses (a transport is agreed), the sign-in stays too

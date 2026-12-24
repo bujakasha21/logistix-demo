@@ -2,11 +2,11 @@ import { PrivateTag } from "@/components/offers/parts";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, BadgeCheck, MapPin, type LucideIcon } from "lucide-react";
+import { useT } from "#i18n";
 import type { CarrierCard } from "@/lib/dashboard";
-import { CATEGORIES, formatRange, type TransportRequest } from "@/lib/requests";
+import { CATEGORIES, type TransportRequest } from "@/lib/requests";
 import { VEHICLES, payloadClass } from "@/lib/vehicles";
 import { Avatar } from "./Avatar";
-import { formatNumber } from "@/lib/format";
 
 export function Section({ title, count, action, children }: { title: string; count?: number; action?: ReactNode; children: ReactNode }) {
   return (
@@ -37,28 +37,29 @@ export function RequestList({
   /** Makes each row a link, e.g. to the tour detail */
   href?: (id: number) => string;
 }) {
+  const t = useT();
   return (
     <ul className="-mx-2 flex flex-col divide-y divide-navy-100">
       {requests.map((r) => (
         <li key={r.id} className="relative flex items-center gap-4 row px-2 py-3.5">
           {href && (
-            <Link href={href(r.id)} className="absolute inset-0" aria-label={`${r.pickup_city} do ${r.dropoff_city}`} />
+            <Link href={href(r.id)} className="absolute inset-0" aria-label={t("{from} do {to}", { from: r.pickup_city, to: r.dropoff_city })} />
           )}
           <div className="min-w-0 flex-1">
             <p className="flex flex-wrap items-center gap-x-2 font-semibold text-navy-950">
               {r.pickup_city}
-              <ArrowRight className="size-4 text-accent-ink" aria-label="do" />
+              <ArrowRight className="size-4 text-accent-ink" aria-label={t("do")} />
               {r.dropoff_city}
               {r.target_carrier_id && <PrivateTag />}
             </p>
             <p className="mt-0.5 truncate text-sm text-navy-500">
-              {r.distance_km !== undefined && <span className="font-medium text-accent-ink">{r.distance_km} km od tebe, </span>}
+              {r.distance_km !== undefined && <span className="font-medium text-accent-ink">{t("{n} km od tebe", { n: r.distance_km })}, </span>}
               {r.cargo}
             </p>
           </div>
           <div className="shrink-0 text-right text-sm">
-            <p className="font-medium text-navy-800 tabular-nums">{formatRange(r.transport_date, r.transport_date_to)}</p>
-            <p className="text-navy-400">{CATEGORIES[r.category]}</p>
+            <p className="font-medium text-navy-800 tabular-nums">{t.range(r.transport_date, r.transport_date_to)}</p>
+            <p className="text-navy-400">{t(CATEGORIES[r.category])}</p>
           </div>
         </li>
       ))}
@@ -67,20 +68,21 @@ export function RequestList({
 }
 
 export function CarrierList({ carriers }: { carriers: CarrierCard[] }) {
+  const t = useT();
   return (
     <ul className="-mx-2 flex flex-col divide-y divide-navy-100">
       {carriers.map((c) => (
         <li key={c.user_id} className="relative flex items-center gap-4 px-2 py-3.5 hover:bg-navy-50">
-          <Link href={`/dashboard/prevoznik/${encodeURIComponent(c.user_id)}`} className="absolute inset-0" aria-label={`Profil: ${c.display_name}`} />
+          <Link href={`/dashboard/prevoznik/${encodeURIComponent(c.user_id)}`} className="absolute inset-0" aria-label={t("Profil: {name}", { name: c.display_name })} />
           <Avatar name={c.display_name} image={c.avatar_url} size={44} />
           <div className="min-w-0 flex-1">
             <p className="flex items-center gap-1.5 font-semibold text-navy-950">
               <span className="truncate">{c.display_name}</span>
-              {c.company_verified && <BadgeCheck className="size-4 shrink-0 text-accent-ink" aria-label="Potvrđena firma" />}
+              {c.company_verified && <BadgeCheck className="size-4 shrink-0 text-accent-ink" aria-label={t("Potvrđena firma")} />}
             </p>
             <p className="truncate text-sm text-navy-500">
-              {[...new Set(c.vehicles)].map((v) => VEHICLES[v] ?? v).join(", ") || "Bez vozila"}
-              {c.max_payload_kg ? `, ${payloadClass(c.max_payload_kg).toLowerCase()}` : ""}
+              {[...new Set(c.vehicles)].map((v) => t(VEHICLES[v] ?? v)).join(", ") || t("Bez vozila")}
+              {c.max_payload_kg ? `, ${t(payloadClass(c.max_payload_kg)).toLowerCase()}` : ""}
             </p>
           </div>
           {c.base_city && (

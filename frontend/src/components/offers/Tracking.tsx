@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CircleCheck, LifeBuoy, LocateFixed, LocateOff } from "lucide-react";
+import { useT } from "#i18n";
 import { markStage, sendLocation } from "@/app/dashboard/offer-actions";
 import { Alert, Button } from "@/components/ui";
 import Link from "next/link";
-import { dayTime } from "@/lib/format";
 import { ON_ROAD, STAGES, type Offer, type Tracking } from "@/lib/offers";
-import { formatDate } from "@/lib/requests";
 import { MyProblem, ProblemNote } from "./Roadside";
 import { RouteMap, type MapRoute } from "./RouteMap";
 
@@ -17,6 +16,7 @@ type Point = [number, number];
 const two = (n: number) => String(n).padStart(2, "0");
 /** The four steps: done ones with their time, the next one marked as coming */
 export function TrackingTimeline({ tracking }: { tracking: Tracking | null }) {
+  const t = useT();
   const done = new Map(tracking?.steps.map((s) => [s.stage, s.at]));
   const next = STAGES.find((s) => !done.has(s.stage))?.stage;
   return (
@@ -33,8 +33,8 @@ export function TrackingTimeline({ tracking }: { tracking: Tracking | null }) {
               <span className={`relative mt-1 ml-1 size-4 shrink-0 rounded-full border-2 ${s.stage === next ? "border-accent-500" : "border-navy-200"}`} aria-hidden />
             )}
             <span className="flex flex-col">
-              <span className={at ? "font-semibold text-navy-950" : s.stage === next ? "font-medium text-navy-700" : "text-navy-400"}>{s.done}</span>
-              {at && <span className="text-xs text-navy-500 tabular-nums">{dayTime(at)}</span>}
+              <span className={at ? "font-semibold text-navy-950" : s.stage === next ? "font-medium text-navy-700" : "text-navy-400"}>{t(s.done)}</span>
+              {at && <span className="text-xs text-navy-500 tabular-nums">{t.dayTime(at)}</span>}
             </span>
           </li>
         );
@@ -48,6 +48,7 @@ const SEND_EVERY_MS = 30_000;
 
 /** The carrier's side of an agreed job: mark the next step, and share where the vehicle is while driving */
 export function CarrierTracking({ offer }: { offer: Offer }) {
+  const t = useT();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [sharing, setSharing] = useState(false);
@@ -69,13 +70,13 @@ export function CarrierTracking({ offer }: { offer: Offer }) {
         else setSentAt(new Date());
       },
       () => {
-        setError("Lokacija nije dozvoljena. Dozvoli je u pregledniku pa probaj ponovo.");
+        setError(t("Lokacija nije dozvoljena. Dozvoli je u pregledniku pa probaj ponovo."));
         setSharing(false);
       },
       { enableHighAccuracy: true, maximumAge: 15_000 },
     );
     return () => navigator.geolocation.clearWatch(watch);
-  }, [sharing, onRoad, offer.id]);
+  }, [sharing, onRoad, offer.id, t]);
 
   const mark = () =>
     start(async () => {
@@ -92,7 +93,7 @@ export function CarrierTracking({ offer }: { offer: Offer }) {
       {error && <Alert>{error}</Alert>}
       {next && (
         <Button type="button" loading={pending} onClick={mark} className="self-start px-6">
-          {next.action}
+          {t(next.action)}
         </Button>
       )}
       {onRoad && (
@@ -100,26 +101,26 @@ export function CarrierTracking({ offer }: { offer: Offer }) {
           <button
             type="button"
             onClick={() => {
-              if (!sharing && !("geolocation" in navigator)) return setError("Ovaj uređaj ne može slati lokaciju.");
+              if (!sharing && !("geolocation" in navigator)) return setError(t("Ovaj uređaj ne može slati lokaciju."));
               setError("");
               setSharing(!sharing);
             }}
             className="flex items-center gap-2 self-start text-sm font-medium text-navy-700 hover:text-navy-950"
           >
             {sharing ? <LocateOff className="size-4" aria-hidden /> : <LocateFixed className="size-4 text-accent-ink" aria-hidden />}
-            {sharing ? "Prestani dijeliti lokaciju" : "Dijeli lokaciju s korisnikom"}
+            {t(sharing ? "Prestani dijeliti lokaciju" : "Dijeli lokaciju s korisnikom")}
           </button>
           <p className="text-xs text-navy-500">
             {sharing
               ? sentAt
-                ? `Lokacija poslata u ${two(sentAt.getHours())}:${two(sentAt.getMinutes())}. Drži ovu stranicu otvorenu dok voziš.`
-                : "Tražim lokaciju…"
-              : "Korisnik vidi vozilo na mapi dok je ova stranica otvorena. Poslije istovara lokacija se briše."}
+                ? t("Lokacija poslata u {time}. Drži ovu stranicu otvorenu dok voziš.", { time: `${two(sentAt.getHours())}:${two(sentAt.getMinutes())}` })
+                : t("Tražim lokaciju…")
+              : t("Korisnik vidi vozilo na mapi dok je ova stranica otvorena. Poslije istovara lokacija se briše.")}
           </p>
           {!offer.tracking?.problem && (
             <Link href="/dashboard/pomoc" className="mt-3 flex items-center gap-2 self-start text-sm font-medium text-navy-700 hover:text-navy-950">
               <LifeBuoy className="size-4 text-hot-ink" aria-hidden />
-              Kvar ili zastoj? Pomoć na putu
+              {t("Kvar ili zastoj? Pomoć na putu")}
             </Link>
           )}
         </div>
@@ -130,6 +131,7 @@ export function CarrierTracking({ offer }: { offer: Offer }) {
 
 /** The customer's view of one agreed job: the vehicle on the map while the carrier shares it, and the steps */
 export function CustomerTracking({ offer, route }: { offer: Offer; route: MapRoute | null }) {
+  const t = useT();
   const tracking = offer.tracking;
   const r = offer.request;
   const vehicle: Point | null = tracking?.lat && tracking.lng ? [Number(tracking.lat), Number(tracking.lng)] : null;
@@ -143,7 +145,7 @@ export function CustomerTracking({ offer, route }: { offer: Offer; route: MapRou
           <RouteMap from={point(r.pickup_lat, r.pickup_lng)} to={point(r.dropoff_lat, r.dropoff_lng)} route={route} vehicle={vehicle} />
           <p className="flex items-center gap-2 text-xs text-navy-500">
             <span className={`size-2.5 rounded-full ${vehicle ? "bg-hot" : "bg-navy-200"}`} aria-hidden />
-            {vehicle && tracking?.seen_at ? `Vozilo, lokacija: ${dayTime(tracking.seen_at)}. Osvježava se sama.` : "Prevoznik trenutno ne dijeli lokaciju."}
+            {vehicle && tracking?.seen_at ? t("Vozilo, lokacija: {time}. Osvježava se sama.", { time: t.dayTime(tracking.seen_at) }) : t("Prevoznik trenutno ne dijeli lokaciju.")}
           </p>
         </div>
         <TrackingTimeline tracking={tracking} />
@@ -154,6 +156,7 @@ export function CustomerTracking({ offer, route }: { offer: Offer; route: MapRou
 
 /** Route, day and the other side, linking to the job */
 function JobHead({ offer, who, href }: { offer: Offer; who: string | null; href: string }) {
+  const t = useT();
   return (
     <header className="flex flex-wrap items-start justify-between gap-3">
       <div>
@@ -162,7 +165,7 @@ function JobHead({ offer, who, href }: { offer: Offer; who: string | null; href:
         </Link>
         {who && <p className="text-sm text-navy-500">{who}</p>}
       </div>
-      {offer.agreed_date && <span className="text-sm font-medium text-navy-700 tabular-nums">{formatDate(offer.agreed_date)}</span>}
+      {offer.agreed_date && <span className="text-sm font-medium text-navy-700 tabular-nums">{t.date(offer.agreed_date)}</span>}
     </header>
   );
 }

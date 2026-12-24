@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useT } from "#i18n";
 import { Camera } from "lucide-react";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { uploadImage } from "@/lib/upload-image";
@@ -17,6 +18,7 @@ export function AvatarUpload({
   size?: number;
   onUploaded?: (image: string) => void;
 }) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -38,7 +40,7 @@ export function AvatarUpload({
         type="button"
         onClick={() => input.current?.click()}
         disabled={busy}
-        aria-label={image ? "Promijeni sliku" : "Dodaj sliku"}
+        aria-label={t(image ? "Promijeni sliku" : "Dodaj sliku")}
         className="group relative rounded-full border border-transparent p-1 hover:border-accent-500 disabled:opacity-60"
       >
         <Avatar name={name} image={image} size={size} />
@@ -54,7 +56,7 @@ export function AvatarUpload({
         tabIndex={-1}
         onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
       />
-      {error && <p className="text-sm text-hot-ink">{error}</p>}
+      {error && <p className="text-sm text-hot-ink">{t(error)}</p>}
     </div>
   );
 }

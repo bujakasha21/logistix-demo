@@ -1,5 +1,5 @@
 import type { Vehicle } from "./carrier";
-import { formatNumber } from "./format";
+import { msg } from "./i18n/core";
 import type { TransportRequest } from "./requests";
 
 export type OfferStatus = "pending" | "accepted" | "rejected" | "withdrawn";
@@ -51,10 +51,10 @@ export type Problem = { kind: ProblemKind; note: string | null; at: string };
 
 /** The steps in order: what the carrier presses, and what the timeline says once done */
 export const STAGES: { stage: TrackingStage; action: string; done: string }[] = [
-  { stage: "started", action: "Krenuo sam po robu", done: "Prevoznik je krenuo po robu" },
-  { stage: "loaded", action: "Roba je utovarena", done: "Roba je utovarena" },
-  { stage: "on_the_way", action: "Krećem prema istovaru", done: "Roba je na putu" },
-  { stage: "delivered", action: "Roba je istovarena", done: "Roba je istovarena" },
+  { stage: "started", action: msg("Krenuo sam po robu"), done: msg("Prevoznik je krenuo po robu") },
+  { stage: "loaded", action: msg("Roba je utovarena"), done: msg("Roba je utovarena") },
+  { stage: "on_the_way", action: msg("Krećem prema istovaru"), done: msg("Roba je na putu") },
+  { stage: "delivered", action: msg("Roba je istovarena"), done: msg("Roba je istovarena") },
 ];
 
 /** Between the two ends: the vehicle may be on the map */
@@ -98,19 +98,16 @@ export type RequestDetail = TransportRequest & {
 };
 
 export const OFFER_STATUS: Record<OfferStatus, { label: string; className: string }> = {
-  pending: { label: "Čeka odgovor", className: "bg-hot-50 text-hot-ink" },
-  accepted: { label: "Dogovoreno", className: "bg-accent-50 text-accent-ink" },
-  rejected: { label: "Odbijeno", className: "bg-navy-50 text-navy-500" },
-  withdrawn: { label: "Povučeno", className: "bg-navy-50 text-navy-500" },
+  pending: { label: msg("Čeka odgovor"), className: "bg-hot-50 text-hot-ink" },
+  accepted: { label: msg("Dogovoreno"), className: "bg-accent-50 text-accent-ink" },
+  rejected: { label: msg("Odbijeno"), className: "bg-navy-50 text-navy-500" },
+  withdrawn: { label: msg("Povučeno"), className: "bg-navy-50 text-navy-500" },
 };
 
-/** 1250 → "1.250 KM" */
-export const formatKm = (price: number) => `${formatNumber(price)} KM`;
-
-/** Whole marks; "1.250" is a thousand two hundred fifty. Null if it is not a price between 1 and 100.000 */
+/** Whole marks; "1.250" and "1,250" are a thousand two hundred fifty. Null if it is not a price between 1 and 100.000 */
 export function parsePrice(raw: string) {
   const text = raw.trim().replace(/\s/g, "").replace(/km$/i, "");
-  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(text)) return null;
-  const value = Number(text.replaceAll(".", ""));
+  if (!/^(\d+|\d{1,3}([.,]\d{3})+)$/.test(text)) return null;
+  const value = Number(text.replace(/[.,]/g, ""));
   return value > 0 && value <= 100000 ? value : null;
 }

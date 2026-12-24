@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useT } from "#i18n";
 import { ButtonLink } from "@/components/ui";
-import { dayTime } from "@/lib/format";
 import { deliveredAt, type Offer } from "@/lib/offers";
 import type { Reward } from "@/lib/xp";
 
@@ -17,6 +17,7 @@ const COUNT_AFTER_MS = 1500;
  * themselves, short lines fly out, the text rises and the points count up.
  */
 export function Delivered({ offer, reward, text, link }: { offer: Offer; reward: Reward; text: string; link: { href: string; label: string } }) {
+  const t = useT();
   const card = useRef<HTMLElement>(null);
   const [play, setPlay] = useState(false);
   const at = deliveredAt(offer);
@@ -48,10 +49,10 @@ export function Delivered({ offer, reward, text, link }: { offer: Offer; reward:
         <path d="M45 61l10 10 20-21" pathLength={1} className="tick stroke-accent-ink" strokeWidth={5} />
       </svg>
       <div className="flex flex-col gap-1">
-        <h2 className="rise text-2xl font-semibold text-navy-950 [--at:1.05s]">Roba je istovarena</h2>
+        <h2 className="rise text-2xl font-semibold text-navy-950 [--at:1.05s]">{t("Roba je istovarena")}</h2>
         <p className="rise text-navy-700 [--at:1.17s]">
           {offer.request.pickup_city} → {offer.request.dropoff_city}
-          {at && <span className="tabular-nums">, {dayTime(at)}</span>}
+          {at && <span className="tabular-nums">, {t.dayTime(at)}</span>}
         </p>
       </div>
       <div className="rise flex w-full max-w-xs flex-col gap-2 [--at:1.35s]">
@@ -66,8 +67,14 @@ export function Delivered({ offer, reward, text, link }: { offer: Offer; reward:
           <span className="bar block h-full rounded-full bg-hot" style={{ "--from": levelUp ? 0 : before.progress, "--to": after.progress } as React.CSSProperties} />
         </span>
         <p className="text-sm text-navy-600 tabular-nums">
-          {levelUp ? <strong className="text-navy-950">Novi nivo: {after.level}! </strong> : `Nivo ${after.level}, `}
-          {levelUp ? "Još" : "još"} {after.missing} XP do nivoa {after.level + 1}
+          {levelUp ? (
+            <>
+              <strong className="text-navy-950">{t("Novi nivo: {n}!", { n: after.level })} </strong>
+              {t("Još {xp} XP do nivoa {n}", { xp: after.missing, n: after.level + 1 })}
+            </>
+          ) : (
+            t("Nivo {level}, još {xp} XP do nivoa {n}", { level: after.level, xp: after.missing, n: after.level + 1 })
+          )}
         </p>
       </div>
       <p className="rise max-w-md text-sm text-navy-500 [--at:1.55s]">{text}</p>

@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { initialArea, requestPoints } from "@/lib/area";
 import { getCarrierProfile, getVehicles } from "@/lib/carrier";
 import { getOpenRequests } from "@/lib/dashboard";
+import { pageTitle } from "@/lib/i18n/server";
 import { requireRole } from "@/lib/profile";
 import { CarrierOnboarding } from "./CarrierOnboarding";
 
-export const metadata: Metadata = { title: "Profil prevoznika" };
+export const generateMetadata = pageTitle("Profil prevoznika");
 
 // ?korak=: which step to open when changing a finished profile (0 Ko si … 5 Pregled)
 const LAST_STEP = 5;

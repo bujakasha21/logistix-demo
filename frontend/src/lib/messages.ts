@@ -1,5 +1,5 @@
 import type { Offer } from "./offers";
-import { formatDate } from "./requests";
+import { msg, type T } from "./i18n/core";
 
 export type MessageKind = "text" | "system" | "proposal";
 export type ProposalStatus = "pending" | "accepted" | "declined" | "superseded";
@@ -43,10 +43,10 @@ export type Thread = {
 export type Conversation = { offer: Offer; as_customer: boolean; other_name: string; last_message: Message | null; unread: number };
 
 export const PROPOSAL_STATUS: Record<ProposalStatus, string> = {
-  pending: "Čeka potvrdu",
-  accepted: "Dogovoreno",
-  declined: "Odbijeno",
-  superseded: "Zamijenjen novim prijedlogom",
+  pending: msg("Čeka potvrdu"),
+  accepted: msg("Dogovoreno"),
+  declined: msg("Odbijeno"),
+  superseded: msg("Zamijenjen novim prijedlogom"),
 };
 
 // One time zone for the server and every browser, or the first paint would differ from the next
@@ -56,17 +56,17 @@ export const dayOf = (date: string | Date) => new Date(date).toLocaleDateString(
 export const clock = (iso: string) => new Date(iso).toLocaleTimeString("sr-Latn-BA", { hour: "2-digit", minute: "2-digit", ...ZONE });
 
 /** "Danas", "Juče" or "14.12.2026.", the line between two days of a conversation */
-export function dayLabel(iso: string) {
+export function dayLabel(t: T, iso: string) {
   const day = dayOf(iso);
-  if (day === dayOf(new Date())) return "Danas";
-  if (day === dayOf(new Date(Date.now() - 24 * 60 * 60 * 1000))) return "Juče";
-  return formatDate(day);
+  if (day === dayOf(new Date())) return t("Danas");
+  if (day === dayOf(new Date(Date.now() - 24 * 60 * 60 * 1000))) return t("Juče");
+  return t.date(day);
 }
 
 /** "14:05" today, "13.12. 14:05" earlier */
-export function messageTime(iso: string) {
+export function messageTime(t: T, iso: string) {
   const [, month, day] = dayOf(iso).split("-").map(Number);
-  return dayOf(iso) === dayOf(new Date()) ? clock(iso) : `${day}.${month}. ${clock(iso)}`;
+  return dayOf(iso) === dayOf(new Date()) ? clock(iso) : t.lang === "en" ? t.dayTime(iso) : `${day}.${month}. ${clock(iso)}`;
 }
 
 const GROUP_MS = 5 * 60 * 1000;
@@ -79,7 +79,7 @@ export function sameGroup(a: Message | undefined, b: Message | undefined) {
 }
 
 /** One-line preview of a message for the list */
-export function preview(m: Message) {
-  if (m.kind === "proposal") return `Prijedlog dogovora: ${m.price_km} KM`;
+export function preview(t: T, m: Message) {
+  if (m.kind === "proposal") return t("Prijedlog dogovora: {price}", { price: t.km(m.price_km ?? 0) });
   return m.body ?? "";
 }

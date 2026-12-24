@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Gavel, Package } from "lucide-react";
+import { useT } from "#i18n";
 import { UrgentBolt } from "@/components/offers/parts";
 import { CATEGORY_ICONS, type TransportRequest } from "@/lib/requests";
 
@@ -27,6 +28,7 @@ function RoutePath({ id }: { id: string }) {
 
 /** A tour on the Ture page: the photo fills the card, the route sits on a dark fade */
 export function RideCard({ request, href, corner }: { request: TransportRequest; href: string; corner?: ReactNode }) {
+  const t = useT();
   const Icon = CATEGORY_ICONS[request.category] ?? Package;
   return (
     <Link href={href} className={`ride-card group ${request.urgent ? "is-urgent" : ""}`}>
@@ -44,13 +46,13 @@ export function RideCard({ request, href, corner }: { request: TransportRequest;
           {request.urgent && (
             <span className="flex items-center gap-1.5 bg-[#a3101b] py-2 pr-3.5 pl-4">
               <UrgentBolt className="size-3.5" />
-              Hitno
+              {t("Hitno")}
             </span>
           )}
           {request.auction_ends_at && (
             <span className="flex items-center gap-1.5 bg-[#1c4fa3] py-2 pr-3.5 pl-4">
               <Gavel className="size-3.5" aria-hidden />
-              Licitacija
+              {t("Licitacija")}
             </span>
           )}
         </span>
@@ -67,7 +69,7 @@ export function RideCard({ request, href, corner }: { request: TransportRequest;
           <RoutePath id={`ride-path-${request.id}`} />
         </span>
         <span className="mt-3 inline-flex items-center gap-2 text-sm font-semibold">
-          Vidi detaljno
+          {t("Vidi detaljno")}
           <i className="ride-go" aria-hidden />
         </span>
       </span>

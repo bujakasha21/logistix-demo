@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useT } from "#i18n";
 import { Button } from "./ui";
 
 /** For actions that cannot be taken back: the first click asks, the second one does it */
 export function ConfirmButton({ label, question, confirm, busy, onConfirm }: { label: string; question: string; confirm: string; busy: boolean; onConfirm: () => void }) {
+  const t = useT();
   const [asking, setAsking] = useState(false);
   if (!asking)
     return (
@@ -19,7 +21,7 @@ export function ConfirmButton({ label, question, confirm, busy, onConfirm }: { l
         {confirm}
       </Button>
       <button type="button" onClick={() => setAsking(false)} disabled={busy} className="text-sm font-medium text-navy-500 hover:text-navy-950">
-        Odustani
+        {t("Odustani")}
       </button>
     </div>
   );

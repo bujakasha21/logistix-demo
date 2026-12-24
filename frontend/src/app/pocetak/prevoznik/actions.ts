@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { getT } from "@/lib/i18n/server";
 import { ApiError, apiFetch } from "@/lib/session";
 
 export type CarrierForm = {
@@ -20,9 +21,10 @@ export type CarrierForm = {
 
 // Vehicles are saved one by one in their own step; this stores the rest (first setup and later changes)
 export async function finishCarrierOnboarding(form: CarrierForm): Promise<{ error: string }> {
+  const t = await getT();
   const city = form.city.trim();
   if (city.length < 2 || !form.displayName.trim() || !form.phone.trim() || !form.services.length) {
-    return { error: "Popuni sva obavezna polja." };
+    return { error: t("Popuni sva obavezna polja.") };
   }
 
   try {
@@ -42,8 +44,8 @@ export async function finishCarrierOnboarding(form: CarrierForm): Promise<{ erro
       }),
     });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 422) return { error: "Provjeri unesene podatke." };
-    return { error: "Snimanje nije uspjelo. Pokušaj ponovo." };
+    if (error instanceof ApiError && error.status === 422) return { error: t("Provjeri unesene podatke.") };
+    return { error: t("Snimanje nije uspjelo. Pokušaj ponovo.") };
   }
 
   revalidatePath("/dashboard", "layout");

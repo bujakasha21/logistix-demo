@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowUp } from "lucide-react";
+import { useT } from "#i18n";
 import { Button } from "@/components/ui";
 
 /** Text in the middle of a hairline: a new day */
@@ -15,6 +16,7 @@ export function DayLine({ children }: { children: ReactNode }) {
 
 /** `photo`: whose it is, beside the last bubble of their block; without `note` the next bubble belongs to the same block */
 export function Bubble({ mine, body, note, follows = false, photo, images = [] }: { mine: boolean; body: string | null; note?: string; follows?: boolean; photo?: ReactNode; images?: string[] }) {
+  const t = useT();
   return (
     <li className={`flex max-w-[85%] gap-2.5 sm:max-w-[75%] ${follows ? "pt-1" : "pt-3"} ${mine ? "self-end" : "self-start"}`}>
       {!mine && <span className="w-7 shrink-0 self-end pb-5">{note && photo}</span>}
@@ -24,7 +26,7 @@ export function Bubble({ mine, body, note, follows = false, photo, images = [] }
             {images.map((url, i) => (
               <a key={url} href={url} target="_blank" rel="noreferrer" className="block size-32 overflow-hidden rounded-[1.125rem] bg-navy-100 hover:opacity-90">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={url} alt={`Poslana slika ${i + 1}`} className="size-full object-cover" />
+                <img src={url} alt={t("Poslana slika {n}", { n: i + 1 })} className="size-full object-cover" />
               </a>
             ))}
           </div>
@@ -51,6 +53,7 @@ export function Composer({
   ready?: boolean;
   children?: ReactNode;
 }) {
+  const t = useT();
   return (
     <form
       className={`flex gap-1 rounded-[1.5rem] ${children ? "flex-col" : "items-end"} border border-navy-200 bg-navy-50 p-2 transition-colors focus-within:border-accent-500`}
@@ -60,7 +63,7 @@ export function Composer({
       }}
     >
       <label htmlFor="message" className="sr-only">
-        Poruka
+        {t("Poruka")}
       </label>
       <textarea
         id="message"
@@ -75,12 +78,12 @@ export function Composer({
             onSend();
           }
         }}
-        placeholder="Napiši poruku"
+        placeholder={t("Napiši poruku")}
         className="field-sizing-content max-h-32 min-h-10 w-full min-w-0 resize-none bg-transparent px-3 py-2 text-base text-navy-950 placeholder:text-navy-500"
       />
       <div className="flex items-center gap-2">
         {children}
-        <Button type="submit" disabled={!ready} aria-label="Pošalji poruku" className="ml-auto size-9 shrink-0 rounded-full! p-0!">
+        <Button type="submit" disabled={!ready} aria-label={t("Pošalji poruku")} className="ml-auto size-9 shrink-0 rounded-full! p-0!">
           <ArrowUp className="size-[18px]" aria-hidden />
         </Button>
       </div>

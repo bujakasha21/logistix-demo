@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useT } from "#i18n";
 import { Moon, Sun } from "lucide-react";
 
 const subscribe = (onChange: () => void) => {
@@ -12,6 +13,7 @@ const isDark = () => document.documentElement.classList.contains("dark");
 
 /** Switches light/dark and remembers the choice in a cookie that the root layout reads */
 export function ThemeToggle({ onDark = false }: { onDark?: boolean }) {
+  const t = useT();
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
   const toggle = () => {
     const next = !isDark();
@@ -24,8 +26,8 @@ export function ThemeToggle({ onDark = false }: { onDark?: boolean }) {
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? "Svijetla tema" : "Tamna tema"}
-      title={dark ? "Svijetla tema" : "Tamna tema"}
+      aria-label={t(dark ? "Svijetla tema" : "Tamna tema")}
+      title={t(dark ? "Svijetla tema" : "Tamna tema")}
       className={`grid size-10 place-items-center transition-colors ${
         onDark ? "text-navy-200 hover:text-[#6aa8ff]" : "text-navy-500 hover:text-icon-hover"
       }`}

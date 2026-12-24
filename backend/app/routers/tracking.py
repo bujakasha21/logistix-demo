@@ -17,6 +17,7 @@ from app import limits
 from app.auth import AuthUser
 from app.chat import system_message
 from app.db import get_db
+from app.i18n import T
 from app.models import Offer, OfferStatus, RoadProblem, TrackingEvent, TrackingStage
 from app.notify import Mail, notify
 from app.routers.offers import get_offer, offers_out
@@ -65,7 +66,7 @@ def mark_stage(offer_id: int, data: StageIn, user: AuthUser, db: Session = Depen
         offer.last_lat = offer.last_lng = offer.last_seen_at = None
     db.add(TrackingEvent(offer_id=offer.id, stage=data.stage))
     title, mail = STEPS[data.stage]
-    system_message(db, offer.id, f"{title}.", user.id)
+    system_message(db, offer.id, T("{title}.", title=title), user.id)
     request = offer.request
     route = f"{request.pickup_city} → {request.dropoff_city}"
     notify(db, request.customer_id, "tracking", title, f"/dashboard/zahtjevi/{request.id}", f"{route}.",
@@ -99,10 +100,10 @@ def report_problem(offer_id: int, data: ProblemIn, user: AuthUser, db: Session =
     if data.location:
         offer.last_lat, offer.last_lng, offer.last_seen_at = data.location.lat, data.location.lng, now
     title, note = PROBLEMS[data.kind], offer.problem_note
-    system_message(db, offer.id, f"{title}, prevoz stoji." + (f" {note}" if note else ""), user.id)
+    system_message(db, offer.id, T("{title}, prevoz stoji. {note}", title=title, note=note) if note else T("{title}, prevoz stoji.", title=title), user.id)
     request = offer.request
     route = (request.pickup_city, request.dropoff_city)
-    notify(db, request.customer_id, "problem", f"{title}: prevoz stoji", "/dashboard/pracenje", f"{' → '.join(route)}." + (f" {note}" if note else ""),
+    notify(db, request.customer_id, "problem", T("{title}: prevoz stoji", title=title), "/dashboard/pracenje", f"{' → '.join(route)}." + (f" {note}" if note else ""),
            Mail(route=route, text=note or "Prevoznik je prijavio zastoj na putu.", note="Javićemo ti kad prevoz nastavi."))
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]

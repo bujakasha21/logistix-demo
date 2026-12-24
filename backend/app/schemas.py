@@ -3,8 +3,9 @@ from decimal import Decimal
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.i18n import for_reader
 from app.models import CarrierType, MessageKind, OfferStatus, ProposalStatus, ReportReason, ReportStatus, RequestCategory, RequestSize, RequestStatus, RoadProblem, Role, TrackingStage, VehicleType
 
 
@@ -88,6 +89,10 @@ class RequestCreate(BaseModel):
         return self
 
 
+# What is left of the description on a deleted account's finished job
+DELETED_CARGO = "Opis je obrisan."
+
+
 class RequestOut(ORMModel):
     id: int
     category: RequestCategory
@@ -114,6 +119,11 @@ class RequestOut(ORMModel):
     pickup_lng: Decimal | None
     dropoff_lat: Decimal | None
     dropoff_lng: Decimal | None
+
+    @field_validator("cargo")
+    @classmethod
+    def deleted_cargo(cls, cargo: str) -> str:
+        return for_reader(cargo) if cargo == DELETED_CARGO else cargo
 
 
 class NearbyRequestOut(RequestOut):

@@ -1,4 +1,5 @@
 import { Boxes, BrickWall, Car, Forklift, Package, Recycle, Snowflake, Sofa, WashingMachine, type LucideIcon } from "lucide-react";
+import { msg, type T } from "./i18n/core";
 
 export type RequestStatus = "open" | "has_offers" | "agreed" | "completed" | "rated" | "cancelled" | "expired";
 
@@ -38,35 +39,35 @@ export type TransportRequest = {
 export type RequestSize = keyof typeof SIZES;
 
 export const SIZES = {
-  one_item: "Jedan komad",
-  few_items: "Nekoliko komada",
-  studio: "Garsonjera",
-  one_bedroom: "Jednosoban stan",
-  two_bedroom: "Dvosoban stan",
-  three_plus: "Trosoban ili veći",
-  house: "Kuća",
+  one_item: msg("Jedan komad"),
+  few_items: msg("Nekoliko komada"),
+  studio: msg("Garsonjera"),
+  one_bedroom: msg("Jednosoban stan"),
+  two_bedroom: msg("Dvosoban stan"),
+  three_plus: msg("Trosoban ili veći"),
+  house: msg("Kuća"),
 } as const;
 
 export const MAX_PHOTOS = 5;
 
 /** "Prizemlje", "3. sprat, bez lifta" */
-export function floorText(floor: number | null, elevator: boolean | null) {
+export function floorText(t: T, floor: number | null, elevator: boolean | null) {
   if (floor === null) return null;
-  const where = floor === 0 ? "Prizemlje" : `${floor}. sprat`;
+  const where = floor === 0 ? t("Prizemlje") : t("{n}. sprat", { n: floor });
   if (floor === 0 || elevator === null) return where;
-  return `${where}, ${elevator ? "ima lift" : "bez lifta"}`;
+  return `${where}, ${elevator ? t("ima lift") : t("bez lifta")}`;
 }
 
 export const CATEGORIES: Record<string, string> = {
-  moving: "Selidba",
-  furniture: "Namještaj",
-  appliances: "Bijela tehnika",
-  construction: "Građevinski materijal",
-  vehicle: "Vozilo",
-  pallets: "Palete i roba",
-  waste: "Odvoz otpada",
-  chilled: "Hlađeno i smrznuto",
-  other: "Ostalo",
+  moving: msg("Selidba"),
+  furniture: msg("Namještaj"),
+  appliances: msg("Bijela tehnika"),
+  construction: msg("Građevinski materijal"),
+  vehicle: msg("Vozilo"),
+  pallets: msg("Palete i roba"),
+  waste: msg("Odvoz otpada"),
+  chilled: msg("Hlađeno i smrznuto"),
+  other: msg("Ostalo"),
 };
 
 export const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -82,36 +83,24 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 export const STATUS: Record<RequestStatus, { label: string; className: string }> = {
-  open: { label: "Otvoren", className: "bg-navy-100 text-navy-800" },
-  has_offers: { label: "Ima ponuda", className: "bg-hot-50 text-hot-ink" },
-  agreed: { label: "Dogovoren", className: "bg-accent-50 text-accent-ink" },
-  completed: { label: "Završen", className: "bg-accent-500 text-white" },
-  rated: { label: "Ocijenjen", className: "bg-accent-500 text-white" },
-  cancelled: { label: "Otkazan", className: "bg-navy-50 text-navy-500" },
-  expired: { label: "Istekao", className: "bg-navy-50 text-navy-500" },
+  open: { label: msg("Otvoren"), className: "bg-navy-100 text-navy-800" },
+  has_offers: { label: msg("Ima ponuda"), className: "bg-hot-50 text-hot-ink" },
+  agreed: { label: msg("Dogovoren"), className: "bg-accent-50 text-accent-ink" },
+  completed: { label: msg("Završen"), className: "bg-accent-500 text-white" },
+  rated: { label: msg("Ocijenjen"), className: "bg-accent-500 text-white" },
+  cancelled: { label: msg("Otkazan"), className: "bg-navy-50 text-navy-500" },
+  expired: { label: msg("Istekao"), className: "bg-navy-50 text-navy-500" },
 };
-
-/** "20.12.2026." or "20.12. – 23.12.2026." */
-export function formatRange(from: string, to: string | null) {
-  if (!to) return formatDate(from);
-  return `${formatDate(from).slice(0, 6)} – ${formatDate(to)}`;
-}
-
-/** 2026-12-20 → 20.12.2026. */
-export function formatDate(iso: string) {
-  const [y, m, d] = iso.slice(0, 10).split("-");
-  return `${d}.${m}.${y}.`;
-}
 
 export const AUCTION_HOURS = [24, 48, 72] as const;
 
 /** "još 1 d 4 h", "još 3 h 20 min"; null once it is over */
-export function auctionLeft(endsAt: string, now = Date.now()): string | null {
+export function auctionLeft(t: T, endsAt: string, now = Date.now()): string | null {
   const minutes = Math.floor((new Date(endsAt).getTime() - now) / 60_000);
   if (minutes <= 0) return null;
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
-  if (days) return `još ${days} d ${hours} h`;
-  if (hours) return `još ${hours} h ${minutes % 60} min`;
-  return `još ${minutes} min`;
+  if (days) return t("još {days} d {hours} h", { days, hours });
+  if (hours) return t("još {hours} h {minutes} min", { hours, minutes: minutes % 60 });
+  return t("još {minutes} min", { minutes });
 }

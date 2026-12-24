@@ -1,28 +1,30 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CircleCheck, Map as MapIcon, MessageSquare, Navigation, Undo2, type LucideIcon } from "lucide-react";
+import { useT } from "#i18n";
 import { EmptyState, PageHeader } from "@/components/dashboard/PageHeader";
 import { OfferBadge, RequestThumb, Route } from "@/components/offers/parts";
 import { getCarrierProfile } from "@/lib/carrier";
 import { getEmptyTrips, getMyOffers, getNearbyRequests, type EmptyTrip } from "@/lib/dashboard";
-import { formatKm, inProgress, justDelivered } from "@/lib/offers";
+import { getT, pageTitle } from "@/lib/i18n/server";
+import { inProgress, justDelivered } from "@/lib/offers";
 import { rewardFor } from "@/lib/xp";
 import { requireRole } from "@/lib/profile";
-import { formatRange, type TransportRequest } from "@/lib/requests";
+import type { TransportRequest } from "@/lib/requests";
 import { DeleteTrip, TripForm } from "./TripForm";
 import { GlideTabs } from "@/components/dashboard/GlideTabs";
 import { RideCard, RideGrid } from "@/components/offers/RideCard";
 import { Delivered } from "@/components/offers/Delivered";
 import { CarrierTracking } from "@/components/offers/Tracking";
 
-export const metadata: Metadata = { title: "Ture" };
+export const generateMetadata = pageTitle("Ture");
 
 type View = "nove" | "povratak" | "ponude" | "dogovoreno" | "pracenje";
 
 function Row({ request, lead, aside }: { request: TransportRequest; lead: string; aside: React.ReactNode }) {
+  const t = useT();
   return (
     <li className="relative flex items-center gap-4 row px-3 py-4">
-      <Link href={`/dashboard/ture/${request.id}`} className="absolute inset-0" aria-label={`${request.pickup_city} do ${request.dropoff_city}`} />
+      <Link href={`/dashboard/ture/${request.id}`} className="absolute inset-0" aria-label={t("{from} do {to}", { from: request.pickup_city, to: request.dropoff_city })} />
       <RequestThumb request={request} />
       <div className="min-w-0 flex-1">
         <Route request={request} className="text-lg font-semibold text-navy-950" />
@@ -33,25 +35,27 @@ function Row({ request, lead, aside }: { request: TransportRequest; lead: string
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1 pr-1 text-right text-sm">
         {aside}
-        <p className="text-navy-400 tabular-nums">{formatRange(request.transport_date, request.transport_date_to)}</p>
+        <p className="text-navy-400 tabular-nums">{t.range(request.transport_date, request.transport_date_to)}</p>
       </div>
     </li>
   );
 }
 
 function Trip({ trip }: { trip: EmptyTrip }) {
+  const t = useT();
+  const route = t("{from} do {to}", { from: trip.from_city, to: trip.to_city });
   return (
-    <section className="card p-2 sm:p-3" aria-label={`${trip.from_city} do ${trip.to_city}`}>
+    <section className="card p-2 sm:p-3" aria-label={route}>
       <div className="flex items-center justify-between gap-4 border-b border-navy-100 py-2 pr-1 pl-4">
         <div className="min-w-0">
           <h2 className="flex flex-wrap items-center gap-x-2 text-lg font-semibold text-navy-950">
             {trip.from_city}
-            <ArrowRight className="size-[0.8em] text-accent-ink" aria-label="do" />
+            <ArrowRight className="size-[0.8em] text-accent-ink" aria-label={t("do")} />
             {trip.to_city}
           </h2>
-          <p className="text-sm text-navy-500 tabular-nums">Voziš prazan {formatRange(trip.date_from, trip.date_to)}</p>
+          <p className="text-sm text-navy-500 tabular-nums">{t("Voziš prazan {days}", { days: t.range(trip.date_from, trip.date_to) })}</p>
         </div>
-        <DeleteTrip id={trip.id} route={`${trip.from_city} do ${trip.to_city}`} />
+        <DeleteTrip id={trip.id} route={route} />
       </div>
       {trip.rides.length ? (
         <div className="p-2">
@@ -64,7 +68,7 @@ function Trip({ trip }: { trip: EmptyTrip }) {
           </RideGrid>
         </div>
       ) : (
-        <p className="px-4 py-5 text-sm text-navy-500">Na ovom putu još nema zahtjeva za te dane. Čim se pojavi, dobićeš obavještenje.</p>
+        <p className="px-4 py-5 text-sm text-navy-500">{t("Na ovom putu još nema zahtjeva za te dane. Čim se pojavi, dobićeš obavještenje.")}</p>
       )}
     </section>
   );
@@ -72,6 +76,7 @@ function Trip({ trip }: { trip: EmptyTrip }) {
 
 export default async function Page() {
   await requireRole("carrier", "/dashboard/ture");
+  const t = await getT();
   const [carrier, nearby, offers, trips] = await Promise.all([getCarrierProfile(), getNearbyRequests(), getMyOffers(), getEmptyTrips()]);
 
   // One list, three views: tours to offer on, offers waiting for an answer, agreed jobs
@@ -83,21 +88,21 @@ export default async function Page() {
   // A vehicle standing still comes before the last confirmation
   const standing = tracked.some((o) => o.tracking?.problem);
   const confirmation = delivered && (
-    <Delivered key={delivered.id} offer={delivered} reward={rewardFor(delivered, offers)} text="Posao je završen i korisnik je obaviješten. Lokacija se više ne dijeli." link={{ href: `/dashboard/ture/${delivered.request.id}`, label: "Pogledaj posao" }} />
+    <Delivered key={delivered.id} offer={delivered} reward={rewardFor(delivered, offers)} text={t("Posao je završen i korisnik je obaviješten. Lokacija se više ne dijeli.")} link={{ href: `/dashboard/ture/${delivered.request.id}`, label: t("Pogledaj posao") }} />
   );
   const today = new Date().toISOString().slice(0, 10);
   // The next agreed job is the likely start of an empty way home
   const nextJob = agreed.filter((o) => o.agreed_date && o.agreed_date >= today).sort((a, b) => a.agreed_date!.localeCompare(b.agreed_date!))[0];
   const home = carrier?.base_city ?? "";
   const start = nextJob?.request.dropoff_city ?? "";
-  const area = carrier?.base_city && carrier.radius_km ? `${carrier.base_city} i ${carrier.radius_km} km okolo` : null;
+  const area = carrier?.base_city && carrier.radius_km ? t("{city} i {n} km okolo", { city: carrier.base_city, n: carrier.radius_km }) : null;
 
   const tabs: { id: View; label: string; count: number; icon: LucideIcon }[] = [
-    { id: "nove", label: "Nove ture", count: fresh.length, icon: MapIcon },
-    { id: "povratak", label: "Prazne vožnje", count: trips.length, icon: Undo2 },
-    { id: "ponude", label: "Moje ponude", count: sent.filter((o) => o.status === "pending").length, icon: MessageSquare },
-    { id: "dogovoreno", label: "Dogovoreno", count: agreed.length, icon: CircleCheck },
-    { id: "pracenje", label: "Praćenje", count: tracked.length, icon: Navigation },
+    { id: "nove", label: t("Nove ture"), count: fresh.length, icon: MapIcon },
+    { id: "povratak", label: t("Prazne vožnje"), count: trips.length, icon: Undo2 },
+    { id: "ponude", label: t("Moje ponude"), count: sent.filter((o) => o.status === "pending").length, icon: MessageSquare },
+    { id: "dogovoreno", label: t("Dogovoreno"), count: agreed.length, icon: CircleCheck },
+    { id: "pracenje", label: t("Praćenje"), count: tracked.length, icon: Navigation },
   ];
 
   const freshPanel = (fresh.length ? (
@@ -111,18 +116,18 @@ export default async function Page() {
     ) : (
       <EmptyState
         icon={MapIcon}
-        title="Nema novih tura u tvom krugu"
-        text={area ? "Čim neko objavi prevoz u tvom području, pojaviće se ovdje. Veći radijus donosi više tura." : "Postavi grad i radijus da bismo ti slali ture iz tvog kraja."}
-        action={{ href: "/pocetak/prevoznik?korak=3", label: area ? "Povećaj radijus" : "Postavi područje" }}
+        title={t("Nema novih tura u tvom krugu")}
+        text={t(area ? "Čim neko objavi prevoz u tvom području, pojaviće se ovdje. Veći radijus donosi više tura." : "Postavi grad i radijus da bismo ti slali ture iz tvog kraja.")}
+        action={{ href: "/pocetak/prevoznik?korak=3", label: t(area ? "Povećaj radijus" : "Postavi područje") }}
       />
     ));
 
   const tripsPanel = (
     <div className="flex flex-col gap-6">
       {/* A new key empties the form after a drive is saved */}
-      <TripForm key={trips.map((t) => t.id).join()} today={today} from={start === home ? "" : start} to={home} />
-      {trips.map((t) => (
-        <Trip key={t.id} trip={t} />
+      <TripForm key={trips.map((trip) => trip.id).join()} today={today} from={start === home ? "" : start} to={home} />
+      {trips.map((trip) => (
+        <Trip key={trip.id} trip={trip} />
       ))}
     </div>
   );
@@ -136,7 +141,7 @@ export default async function Page() {
             lead=""
             aside={
               <span className="flex items-center gap-3">
-                <span className="font-semibold text-navy-950 tabular-nums">{formatKm(o.price_km)}</span>
+                <span className="font-semibold text-navy-950 tabular-nums">{t.km(o.price_km)}</span>
                 <OfferBadge status={o.status} />
               </span>
             }
@@ -144,7 +149,7 @@ export default async function Page() {
         ))}
       </ul>
     ) : (
-      <EmptyState icon={MessageSquare} title="Još nisi poslao ponudu" text="Otvori turu iz svog kruga, upiši cijenu i pošalji ponudu. Ovdje pratiš odgovore." action={{ href: "/dashboard/ture", label: "Pogledaj nove ture" }} />
+      <EmptyState icon={MessageSquare} title={t("Još nisi poslao ponudu")} text={t("Otvori turu iz svog kruga, upiši cijenu i pošalji ponudu. Ovdje pratiš odgovore.")} action={{ href: "/dashboard/ture", label: t("Pogledaj nove ture") }} />
     ));
 
   const agreedPanel = (agreed.length ? (
@@ -154,41 +159,41 @@ export default async function Page() {
             key={o.id}
             request={o.request}
             lead={o.contact ? `${o.contact.name}${o.contact.phone ? `, ${o.contact.phone}` : ""}. ` : ""}
-            aside={<span className="font-semibold text-navy-950 tabular-nums">{formatKm(o.price_km)}</span>}
+            aside={<span className="font-semibold text-navy-950 tabular-nums">{t.km(o.price_km)}</span>}
           />
         ))}
       </ul>
     ) : (
-      <EmptyState icon={CircleCheck} title="Još nema dogovorenih poslova" text="Kad korisnik prihvati tvoju ponudu, posao i njegov kontakt pojaviće se ovdje." />
+      <EmptyState icon={CircleCheck} title={t("Još nema dogovorenih poslova")} text={t("Kad korisnik prihvati tvoju ponudu, posao i njegov kontakt pojaviće se ovdje.")} />
     ));
 
   const trackingPanel = tracked.length || delivered ? (
     <div className="flex flex-col gap-5">
       {!standing && confirmation}
-      {tracked.length > 0 && <p className="text-sm text-navy-500">Na svakom poslu označi korak kad ga završiš. Korisnik dobije obavještenje i vidi gdje je roba.</p>}
+      {tracked.length > 0 && <p className="text-sm text-navy-500">{t("Na svakom poslu označi korak kad ga završiš. Korisnik dobije obavještenje i vidi gdje je roba.")}</p>}
       {tracked.map((o) => (
         <CarrierTracking key={o.id} offer={o} />
       ))}
       {standing && confirmation}
     </div>
   ) : (
-    <EmptyState icon={Navigation} title="Nema poslova za praćenje" text="Kad se dogovoriš sa korisnikom, posao se pojavi ovdje. Tu označavaš korake od polaska do istovara." />
+    <EmptyState icon={Navigation} title={t("Nema poslova za praćenje")} text={t("Kad se dogovoriš sa korisnikom, posao se pojavi ovdje. Tu označavaš korake od polaska do istovara.")} />
   );
 
   return (
     <>
       <PageHeader
-        title="Ture"
-        text={area ? `Zahtjevi kojima je utovar ili istovar u krugu: ${area}.` : undefined}
+        title={t("Ture")}
+        text={area ? t("Zahtjevi kojima je utovar ili istovar u krugu: {area}.", { area }) : undefined}
         action={
           <Link href="/pocetak/prevoznik?korak=3" className="text-sm font-medium text-navy-500 underline decoration-navy-200 underline-offset-4 hover:text-navy-950">
-            Promijeni područje
+            {t("Promijeni područje")}
           </Link>
         }
       />
 
       <GlideTabs
-        label="Prikaz"
+        label={t("Prikaz")}
         param="prikaz"
         tabs={tabs.map((tab) => ({
           id: tab.id,

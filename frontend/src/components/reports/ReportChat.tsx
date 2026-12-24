@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
 import { ImagePlus, X } from "lucide-react";
+import { useT } from "#i18n";
 import { Avatar } from "@/components/dashboard/Avatar";
 import { Bubble, Composer, DayLine } from "@/components/messages/parts";
 import { Alert } from "@/components/ui";
@@ -35,6 +36,7 @@ export function ReportChat({
   closed?: string;
   onSend: (body: string, photos: string[]) => Promise<{ error?: string }>;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
@@ -72,10 +74,10 @@ export function ReportChat({
     <div className="flex flex-col">
       <div ref={list} className="max-h-[26rem] overflow-y-auto overscroll-contain p-4 sm:p-5">
         {messages.length ? (
-          <ol className="flex flex-col" aria-label="Poruke">
+          <ol className="flex flex-col" aria-label={t("Poruke")}>
             {messages.map((m, i) => (
               <Fragment key={m.id}>
-                {(i === 0 || dayOf(messages[i - 1].created_at) !== dayOf(m.created_at)) && <DayLine>{dayLabel(m.created_at)}</DayLine>}
+                {(i === 0 || dayOf(messages[i - 1].created_at) !== dayOf(m.created_at)) && <DayLine>{dayLabel(t, m.created_at)}</DayLine>}
                 <Bubble mine={m.from_admin === (viewer === "admin")} body={m.body} images={m.photos} note={clock(m.created_at)} photo={<Avatar name={otherName} image={null} size={28} />} />
               </Fragment>
             ))}
@@ -105,12 +107,12 @@ export function ReportChat({
               </div>
             )}
             {photos.length > 0 && (
-              <ul className="flex flex-wrap gap-2" aria-label="Slike uz poruku">
+              <ul className="flex flex-wrap gap-2" aria-label={t("Slike uz poruku")}>
                 {photos.map((url) => (
                   <li key={url} className="relative size-20 overflow-hidden rounded-[0.875rem] bg-navy-50">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={url} alt="" className="size-full object-cover" />
-                    <button type="button" onClick={() => remove(url)} aria-label="Ukloni sliku" className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-navy-950/70 text-white hover:bg-navy-950">
+                    <button type="button" onClick={() => remove(url)} aria-label={t("Ukloni sliku")} className="absolute top-1 right-1 grid size-6 place-items-center rounded-full bg-navy-950/70 text-white hover:bg-navy-950">
                       <X className="size-3.5" aria-hidden />
                     </button>
                   </li>
@@ -125,7 +127,7 @@ export function ReportChat({
                 className="flex h-9 items-center gap-2 px-3 text-sm font-semibold text-navy-600 transition-colors hover:text-icon-hover disabled:opacity-50"
               >
                 <ImagePlus className="size-[18px]" strokeWidth={1.75} aria-hidden />
-                {uploading ? "Dodajem sliku" : "Dodaj slike"}
+                {t(uploading ? "Dodajem sliku" : "Dodaj slike")}
               </button>
             </Composer>
             <input
@@ -133,7 +135,7 @@ export function ReportChat({
               type="file"
               multiple
               accept="image/jpeg,image/png,image/webp"
-              aria-label="Slike uz poruku"
+              aria-label={t("Slike uz poruku")}
               className="sr-only"
               tabIndex={-1}
               onChange={async (e) => {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight, Package } from "lucide-react";
+import { useT } from "#i18n";
 import { startProgress } from "@/components/loading/ProgressLine";
 import { CATEGORY_ICONS } from "@/lib/requests";
 import type { Map as LeafletMap, Polyline } from "leaflet";
@@ -25,6 +26,7 @@ export type MapTour = { id: number; from: Point; to: Point; label: string; href:
  * Hovering a line (or `active` from the list beside it) lights it up in orange; a click opens it.
  */
 export function ToursMap({ tours, base, radiusKm, active, onActive }: { tours: MapTour[]; base?: Point | null; radiusKm?: number | null; active: number | null; onActive: (id: number | null) => void }) {
+  const t = useT();
   const element = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const lines = useRef(new Map<number, Polyline>());
@@ -41,22 +43,22 @@ export function ToursMap({ tours, base, radiusKm, active, onActive }: { tours: M
       const bounds = L.latLngBounds([]);
       if (base && radiusKm) {
         L.circle(base, { radius: radiusKm * 1000, color: HOT, weight: 1, dashArray: "4 4", fillColor: HOT, fillOpacity: 0.05 }).addTo(m);
-        L.circleMarker(base, { radius: 5, weight: 2, color: "#fff", fillColor: HOT, fillOpacity: 1 }).bindTooltip("Tvoja baza").addTo(m);
+        L.circleMarker(base, { radius: 5, weight: 2, color: "#fff", fillColor: HOT, fillOpacity: 1 }).bindTooltip(t("Tvoja baza")).addTo(m);
         // circle.getBounds() needs a map view first; the same box from the center works before it
         if (!tours.length) bounds.extend(L.latLng(base).toBounds(radiusKm * 2000));
       }
-      for (const t of tours) {
-        const line = L.polyline([t.from, t.to], { color: DEEP, weight: 3, opacity: 0.75, className: "dark:[&[stroke='#0e2240']]:stroke-white" }).bindTooltip(t.label, { sticky: true }).addTo(m);
-        line.on("mouseover", () => onActive(t.id));
+      for (const tour of tours) {
+        const line = L.polyline([tour.from, tour.to], { color: DEEP, weight: 3, opacity: 0.75, className: "dark:[&[stroke='#0e2240']]:stroke-white" }).bindTooltip(tour.label, { sticky: true }).addTo(m);
+        line.on("mouseover", () => onActive(tour.id));
         line.on("mouseout", () => onActive(null));
         line.on("click", () => {
           startProgress();
-          router.push(t.href);
+          router.push(tour.href);
         });
-        lines.current.set(t.id, line);
-        L.circleMarker(t.from, { radius: 4, weight: 2, color: "#fff", fillColor: DEEP, fillOpacity: 1, interactive: false }).addTo(m);
-        L.circleMarker(t.to, { radius: 4, weight: 2, color: "#fff", fillColor: BLUE, fillOpacity: 1, interactive: false }).addTo(m);
-        bounds.extend(t.from).extend(t.to);
+        lines.current.set(tour.id, line);
+        L.circleMarker(tour.from, { radius: 4, weight: 2, color: "#fff", fillColor: DEEP, fillOpacity: 1, interactive: false }).addTo(m);
+        L.circleMarker(tour.to, { radius: 4, weight: 2, color: "#fff", fillColor: BLUE, fillOpacity: 1, interactive: false }).addTo(m);
+        bounds.extend(tour.from).extend(tour.to);
       }
       if (bounds.isValid()) m.fitBounds(bounds, { padding: [32, 32], maxZoom: 10 });
       else m.setView([44.17, 17.79], 7);

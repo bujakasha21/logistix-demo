@@ -9,6 +9,7 @@ from app.auth import AuthUser
 from app.chat import days, system_message
 from app.db import get_db
 from app.matching import announce, distance_in_area, vehicles_fit
+from app.i18n import T
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest
 from app.notify import Mail, notify
 from app.schemas import MyRequestOut, NearbyRequestOut, RequestCreate, RequestOut
@@ -141,7 +142,7 @@ def create_request(data: RequestCreate, user: AuthUser, db: Session = Depends(ge
     db.flush()
     if request.target_carrier_id:
         notify(db, request.target_carrier_id, "private_request", "Novi zahtjev samo za tebe", f"/dashboard/ture/{request.id}",
-               f"{request.pickup_city} → {request.dropoff_city}: korisnik traži tvoju cijenu.",
+               T("{route}: korisnik traži tvoju cijenu.", route=f"{request.pickup_city} → {request.dropoff_city}"),
                Mail(route=(request.pickup_city, request.dropoff_city), facts=[("Kada", days(request))], text="Korisnik je izabrao baš tebe i čeka tvoju cijenu. Ovaj zahtjev ne vidi nijedan drugi prevoznik."))
     else:
         announce(db, request)
@@ -174,7 +175,7 @@ def cancel_request(request_id: int, user: AuthUser, db: Session = Depends(get_db
     for offer_id, carrier_id in db.execute(select(Offer.id, Offer.carrier_id).where(Offer.request_id == request.id, Offer.status == OfferStatus.PENDING)):
         system_message(db, offer_id, "Korisnik je otkazao zahtjev.", user.id)
         notify(db, carrier_id, "offer_rejected", "Zahtjev je otkazan", f"/dashboard/ture/{request.id}",
-               f"Korisnik je otkazao {request.pickup_city} → {request.dropoff_city}.")
+               T("Korisnik je otkazao {route}.", route=f"{request.pickup_city} → {request.dropoff_city}"))
     db.execute(
         update(Offer)
         .where(Offer.request_id == request.id, Offer.status == OfferStatus.PENDING)

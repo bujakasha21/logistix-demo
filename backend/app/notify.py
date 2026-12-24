@@ -14,8 +14,9 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.i18n import T, tr
 from app.mail_template import render
-from app.models import Notification
+from app.models import Notification, Profile
 from app.users import DELETED_ID, auth_users
 
 log = logging.getLogger("logistix.mail")
@@ -46,10 +47,13 @@ class Mail:
 
     # From and to, as one big line
     route: tuple[str, str] | None = None
-    facts: list[tuple[str, str]] = field(default_factory=list)
+    facts: list[tuple[str, T | str]] = field(default_factory=list)
     # Instead of the notification's text, when the facts already say it
-    text: str | None = None
+    text: T | str | None = None
     note: str | None = None
+
+    def to(self, lang: str) -> "Mail":
+        return Mail(self.route, [(tr(label, lang), tr(value, lang)) for label, value in self.facts], self.text and tr(self.text, lang), self.note and tr(self.note, lang))
 
 
 @dataclass
@@ -61,34 +65,38 @@ class Waiting:
     link: str
     body: str | None
     mail: Mail
+    lang: str = "sr"
 
     def message(self) -> EmailMessage:
-        greeting = f"Zdravo{' ' + self.name.split()[0] if self.name else ''},"
-        url, button = f"{settings.app_url}{self.link}", BUTTONS.get(self.kind, "Otvori LogistiX")
+        greeting = tr(T("Zdravo {name},", name=self.name.split()[0]) if self.name else "Zdravo,", self.lang)
+        url, button = f"{settings.app_url}{self.link}", tr(BUTTONS.get(self.kind, "Otvori LogistiX"), self.lang)
         text, m = self.mail.text or self.body, self.mail
-        facts = "\n".join(f"{label}: {value}" for label, value in ([("Relacija", " → ".join(m.route))] if m.route else []) + m.facts)
+        facts = "\n".join(f"{label}: {value}" for label, value in ([(tr("Relacija", self.lang), " → ".join(m.route))] if m.route else []) + m.facts)
         message = EmailMessage()
         message["From"] = settings.mail_from or f"LogistiX <{settings.smtp_user}>"
         message["To"] = self.to
         message["Subject"] = self.title
         message.set_content("\n\n".join(part for part in (greeting, self.title, text, facts, f"{button}: {url}", m.note, "LogistiX") if part))
         message.add_alternative(
-            render(greeting=greeting, title=self.title, text=text, button=(button, url), route=m.route, facts=m.facts, note=m.note), subtype="html"
+            render(greeting=greeting, title=self.title, text=text, button=(button, url), route=m.route, facts=m.facts, note=m.note, lang=self.lang), subtype="html"
         )
         return message
 
 
-def notify(db: Session, user_id: str, kind: str, title: str, link: str, body: str | None = None, mail: Mail | None = Mail()) -> None:
-    """`mail=None`: only in the bell."""
+def notify(db: Session, user_id: str, kind: str, title: T | str, link: str, body: T | str | None = None, mail: Mail | None = Mail()) -> None:
+    """In the language of the one it is for. `mail=None`: only in the bell."""
     if user_id == DELETED_ID:
         return
+    profile = db.get(Profile, user_id)
+    lang = profile.language if profile else "sr"
+    title, body = tr(title, lang), body and tr(body, lang)
     db.add(Notification(user_id=user_id, kind=kind, title=title, body=body, link=link))
     if mail is None:
         return
     # The address is read now: no SQL can run once the commit is done
     user = auth_users(db, [user_id]).get(user_id)
     if user is not None and user.email:
-        db.info.setdefault("mails", []).append(Waiting(user.email, user.name, kind, title, link, body, mail))
+        db.info.setdefault("mails", []).append(Waiting(user.email, user.name, kind, title, link, body, mail.to(lang), lang))
 
 
 def send(mails: list[Waiting]) -> None:

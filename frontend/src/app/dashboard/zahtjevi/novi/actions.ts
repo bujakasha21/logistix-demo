@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { getT } from "@/lib/i18n/server";
 import { findPlace } from "@/lib/places";
 import { ApiError, apiFetch } from "@/lib/session";
 
@@ -56,12 +57,13 @@ function requestBody(formData: FormData) {
 }
 
 async function save(path: string, method: "POST" | "PATCH", formData: FormData): Promise<FormState> {
+  const t = await getT();
   const body = requestBody(formData);
-  if (!body.transport_date) return { error: "Izaberi kad treba prevoz." };
+  if (!body.transport_date) return { error: t("Izaberi kad treba prevoz.") };
   try {
     await apiFetch(path, { method, body: JSON.stringify(body) });
   } catch (error) {
-    if (error instanceof ApiError && error.status === 422) return { error: "Provjeri polja i pokušaj ponovo." };
+    if (error instanceof ApiError && error.status === 422) return { error: t("Provjeri polja i pokušaj ponovo.") };
     if (error instanceof ApiError) return { error: error.message };
     throw error;
   }

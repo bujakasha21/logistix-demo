@@ -1,16 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getT } from "@/lib/i18n/server";
 import { ApiError, apiFetch } from "@/lib/session";
 
 type Result = { error?: string };
 
 async function run(path: string, init?: RequestInit): Promise<Result> {
+  const t = await getT();
   try {
     await apiFetch(path, { method: "POST", ...init });
   } catch (error) {
     if (error instanceof ApiError && error.status !== 500) return { error: error.message };
-    return { error: "Nije uspjelo. Pokušaj ponovo." };
+    return { error: t("Nije uspjelo. Pokušaj ponovo.") };
   }
   revalidatePath("/dashboard", "layout");
   return {};
@@ -44,11 +46,12 @@ export async function endProblem(offerId: number) {
 
 /** Carrier's phone while driving; nothing on the page changes, so no revalidation */
 export async function sendLocation(offerId: number, lat: number, lng: number) {
+  const t = await getT();
   try {
     await apiFetch(`/offers/${offerId}/location`, { method: "POST", body: JSON.stringify({ lat: lat.toFixed(6), lng: lng.toFixed(6) }) });
     return {};
   } catch (error) {
-    return { error: error instanceof ApiError ? error.message : "Lokacija nije poslata." };
+    return { error: error instanceof ApiError ? error.message : t("Lokacija nije poslata.") };
   }
 }
 

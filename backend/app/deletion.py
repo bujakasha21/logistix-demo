@@ -12,13 +12,14 @@ from sqlalchemy import delete, func, or_, select, text, update
 from sqlalchemy.orm import Session, selectinload
 
 from app.chat import system_message
+from app.i18n import T
 from app.models import CarrierProfile, Message, MessageKind, Offer, OfferStatus, Profile, Report, ReportMessage, RequestStatus, Review, TransportRequest, Vehicle
 from app.notify import notify
 from app.routers.admin import is_admin
 from app.routers.analytics import job_day
 from app.routers.offers import refresh_request_status
 from app.routers.requests import OPEN
-from app.schemas import DeletedFiles
+from app.schemas import DELETED_CARGO, DeletedFiles
 from app.users import DELETED_ID
 
 
@@ -69,7 +70,7 @@ def delete_account(db: Session, user_id: str) -> DeletedFiles:
     requests = db.scalars(select(TransportRequest).where(or_(mine, offered, private)).with_for_update().execution_options(populate_existing=True)).all()
     jobs = my_jobs(db, user_id)
     if day := waiting_until(jobs):
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Imaš dogovoren prevoz. Nalog možeš obrisati poslije {day:%d.%m.%Y}.")
+        raise HTTPException(status.HTTP_409_CONFLICT, T("Imaš dogovoren prevoz. Nalog možeš obrisati poslije {day}", day=day))
 
     files = DeletedFiles(
         vehicles=[v for v in db.scalars(select(Vehicle.image).where(Vehicle.carrier_id == user_id)) if v],
@@ -89,12 +90,12 @@ def delete_account(db: Session, user_id: str) -> DeletedFiles:
         route = f"{request.pickup_city} → {request.dropoff_city}"
         if request.customer_id == user_id:
             for carrier_id in db.scalars(select(Offer.carrier_id).where(Offer.request_id == request.id, Offer.status == OfferStatus.PENDING)):
-                notify(db, carrier_id, "offer_rejected", "Zahtjev je otkazan", "/dashboard/ture", f"{route} više nije aktivan.")
+                notify(db, carrier_id, "offer_rejected", "Zahtjev je otkazan", "/dashboard/ture", T("{route} više nije aktivan.", route=route))
         elif request.target_carrier_id == user_id:
             # Cancelled, because without its carrier a private request would turn public
             request.status = RequestStatus.CANCELLED
             notify(db, request.customer_id, "offer_rejected", "Prevoznik više nije na LogistiX-u", f"/dashboard/zahtjevi/{request.id}",
-                   f"Zahtjev {route} bio je samo za njega, pa je zatvoren. Možeš objaviti novi.")
+                   T("Zahtjev {route} bio je samo za njega, pa je zatvoren. Možeš objaviti novi.", route=route))
 
     # Finished jobs go to the "deleted user"; if the other side is deleted too, nobody needs them any more
     ensure_deleted_user(db)
@@ -104,7 +105,7 @@ def delete_account(db: Session, user_id: str) -> DeletedFiles:
             db.delete(job.request)
         elif as_customer:
             job.request.customer_id = DELETED_ID
-            job.request.cargo = "Opis je obrisan."
+            job.request.cargo = DELETED_CARGO
             job.request.photos = []
             system_message(db, job.id, "Korisnik je obrisao nalog.", DELETED_ID)
         else:

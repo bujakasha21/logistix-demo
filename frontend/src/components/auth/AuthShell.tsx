@@ -1,16 +1,19 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useT } from "#i18n";
+import { LangToggle } from "@/components/LangToggle";
 import { Logo } from "@/components/ui";
+import { msg } from "@/lib/i18n/core";
 
 // Trucks lined up at a warehouse dock, the same photo as the home page hero
 const PHOTO = "/hero-trucks.webp";
 
 const TEXT = {
-  prijava: { title: "Dobro došao nazad.", text: "Tvoje ture, ponude i poruke čekaju te na jednom mjestu." },
+  prijava: { title: msg("Dobro došao nazad."), text: msg("Tvoje ture, ponude i poruke čekaju te na jednom mjestu.") },
   registracija: {
-    title: "Prevoz po cijeloj BiH, od jednog kauča do cijele selidbe.",
-    text: "Objavi šta treba prevesti i dobij cijene prevoznika, ili kao prevoznik nađi ture u svom krugu.",
+    title: msg("Prevoz po cijeloj BiH, od jednog kauča do cijele selidbe."),
+    text: msg("Objavi šta treba prevesti i dobij cijene prevoznika, ili kao prevoznik nađi ture u svom krugu."),
   },
 };
 
@@ -19,6 +22,7 @@ const TEXT = {
  * places (the form switches mode without a page load, so the layout stays mounted and animates).
  */
 export function AuthShell({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const signup = usePathname() === "/registracija";
   const slide = "transition-transform duration-700 ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none";
 
@@ -42,8 +46,8 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
                 aria-hidden={!on}
                 className={`col-start-1 row-start-1 flex max-w-md flex-col gap-4 transition-all duration-500 motion-reduce:transition-none ${on ? "translate-y-0 opacity-100 delay-300" : "translate-y-3 opacity-0"}`}
               >
-                <p className="text-4xl leading-[1.08] font-bold">{TEXT[key].title}</p>
-                <p className="text-lg text-white/75">{TEXT[key].text}</p>
+                <p className="text-4xl leading-[1.08] font-bold">{t(TEXT[key].title)}</p>
+                <p className="text-lg text-white/75">{t(TEXT[key].text)}</p>
               </div>
             );
           })}
@@ -51,14 +55,17 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
 
         <div className="flex flex-col gap-3">
           <span aria-hidden className="h-1 w-12 bg-hot" />
-          <p className="text-xl font-semibold">Spajamo one koji šalju sa onima koji voze.</p>
-          <p className="text-sm text-white/60">Besplatno za korisnike i prevoznike.</p>
+          <p className="text-xl font-semibold">{t("Spajamo one koji šalju sa onima koji voze.")}</p>
+          <p className="text-sm text-white/60">{t("Besplatno za korisnike i prevoznike.")}</p>
         </div>
       </aside>
 
       <main className={`flex min-h-screen flex-col px-5 py-8 sm:px-10 lg:w-1/2 ${slide} ${signup ? "lg:translate-x-0" : "lg:translate-x-full"}`}>
-        <div className="lg:hidden">
-          <Logo />
+        <div className="flex items-center justify-between lg:justify-end">
+          <div className="lg:hidden">
+            <Logo />
+          </div>
+          <LangToggle />
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">{children}</div>
       </main>

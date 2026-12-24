@@ -153,6 +153,8 @@ class Profile(Base):
     phone: Mapped[str | None] = mapped_column(String(32))
     city: Mapped[str | None] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # What notifications and mails are written in: the language last used in the web app
+    language: Mapped[str] = mapped_column(String(2), default="sr", server_default="sr")
     # Admin is a flag, not a third role: the web app shows an admin only the admin pages,
     # and the role comes back when the flag is taken away
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
@@ -336,6 +338,8 @@ class Message(Base):
     sender_id: Mapped[str | None] = mapped_column(ForeignKey("profiles.user_id", ondelete="CASCADE"))
     kind: Mapped[MessageKind] = mapped_column(str_enum(MessageKind), default=MessageKind.TEXT)
     body: Mapped[str | None] = mapped_column(Text)
+    # System lines only: the same in English
+    body_en: Mapped[str | None] = mapped_column(Text)
     # Proposal only
     price_km: Mapped[int | None] = mapped_column(Integer)
     transport_date: Mapped[date | None] = mapped_column(Date)

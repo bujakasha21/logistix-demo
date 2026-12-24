@@ -1,15 +1,17 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { BellOff } from "lucide-react";
+import { useT } from "#i18n";
 
 export type AlertItem = { icon: LucideIcon; title: string; text: string; href: string };
 
 /** What needs the user's attention now */
 export function Alerts({ items }: { items: AlertItem[] }) {
+  const t = useT();
   return (
     <section className="card flex flex-col" aria-labelledby="obavjestenja">
       <h2 id="obavjestenja" className="border-b border-navy-100 px-5 py-4 text-lg font-semibold text-navy-950">
-        Obavještenja
+        {t("Obavještenja")}
       </h2>
       {items.length ? (
         <ul className="grid gap-x-6 p-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -28,7 +30,7 @@ export function Alerts({ items }: { items: AlertItem[] }) {
       ) : (
         <p className="flex items-center gap-3 px-5 py-6 text-sm text-navy-500">
           <BellOff className="size-5 text-navy-300" aria-hidden />
-          Sve je riješeno. Novo se pojavi ovdje.
+          {t("Sve je riješeno. Novo se pojavi ovdje.")}
         </p>
       )}
     </section>

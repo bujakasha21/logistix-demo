@@ -1,7 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.i18n import LanguageMiddleware, T, for_reader
 from app.routers import admin, admin_reports, analytics, carrier, carriers, cron, me, messages, notifications, offers, reports, requests, reviews, stats, tracking, trips
 
 app = FastAPI(title="LogistiX API")
@@ -13,6 +15,15 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(LanguageMiddleware)
+
+
+@app.exception_handler(HTTPException)
+async def translated_error(request, error: HTTPException):
+    if isinstance(error.detail, (T, str)):
+        error.detail = for_reader(error.detail)
+    return await http_exception_handler(request, error)
+
 
 app.include_router(me.router)
 app.include_router(carrier.router)

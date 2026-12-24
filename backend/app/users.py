@@ -3,6 +3,8 @@
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.i18n import for_reader
+
 
 # Stands in for deleted accounts on the jobs that the other side keeps (app/deletion.py)
 DELETED_ID = "deleted-user"
@@ -10,7 +12,7 @@ DELETED_ID = "deleted-user"
 
 def first_name(user) -> str:
     """Customers are shown to others by first name only."""
-    return user.name if user.id == DELETED_ID else (user.name or "Korisnik").split()[0]
+    return for_reader(user.name) if user.id == DELETED_ID else (user.name or for_reader("Korisnik")).split()[0]
 
 
 def auth_users(db: Session, ids: list[str]) -> dict:

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { Star } from "lucide-react";
+import { useT } from "#i18n";
 import type { DueReview } from "@/lib/dashboard";
-import { formatDate } from "@/lib/requests";
 
 /** The day after an agreed job: ask whether it happened and for a rating, on every dashboard page */
 export function DueReviewsBanner({ due }: { due: DueReview[] }) {
+  const t = useT();
   if (!due.length) return null;
   const [first] = due;
-  const route = `${first.offer.request.pickup_city} → ${first.offer.request.dropoff_city}`;
+  const day = first.offer.agreed_date ? ` (${t.date(first.offer.agreed_date)})` : "";
+  const route = `${first.offer.request.pickup_city} → ${first.offer.request.dropoff_city}${day}`;
   return (
     <Link
       href="/dashboard/ocjene"
@@ -16,15 +18,12 @@ export function DueReviewsBanner({ due }: { due: DueReview[] }) {
       <span className="flex items-start gap-3">
         <Star className="mt-0.5 size-5 shrink-0 fill-hot text-hot" aria-hidden />
         <span>
-          <span className="font-semibold">
-            Posao {route}
-            {first.offer.agreed_date && ` (${formatDate(first.offer.agreed_date)})`} je odrađen?
-          </span>{" "}
-          Ocijeni {first.as_customer ? "prevoznika" : "korisnika"} {first.other_name} i ostavi komentar.
-          {due.length > 1 && ` Čeka još ${due.length - 1}.`}
+          <span className="font-semibold">{t("Posao {route} je odrađen?", { route })}</span>{" "}
+          {t(first.as_customer ? "Ocijeni prevoznika {name} i ostavi komentar." : "Ocijeni korisnika {name} i ostavi komentar.", { name: first.other_name })}
+          {due.length > 1 && ` ${t("Čeka još {n}.", { n: due.length - 1 })}`}
         </span>
       </span>
-      <span className="shrink-0 text-sm font-semibold text-hot-ink underline underline-offset-4">Ocijeni</span>
+      <span className="shrink-0 text-sm font-semibold text-hot-ink underline underline-offset-4">{t("Ocijeni")}</span>
     </Link>
   );
 }

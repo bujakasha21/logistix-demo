@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { CircleCheck, Clock, MessagesSquare, Navigation, XCircle } from "lucide-react";
+import { useT } from "#i18n";
 import { lowerOffer, sendOffer, withdrawOffer } from "@/app/dashboard/offer-actions";
 import { AuctionInfo, useAuctionLeft } from "./Auction";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Alert, Button, ButtonLink, inputClass, labelClass } from "@/components/ui";
 import type { Vehicle } from "@/lib/carrier";
-import { dayTime } from "@/lib/format";
-import { deliveredAt, formatKm, parsePrice, type Offer } from "@/lib/offers";
-import { formatDate } from "@/lib/requests";
+import { deliveredAt, parsePrice, type Offer } from "@/lib/offers";
 import { ContactCard, VehicleLine } from "./parts";
 
 const box = "card flex flex-col gap-5 p-5 sm:p-6";
@@ -36,6 +35,7 @@ export function OfferPanel({
   vehicles: Vehicle[];
   customerName: string;
 }) {
+  const t = useT();
   const [price, setPrice] = useState("");
   const [vehicleId, setVehicleId] = useState<number | null>(vehicles[0]?.id ?? null);
   const [message, setMessage] = useState("");
@@ -51,31 +51,31 @@ export function OfferPanel({
       <div className={box}>
         <p className="flex items-center gap-2 text-lg font-semibold text-navy-950">
           <CircleCheck className="size-5 text-accent-ink" aria-hidden />
-          Posao je tvoj
+          {t("Posao je tvoj")}
         </p>
         <p className="text-navy-600">
-          Dogovoreno sa {customerName}: <strong className="text-navy-950">{formatKm(offer.price_km)}</strong>
+          {t("Dogovoreno sa {name}:", { name: customerName })} <strong className="text-navy-950">{t.km(offer.price_km)}</strong>
           {offer.agreed_date && (
             <>
-              , <strong className="text-navy-950">{formatDate(offer.agreed_date)}</strong>
+              , <strong className="text-navy-950">{t.date(offer.agreed_date)}</strong>
             </>
           )}
         </p>
-        {offer.contact && <ContactCard title="Kontakt korisnika" contact={offer.contact} />}
+        {offer.contact && <ContactCard title={t("Kontakt korisnika")} contact={offer.contact} />}
         {delivered ? (
           <p className="flex items-center gap-2 text-sm font-medium text-navy-800">
             <CircleCheck className="size-5 text-accent-ink" aria-hidden />
-            Roba je istovarena, {dayTime(delivered)}
+            {t("Roba je istovarena, {time}", { time: t.dayTime(delivered) })}
           </p>
         ) : (
           <Link href="/dashboard/ture?prikaz=pracenje" className="flex items-center gap-2 self-start text-sm font-medium text-navy-700 underline decoration-navy-200 underline-offset-4 hover:text-navy-950">
             <Navigation className="size-4 text-accent-ink" aria-hidden />
-            Praćenje ture: označi korake
+            {t("Praćenje ture: označi korake")}
           </Link>
         )}
         <ButtonLink href={`/dashboard/poruke/${offer.id}`} variant="quiet" className="self-start">
           <MessagesSquare className="size-4" aria-hidden />
-          Razgovor
+          {t("Razgovor")}
         </ButtonLink>
       </div>
     );
@@ -86,11 +86,11 @@ export function OfferPanel({
       <div className={box}>
         <p className="flex items-center gap-2 text-lg font-semibold text-navy-950">
           <XCircle className="size-5 text-navy-400" aria-hidden />
-          Korisnik je izabrao drugu ponudu
+          {t("Korisnik je izabrao drugu ponudu")}
         </p>
-        <p className="text-navy-600">Tvoja ponuda je bila {formatKm(offer.price_km)}. Pogledaj druge ture u svom krugu.</p>
+        <p className="text-navy-600">{t("Tvoja ponuda je bila {price}. Pogledaj druge ture u svom krugu.", { price: t.km(offer.price_km) })}</p>
         <Link href="/dashboard/ture" className="self-start text-sm font-medium text-navy-700 underline decoration-navy-200 underline-offset-4 hover:text-navy-950">
-          Nazad na ture
+          {t("Nazad na ture")}
         </Link>
       </div>
     );
@@ -105,7 +105,7 @@ export function OfferPanel({
   const goLower = () => {
     const value = parsePrice(lower);
     if (!value || value >= offer!.price_km) {
-      setError(`Upiši cijenu nižu od ${formatKm(offer!.price_km)}.`);
+      setError(t("Upiši cijenu nižu od {price}.", { price: t.km(offer!.price_km) }));
       return;
     }
     start(async () => {
@@ -121,12 +121,12 @@ export function OfferPanel({
         {auction && <AuctionInfo endsAt={auction.endsAt} lowest={auction.lowest} start={auction.start} mine={offer.price_km} />}
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className={labelClass}>Tvoja ponuda</p>
-            <p className="mt-1 text-3xl font-semibold text-navy-950 tabular-nums">{formatKm(offer.price_km)}</p>
+            <p className={labelClass}>{t("Tvoja ponuda")}</p>
+            <p className="mt-1 text-3xl font-semibold text-navy-950 tabular-nums">{t.km(offer.price_km)}</p>
           </div>
           <span className="flex items-center gap-1.5 text-sm font-medium text-navy-500">
             <Clock className="size-4 text-accent-ink" aria-hidden />
-            Čeka odgovor
+            {t("Čeka odgovor")}
           </span>
         </div>
         {offer.vehicle && <VehicleLine vehicle={offer.vehicle} />}
@@ -134,7 +134,7 @@ export function OfferPanel({
           <div className="flex items-end gap-3">
             <div className="flex flex-1 flex-col gap-1">
               <label htmlFor="lower-price" className={labelClass}>
-                Nova, niža cijena
+                {t("Nova, niža cijena")}
               </label>
               <div className="relative">
                 <input id="lower-price" inputMode="numeric" placeholder={String(Math.max(1, (auction.lowest ?? offer.price_km) - 10))} value={lower} onChange={(e) => setLower(e.target.value)} className={`${inputClass} pr-10`} />
@@ -142,7 +142,7 @@ export function OfferPanel({
               </div>
             </div>
             <Button type="button" variant="quiet" loading={pending} onClick={goLower}>
-              Spusti cijenu
+              {t("Spusti cijenu")}
             </Button>
           </div>
         )}
@@ -151,9 +151,9 @@ export function OfferPanel({
         <div className="flex flex-wrap items-center gap-5">
           <ButtonLink href={`/dashboard/poruke/${offer.id}`}>
             <MessagesSquare className="size-4" aria-hidden />
-            Razgovor i dogovor
+            {t("Razgovor i dogovor")}
           </ButtonLink>
-          <ConfirmButton label="Povuci ponudu" question="Za ovaj zahtjev nećeš moći poslati novu ponudu." confirm="Da, povuci" busy={pending} onConfirm={withdraw} />
+          <ConfirmButton label={t("Povuci ponudu")} question={t("Za ovaj zahtjev nećeš moći poslati novu ponudu.")} confirm={t("Da, povuci")} busy={pending} onConfirm={withdraw} />
         </div>
       </div>
     );
@@ -162,8 +162,8 @@ export function OfferPanel({
   if (offer?.status === "withdrawn") {
     return (
       <div className={box}>
-        <p className="font-semibold text-navy-950">Povukao/la si ponudu za ovaj zahtjev.</p>
-        <p className="text-navy-600">Na jedan zahtjev se šalje samo jedna ponuda.</p>
+        <p className="font-semibold text-navy-950">{t("Povukao/la si ponudu za ovaj zahtjev.")}</p>
+        <p className="text-navy-600">{t("Na jedan zahtjev se šalje samo jedna ponuda.")}</p>
       </div>
     );
   }
@@ -171,7 +171,7 @@ export function OfferPanel({
   if (!open || (auction && !left)) {
     return (
       <div className={box}>
-        <p className="font-semibold text-navy-950">{open ? "Licitacija je završena." : "Ovaj zahtjev više ne prima ponude."}</p>
+        <p className="font-semibold text-navy-950">{t(open ? "Licitacija je završena." : "Ovaj zahtjev više ne prima ponude.")}</p>
       </div>
     );
   }
@@ -179,7 +179,7 @@ export function OfferPanel({
   const submit = () => {
     const value = parsePrice(price);
     if (!value) {
-      setPriceError("Upiši cijenu u KM, cijeli broj, npr. 250.");
+      setPriceError(t("Upiši cijenu u KM, cijeli broj, npr. 250."));
       document.getElementById("offer-price")?.focus();
       return;
     }
@@ -200,13 +200,13 @@ export function OfferPanel({
     >
       {auction && <AuctionInfo endsAt={auction.endsAt} lowest={auction.lowest} start={auction.start} />}
       <div>
-        <h2 className="text-xl font-semibold text-navy-950">Pošalji ponudu</h2>
-        <p className="mt-1 text-sm text-navy-500">Cijena za cijeli prevoz. {auction ? "Dok licitacija traje, cijenu možeš samo spuštati." : "Ponuda se šalje jednom."} Poslije razgovarate sa {customerName}, a kad oboje potvrdite cijenu i datum, vidite kontakte jedno drugog.</p>
+        <h2 className="text-xl font-semibold text-navy-950">{t("Pošalji ponudu")}</h2>
+        <p className="mt-1 text-sm text-navy-500">{t("Cijena za cijeli prevoz.")} {t(auction ? "Dok licitacija traje, cijenu možeš samo spuštati." : "Ponuda se šalje jednom.")} {t("Poslije razgovarate sa {name}, a kad oboje potvrdite cijenu i datum, vidite kontakte jedno drugog.", { name: customerName })}</p>
       </div>
 
       <div className="flex flex-col gap-1">
         <label htmlFor="offer-price" className={labelClass}>
-          Cijena
+          {t("Cijena")}
         </label>
         <div className="relative">
           <input
@@ -227,7 +227,7 @@ export function OfferPanel({
       </div>
 
       <fieldset className="flex flex-col gap-2">
-        <legend className={`${labelClass} mb-2`}>Vozilo</legend>
+        <legend className={`${labelClass} mb-2`}>{t("Vozilo")}</legend>
         {vehicles.length ? (
           vehicles.map((v) => (
             <label key={v.id} className="rounded-xl flex cursor-pointer items-center gap-3 border border-navy-100 p-2.5 pr-4 hover:border-navy-300 has-[:checked]:border-accent-500">
@@ -237,9 +237,9 @@ export function OfferPanel({
           ))
         ) : (
           <p className="text-sm text-navy-500">
-            Nemaš dodato vozilo.{" "}
+            {t("Nemaš dodato vozilo.")}{" "}
             <Link href="/dashboard/vozila" className="font-medium text-navy-800 underline underline-offset-4">
-              Dodaj vozilo
+              {t("Dodaj vozilo")}
             </Link>
           </p>
         )}
@@ -247,13 +247,13 @@ export function OfferPanel({
 
       <div className="flex flex-col gap-1">
         <label htmlFor="offer-message" className={labelClass}>
-          Poruka <span className="font-normal text-navy-400">(nije obavezno)</span>
+          {t("Poruka")} <span className="font-normal text-navy-400">{t("(nije obavezno)")}</span>
         </label>
         <textarea
           id="offer-message"
           rows={3}
           maxLength={1000}
-          placeholder="Kada možeš doći, da li je uključen utovar i nošenje…"
+          placeholder={t("Kada možeš doći, da li je uključen utovar i nošenje…")}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           className={`${inputClass} resize-none text-base`}
@@ -264,7 +264,7 @@ export function OfferPanel({
 
       <div className="flex flex-wrap items-center gap-5">
         <Button type="submit" loading={pending} className="h-12 px-7">
-          Pošalji ponudu
+          {t("Pošalji ponudu")}
         </Button>
       </div>
     </form>

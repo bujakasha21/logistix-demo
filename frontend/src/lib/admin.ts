@@ -1,4 +1,5 @@
 import type { MonthStats } from "./analytics";
+import { msg } from "./i18n/core";
 import type { Message } from "./messages";
 import type { Role } from "./profile";
 import type { ReportMessage } from "./reports";
@@ -120,11 +121,11 @@ export type AdminReportDetail = AdminReport & {
 };
 
 export const REPORT_REASONS = {
-  fraud: "Prevara ili pokušaj prevare",
-  no_show: "Nije došao ili nije ispoštovao dogovor",
-  rude: "Uvrede ili prijetnje",
-  spam: "Lažan oglas ili spam",
-  other: "Nešto drugo",
+  fraud: msg("Prevara ili pokušaj prevare"),
+  no_show: msg("Nije došao ili nije ispoštovao dogovor"),
+  rude: msg("Uvrede ili prijetnje"),
+  spam: msg("Lažan oglas ili spam"),
+  other: msg("Nešto drugo"),
 } as const;
 
 export type ReportReason = keyof typeof REPORT_REASONS;

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import AuthUser
 from app.chat import system_message
 from app.db import get_db
+from app.i18n import T, for_reader
 from app.models import Offer, OfferStatus, RequestStatus, Review, TransportRequest
 from app.notify import notify
 from app.ratings import is_published, rating_stats
@@ -71,16 +72,18 @@ def review(offer_id: int, data: ReviewIn, user: AuthUser, db: Session = Depends(
     answers = db.scalars(select(Review).where(Review.offer_id == offer.id)).all()
     if all(r.happened for r in answers):
         offer.request.status = RequestStatus.RATED if len(answers) == 2 else RequestStatus.COMPLETED
-    who = "Korisnik" if is_customer(offer, user.id) else "Prevoznik"
+    as_customer = is_customer(offer, user.id)
     route = f"{offer.request.pickup_city} → {offer.request.dropoff_city}"
+    rated = "Korisnik je ocijenio posao" if as_customer else "Prevoznik je ocijenio posao"
     if len(answers) == 2:
         # Both rated: both ratings are public now
         for side in (user.id, subject):
-            notify(db, side, "review", "Ocjene su objavljene", "/dashboard/ocjene", f"Obje strane su ocijenile posao {route}.")
+            notify(db, side, "review", "Ocjene su objavljene", "/dashboard/ocjene", T("Obje strane su ocijenile posao {route}.", route=route))
     else:
         # The score stays hidden until the other side rates too (or 14 days pass)
-        notify(db, subject, "review", f"{who} je ocijenio posao", "/dashboard/ocjene", f"{route}. Ocijeni i ti da vidiš ocjenu.")
-    system_message(db, offer.id, f"{who} je ocijenio posao." if data.happened else f"{who} kaže da prevoz nije obavljen.", user.id)
+        notify(db, subject, "review", rated, "/dashboard/ocjene", T("{route}. Ocijeni i ti da vidiš ocjenu.", route=route))
+    not_done = "Korisnik kaže da prevoz nije obavljen." if as_customer else "Prevoznik kaže da prevoz nije obavljen."
+    system_message(db, offer.id, T("{title}.", title=rated) if data.happened else not_done, user.id)
     db.commit()
     return reviews_out(db, [db.scalar(load_review().where(Review.offer_id == offer.id, Review.author_id == user.id))], user.id)[0]
 
@@ -96,7 +99,7 @@ def reviews_out(db: Session, reviews: list[Review], viewer_id: str) -> list[Revi
     for r in reviews:
         other = r.subject_id if r.author_id == viewer_id else r.author_id
         name = (
-            r.offer.carrier.display_name or "Prevoznik"
+            for_reader(r.offer.carrier.display_name or "Prevoznik")
             if other == r.offer.carrier_id
             else first_name(users[r.offer.request.customer_id])
         )

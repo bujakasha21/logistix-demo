@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.auth import AuthUser
 from app.db import get_db
+from app.i18n import for_reader
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, Review, Role
 from app.ratings import is_published, rating_stats
 from app.schemas import CarrierCard, CarrierPublic, PublicReview, VehicleOut
@@ -27,7 +28,7 @@ def finished_carriers():
 def card(carrier: CarrierProfile, name: str | None, image: str | None) -> dict:
     return dict(
         user_id=carrier.user_id,
-        display_name=carrier.display_name or name or "Prevoznik",
+        display_name=for_reader(carrier.display_name or name or "Prevoznik"),
         type=carrier.type,
         company_verified=carrier.company_verified,
         base_city=carrier.base_city,

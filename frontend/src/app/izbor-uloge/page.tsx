@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OnboardingShell } from "@/components/onboarding/OnboardingShell";
+import { pageTitle } from "@/lib/i18n/server";
 import { getProfile } from "@/lib/profile";
 import { getSession } from "@/lib/session";
 import { RoleChoice } from "./RoleChoice";
 
-export const metadata: Metadata = { title: "Izaberi ulogu" };
+export const generateMetadata = pageTitle("Izaberi ulogu");
 
 export default async function Page() {
   const session = await getSession();

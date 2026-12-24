@@ -10,6 +10,7 @@ from app import limits
 from app.auth import AuthUser
 from app.db import get_db
 from app.matching import can_carry, detour_km
+from app.i18n import T
 from app.models import EmptyTrip, Offer
 from app.routers.carrier import require_carrier
 from app.routers.requests import still_open
@@ -51,7 +52,7 @@ def add_trip(data: EmptyTripIn, user: AuthUser, db: Session = Depends(get_db)) -
     limits.check(db, user.id, "trip")
     db.execute(delete(EmptyTrip).where(EmptyTrip.carrier_id == user.id, last_day() < date.today()))
     if db.scalar(select(func.count()).select_from(EmptyTrip).where(EmptyTrip.carrier_id == user.id)) >= MAX_TRIPS:
-        raise HTTPException(status.HTTP_409_CONFLICT, f"Možeš imati najviše {MAX_TRIPS} najavljenih vožnji. Obriši neku pa dodaj novu.")
+        raise HTTPException(status.HTTP_409_CONFLICT, T("Možeš imati najviše {n} najavljenih vožnji. Obriši neku pa dodaj novu.", n=MAX_TRIPS))
     trip = EmptyTrip(carrier_id=user.id, **data.model_dump())
     db.add(trip)
     db.commit()

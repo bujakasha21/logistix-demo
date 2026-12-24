@@ -1,11 +1,13 @@
 "use client";
 
 import { useTransition } from "react";
+import { useT } from "#i18n";
 import { ArrowLeftRight } from "lucide-react";
 import type { Role } from "@/lib/profile";
 import { switchRole } from "./actions";
 
 export function RoleSwitch({ role }: { role: Role }) {
+  const t = useT();
   const [pending, start] = useTransition();
   const other = role === "customer" ? "carrier" : "customer";
   return (
@@ -17,10 +19,10 @@ export function RoleSwitch({ role }: { role: Role }) {
     >
       <span>
         <span className="block font-semibold text-navy-950">
-          {other === "carrier" ? "Postani prevoznik" : "Prebaci se na korisnika"}
+          {t(other === "carrier" ? "Postani prevoznik" : "Prebaci se na korisnika")}
         </span>
         <span className="mt-0.5 block text-sm text-navy-500">
-          {other === "carrier" ? "Šalji ponude za ture sa svojim vozilom." : "Objavljuj zahtjeve za prevoz."} Podaci ostaju sačuvani.
+          {t(other === "carrier" ? "Šalji ponude za ture sa svojim vozilom." : "Objavljuj zahtjeve za prevoz.")} {t("Podaci ostaju sačuvani.")}
         </span>
       </span>
       <ArrowLeftRight className="size-5 shrink-0 text-accent-ink" aria-hidden />

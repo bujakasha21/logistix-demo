@@ -1,3 +1,5 @@
+import type { T } from "./i18n/core";
+
 export type Review = {
   id: number;
   offer_id: number;
@@ -21,5 +23,5 @@ export type MyReviews = {
   count: number;
 };
 
-/** 4.5 → "4,5" */
-export const formatRating = (value: number) => value.toFixed(1).replace(".", ",");
+/** 4.5 → "4,5", English "4.5" */
+export const formatRating = (t: T, value: number) => (t.lang === "en" ? value.toFixed(1) : value.toFixed(1).replace(".", ","));

@@ -8,7 +8,9 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
+import { useT } from "#i18n";
 import { ArrowLeft } from "lucide-react";
+import { LangToggle } from "@/components/LangToggle";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { AreaPicker, CarrierTypeTiles, ServicePicker } from "@/components/carrier/pickers";
 import { Avatar } from "@/components/dashboard/Avatar";
@@ -20,35 +22,36 @@ import {
 } from "@/components/vehicles/VehicleManager";
 import { areaCenter, type Area } from "@/lib/area";
 import type { Vehicle } from "@/lib/carrier";
+import { msg } from "@/lib/i18n/core";
 import { CATEGORIES } from "@/lib/requests";
 import { finishCarrierOnboarding } from "./actions";
 
 const STEPS = [
   {
-    label: "Ko si?",
-    title: "Predstavi se",
-    lead: "Ovo vide korisnici kad im pošalješ ponudu. Sva polja su obavezna.",
+    label: msg("Ko si?"),
+    title: msg("Predstavi se"),
+    lead: msg("Ovo vide korisnici kad im pošalješ ponudu. Sva polja su obavezna."),
   },
   {
-    label: "Tvoja slika",
-    title: "Dodaj sliku",
-    lead: "Korisnici radije biraju prevoznika kojeg vide. Možeš je dodati i kasnije.",
+    label: msg("Tvoja slika"),
+    title: msg("Dodaj sliku"),
+    lead: msg("Korisnici radije biraju prevoznika kojeg vide. Možeš je dodati i kasnije."),
   },
   {
-    label: "Tvoja vozila",
-    title: "Čime voziš",
-    lead: "Dodaj sva vozila s kojima radiš. Treba bar jedno.",
+    label: msg("Tvoja vozila"),
+    title: msg("Čime voziš"),
+    lead: msg("Dodaj sva vozila s kojima radiš. Treba bar jedno."),
   },
   {
-    label: "Gdje voziš?",
-    title: "Tvoje područje",
-    lead: "Grad iz kojeg krećeš i koliko daleko ideš. Šaljemo ti ture kojima je utovar ili istovar u krugu.",
+    label: msg("Gdje voziš?"),
+    title: msg("Tvoje područje"),
+    lead: msg("Grad iz kojeg krećeš i koliko daleko ideš. Šaljemo ti ture kojima je utovar ili istovar u krugu."),
   },
-  { label: "Šta voziš?", title: "Vrste tura", lead: "Označi sve što radiš." },
+  { label: msg("Šta voziš?"), title: msg("Vrste tura"), lead: msg("Označi sve što radiš.") },
   {
-    label: "Pregled",
-    title: "Sve izgleda dobro?",
-    lead: "Provjeri podatke prije nego što završiš. Sve možeš kasnije promijeniti.",
+    label: msg("Pregled"),
+    title: msg("Sve izgleda dobro?"),
+    lead: msg("Provjeri podatke prije nego što završiš. Sve možeš kasnije promijeniti."),
   },
 ];
 
@@ -101,6 +104,7 @@ function ReviewRow({
   onEdit: () => void;
   children: ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="flex items-start justify-between gap-6 border-b border-navy-100 py-4 last:border-b-0">
       <div className="min-w-0">
@@ -112,7 +116,7 @@ function ReviewRow({
         onClick={onEdit}
         className="shrink-0 text-sm font-medium text-navy-500 underline decoration-navy-200 underline-offset-4 hover:text-navy-950"
       >
-        Uredi
+        {t("Uredi")}
       </button>
     </div>
   );
@@ -132,6 +136,7 @@ export function CarrierOnboarding({
   /** Changing a finished profile: open this step, "Dalje" returns to the review, saving goes back to Profil */
   editStep?: number | null;
 }) {
+  const t = useT();
   const editing = editStep !== null;
   const [form, setForm] = useState<State>(initial);
   const [vehicles, setVehicles] = useState(initialVehicles);
@@ -171,27 +176,27 @@ export function CarrierOnboarding({
     const e: Errors = {};
     if (i === 0) {
       if (!form.type)
-        e.type = "Izaberi da li voziš kao fizičko lice ili firma.";
+        e.type = t("Izaberi da li voziš kao fizičko lice ili firma.");
       if (form.displayName.trim().length < 2)
-        e.displayName = "Upiši ime ili naziv firme.";
+        e.displayName = t("Upiši ime ili naziv firme.");
       if (form.type === "company" && !form.companyId.trim())
-        e.companyId = "Upiši ID broj firme.";
+        e.companyId = t("Upiši ID broj firme.");
       if (form.phone.replace(/\D/g, "").length < 6)
-        e.phone = "Upiši broj telefona.";
+        e.phone = t("Upiši broj telefona.");
     }
     if (i === 2) {
       if (editingVehicle && vehicles.length)
-        e.vehicles = "Sačuvaj vozilo koje uređuješ ili klikni Odustani.";
+        e.vehicles = t("Sačuvaj vozilo koje uređuješ ili klikni Odustani.");
       else if (!vehicles.length)
-        e.vehicles = "Dodaj bar jedno vozilo i sačuvaj ga.";
+        e.vehicles = t("Dodaj bar jedno vozilo i sačuvaj ga.");
     }
     if (i === 3) {
-      if (form.area.city.trim().length < 2) e.city = "Upiši grad iz kojeg voziš.";
+      if (form.area.city.trim().length < 2) e.city = t("Upiši grad iz kojeg voziš.");
       else if (!center)
-        e.city = "Ovo mjesto nemamo na mapi. Klikni na mapu gdje se nalazi.";
+        e.city = t("Ovo mjesto nemamo na mapi. Klikni na mapu gdje se nalazi.");
     }
     if (i === 4 && !form.services.length)
-      e.services = "Označi bar jednu vrstu ture.";
+      e.services = t("Označi bar jednu vrstu ture.");
     return e;
   };
 
@@ -308,10 +313,10 @@ export function CarrierOnboarding({
           disabled={phase !== "idle" || pending}
           aria-label={
             editing
-              ? "Nazad na profil"
+              ? t("Nazad na profil")
               : step > 0
-                ? `Nazad na korak ${STEPS[step - 1].label}`
-                : "Nazad na pregled"
+                ? t("Nazad na korak {label}", { label: t(STEPS[step - 1].label) })
+                : t("Nazad na pregled")
           }
           className="group flex items-center gap-2 text-sm font-medium text-white/80 transition-colors hover:text-white disabled:opacity-50"
         >
@@ -319,23 +324,26 @@ export function CarrierOnboarding({
             className="size-[18px] transition-transform group-hover:-translate-x-0.5"
             aria-hidden
           />
-          Nazad
+          {t("Nazad")}
         </button>
-        <Logo light />
+        <div className="flex items-center gap-3">
+          <LangToggle onDark />
+          <Logo light />
+        </div>
       </header>
 
       <div className="flex min-h-screen items-center justify-center px-5 pt-24 pb-10 sm:px-8">
         <div className="flex w-full max-w-2xl flex-col gap-4">
           <div className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-4 text-sm">
-              <p className="font-semibold text-white">{STEPS[target].label}</p>
+              <p className="font-semibold text-white">{t(STEPS[target].label)}</p>
               <p className="font-medium text-white/70 tabular-nums">
                 {target + 1}/{STEPS.length}
               </p>
             </div>
             <div
               role="progressbar"
-              aria-label="Napredak"
+              aria-label={t("Napredak")}
               aria-valuemin={1}
               aria-valuemax={STEPS.length}
               aria-valuenow={target + 1}
@@ -373,9 +381,9 @@ export function CarrierOnboarding({
                     tabIndex={-1}
                     className="text-3xl font-semibold tracking-[-0.03em] outline-none sm:text-4xl"
                   >
-                    {STEPS[step].title}
+                    {t(STEPS[step].title)}
                   </h1>
-                  <p className="mt-2 text-navy-500">{STEPS[step].lead}</p>
+                  <p className="mt-2 text-navy-500">{t(STEPS[step].lead)}</p>
                 </div>
 
                 {step === 0 && (
@@ -387,11 +395,11 @@ export function CarrierOnboarding({
                     />
                     <Field
                       id="display_name"
-                      label={
+                      label={t(
                         form.type === "company"
                           ? "Naziv firme"
-                          : "Ime koje vide korisnici"
-                      }
+                          : "Ime koje vide korisnici",
+                      )}
                       required
                       value={form.displayName}
                       error={errors.displayName}
@@ -403,7 +411,7 @@ export function CarrierOnboarding({
                     {form.type === "company" && (
                       <Field
                         id="company_id"
-                        label="ID broj firme"
+                        label={t("ID broj firme")}
                         inputMode="numeric"
                         required
                         value={form.companyId}
@@ -413,12 +421,12 @@ export function CarrierOnboarding({
                     )}
                     <Field
                       id="phone"
-                      label="Telefon"
+                      label={t("Telefon")}
                       type="tel"
                       autoComplete="tel"
                       placeholder="061 234 567"
                       required
-                      hint="Vidi ga samo onaj s kim dogovoriš posao."
+                      hint={t("Vidi ga samo onaj s kim dogovoriš posao.")}
                       value={form.phone}
                       error={errors.phone}
                       onChange={(e) => set("phone", e.target.value)}
@@ -439,9 +447,11 @@ export function CarrierOnboarding({
                         {form.displayName || userName}
                       </p>
                       <p className="text-sm text-navy-500">
-                        {form.image
-                          ? "Ovako te vide korisnici."
-                          : "JPG, PNG ili WebP."}
+                        {t(
+                          form.image
+                            ? "Ovako te vide korisnici."
+                            : "JPG, PNG ili WebP.",
+                        )}
                       </p>
                     </div>
                   </div>
@@ -484,7 +494,7 @@ export function CarrierOnboarding({
 
                 {step === 5 && (
                   <div className="flex flex-col">
-                    <ReviewRow title="Ko si" onEdit={() => editFromReview(0)}>
+                    <ReviewRow title={t("Ko si")} onEdit={() => editFromReview(0)}>
                       <div className="flex items-center gap-3">
                         <Avatar
                           name={form.displayName}
@@ -495,34 +505,33 @@ export function CarrierOnboarding({
                           <p className="font-semibold">{form.displayName}</p>
                           <p className="text-sm text-navy-500">
                             {form.type === "company"
-                              ? `Firma, ID ${form.companyId}`
-                              : "Fizičko lice"}
+                              ? t("Firma, ID {id}", { id: form.companyId })
+                              : t("Fizičko lice")}
                             , {form.phone}
                           </p>
                         </div>
                       </div>
                     </ReviewRow>
-                    <ReviewRow title="Vozila" onEdit={() => editFromReview(2)}>
-                      {vehicles.map((v) => vehicleTitle(v)).join(", ")}
+                    <ReviewRow title={t("Vozila")} onEdit={() => editFromReview(2)}>
+                      {vehicles.map((v) => vehicleTitle(t, v)).join(", ")}
                     </ReviewRow>
                     <ReviewRow
-                      title="Područje"
+                      title={t("Područje")}
                       onEdit={() => editFromReview(3)}
                     >
-                      {form.area.city}, {form.area.radiusKm} km okolo
+                      {t("{city}, {n} km okolo", { city: form.area.city, n: form.area.radiusKm })}
                       {points.length > 0 && (
                         <span className="text-navy-500">
                           {" "}
-                          ({covered} od {points.length} otvorenih oglasa u
-                          krugu)
+                          {t("({covered} od {total} otvorenih oglasa u krugu)", { covered, total: points.length })}
                         </span>
                       )}
                     </ReviewRow>
                     <ReviewRow
-                      title="Vrste tura"
+                      title={t("Vrste tura")}
                       onEdit={() => editFromReview(4)}
                     >
-                      {form.services.map((s) => CATEGORIES[s]).join(", ")}
+                      {form.services.map((s) => t(CATEGORIES[s])).join(", ")}
                     </ReviewRow>
                   </div>
                 )}
@@ -541,7 +550,7 @@ export function CarrierOnboarding({
                   <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent border-t-accent-500" />
                 </span>
                 <span className="text-sm font-medium text-navy-500">
-                  {pending ? "Spremamo tvoj profil" : STEPS[target].title}
+                  {t(pending ? "Spremamo tvoj profil" : STEPS[target].title)}
                 </span>
               </div>
             )}
@@ -555,13 +564,13 @@ export function CarrierOnboarding({
               >
                 {last
                   ? editing
-                    ? "Sačuvaj izmjene"
-                    : "Završi"
+                    ? t("Sačuvaj izmjene")
+                    : t("Završi")
                   : fromReview
-                    ? "Nazad na pregled"
+                    ? t("Nazad na pregled")
                     : step === 1 && !form.image
-                      ? "Preskoči"
-                      : "Dalje"}
+                      ? t("Preskoči")
+                      : t("Dalje")}
               </Button>
             </div>
           </form>

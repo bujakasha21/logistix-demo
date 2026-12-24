@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useT } from "#i18n";
 import { Building2, MousePointerClick, Package, UserRound } from "lucide-react";
 import { CityInput } from "@/components/form/CityInput";
 import { Tile, pillClass } from "@/components/form/controls";
@@ -21,20 +22,21 @@ const fieldError = (error?: string) => error && <p className="text-sm text-hot-i
 /* Shared by the carrier setup steps and the Profil page */
 
 export function CarrierTypeTiles({ value, onChange, error }: { value: CarrierType | null; onChange: (type: CarrierType) => void; error?: string }) {
+  const t = useT();
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="sr-only">Vrsta prevoznika</legend>
+      <legend className="sr-only">{t("Vrsta prevoznika")}</legend>
       <div className="grid grid-cols-2 gap-3">
         <Tile
           icon={UserRound}
-          label="Fizičko lice"
-          text="Voziš sam, svojim vozilom"
+          label={t("Fizičko lice")}
+          text={t("Voziš sam, svojim vozilom")}
           input={<input id="type-individual" type="radio" name="type" className="sr-only" checked={value === "individual"} onChange={() => onChange("individual")} />}
         />
         <Tile
           icon={Building2}
-          label="Firma"
-          text="Imaš registrovanu firmu"
+          label={t("Firma")}
+          text={t("Imaš registrovanu firmu")}
           input={<input type="radio" name="type" className="sr-only" checked={value === "company"} onChange={() => onChange("company")} />}
         />
       </div>
@@ -47,6 +49,7 @@ const RADII = [25, 50, 100, 200];
 
 /** Town, radius and the map: click the map to move the center; dots are open requests */
 export function AreaPicker({ area, onChange, points, error }: { area: Area; onChange: (area: Area) => void; points: MapPoint[]; error?: string }) {
+  const t = useT();
   const place = findPlace(area.city);
   const center = areaCenter(area);
   const covered = center ? points.filter((p) => covers(center, area.radiusKm, p)).length : 0;
@@ -57,8 +60,8 @@ export function AreaPicker({ area, onChange, points, error }: { area: Area; onCh
       <div className="flex flex-col gap-1">
         <CityInput
           name="city"
-          label="Grad iz kojeg voziš"
-          placeholder="Počni kucati, npr. Istočno Sarajevo"
+          label={t("Grad iz kojeg voziš")}
+          placeholder={t("Počni kucati, npr. Istočno Sarajevo")}
           value={area.city}
           onValueChange={(city) => onChange({ ...area, city, picked: findPlace(city) ? false : area.picked })}
         />
@@ -67,7 +70,7 @@ export function AreaPicker({ area, onChange, points, error }: { area: Area; onCh
       <div className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
           <label htmlFor="radius" className={labelClass}>
-            Koliko daleko
+            {t("Koliko daleko")}
           </label>
           <span className="text-lg font-semibold tabular-nums">{area.radiusKm} km</span>
         </div>
@@ -79,7 +82,7 @@ export function AreaPicker({ area, onChange, points, error }: { area: Area; onCh
             </button>
           ))}
           <button type="button" aria-pressed={area.radiusKm === 300} onClick={() => radius(300)} className={pillClass}>
-            Cijela BiH
+            {t("Cijela BiH")}
           </button>
         </div>
       </div>
@@ -94,20 +97,20 @@ export function AreaPicker({ area, onChange, points, error }: { area: Area; onCh
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-navy-500">
           <span className="flex items-center gap-1.5">
             <MousePointerClick className="size-4 text-accent-ink" aria-hidden />
-            {area.picked ? "Centar si izabrao na mapi." : "Klikni na mapu da pomjeriš centar."}
+            {t(area.picked ? "Centar si izabrao na mapi." : "Klikni na mapu da pomjeriš centar.")}
             {area.picked && place && (
               <button
                 type="button"
                 onClick={() => onChange({ ...area, picked: false })}
                 className="font-medium text-navy-700 underline decoration-navy-200 underline-offset-4 hover:text-navy-950"
               >
-                Vrati na {place.name}
+                {t("Vrati na {city}", { city: place.name })}
               </button>
             )}
           </span>
           {center && points.length > 0 && (
             <span>
-              U krugu je <strong className="font-semibold text-accent-ink">{covered}</strong> od {points.length} otvorenih oglasa.
+              {t("U krugu je")} <strong className="font-semibold text-accent-ink">{covered}</strong> {t("od {n} otvorenih oglasa.", { n: points.length })}
             </span>
           )}
         </div>
@@ -118,18 +121,19 @@ export function AreaPicker({ area, onChange, points, error }: { area: Area; onCh
 
 
 export function ServicePicker({ value, onChange, error }: { value: string[]; onChange: (services: string[]) => void; error?: string }) {
+  const t = useT();
   // Chilled goods go to whoever has a refrigerated vehicle, so it is not a choice here
   const offered = Object.entries(CATEGORIES).filter(([key]) => key !== "chilled");
   const all = offered.map(([key]) => key);
   return (
     <div className="flex flex-col gap-3">
       <fieldset className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <legend className="sr-only">Šta voziš</legend>
+        <legend className="sr-only">{t("Šta voziš")}</legend>
         {offered.map(([key, label]) => (
           <Tile
             key={key}
             icon={CATEGORY_ICONS[key] ?? Package}
-            label={label}
+            label={t(label)}
             input={
               <input
                 id={`service-${key}`}
@@ -148,7 +152,7 @@ export function ServicePicker({ value, onChange, error }: { value: string[]; onC
         onClick={() => onChange(value.length === all.length ? [] : all)}
         className="self-start text-sm font-medium text-navy-500 underline decoration-navy-200 underline-offset-4 hover:text-navy-950"
       >
-        {value.length === all.length ? "Poništi sve" : "Označi sve"}
+        {t(value.length === all.length ? "Poništi sve" : "Označi sve")}
       </button>
     </div>
   );

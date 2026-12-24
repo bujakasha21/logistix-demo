@@ -1,9 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useT } from "#i18n";
 import { signOut } from "@/lib/auth-client";
 
 export function SignOutButton({ className = "" }: { className?: string }) {
+  const t = useT();
   const router = useRouter();
   return (
     <button
@@ -20,7 +22,7 @@ export function SignOutButton({ className = "" }: { className?: string }) {
         })
       }
     >
-      Odjavi se
+      {t("Odjavi se")}
     </button>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { LangToggle } from "@/components/LangToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { usePathname } from "next/navigation";
 import { MapPin, Search } from "lucide-react";
+import { useT } from "#i18n";
 import { ButtonLink, Logo } from "@/components/ui";
 import type { NotificationList } from "@/lib/notifications";
 import { NewRequestButton } from "./NewRequestButton";
@@ -34,6 +36,7 @@ export function TopNav({
   summary: NavSummary;
   notifications: NotificationList;
 }) {
+  const t = useT();
   const carrier = area === "carrier";
 
   return (
@@ -47,22 +50,22 @@ export function TopNav({
         {carrier && summary.area && (
           <Link
             href="/pocetak/prevoznik?korak=3"
-            title="Promijeni područje"
+            title={t("Promijeni područje")}
             className="hidden items-center gap-2 border-l border-navy-100 pl-6 text-sm text-navy-600 hover:text-navy-950 md:flex lg:border-l-0 lg:pl-0"
           >
             <MapPin className="size-4 text-accent-ink" aria-hidden />
             <span>
-              Voziš iz <span className="font-semibold text-navy-950">{summary.area}</span>
+              {t("Voziš iz")} <span className="font-semibold text-navy-950">{summary.area}</span>
             </span>
           </Link>
         )}
-        <div className="ml-auto flex items-center gap-3 sm:gap-5">
+        <div className="ml-auto flex items-center gap-1 sm:gap-5">
           {carrier ? (
             // The button's own inline-flex would beat "hidden", so a wrapper hides it on small screens
             <span className="hidden md:block">
               <ButtonLink href="/dashboard/ture" variant="quiet" className="h-10 px-4">
                 <Search className="size-4" aria-hidden />
-                Pronađi ture
+                {t("Pronađi ture")}
               </ButtonLink>
             </span>
           ) : (
@@ -72,6 +75,7 @@ export function TopNav({
               </span>
             )
           )}
+          <LangToggle />
           <ThemeToggle />
           <NotificationBell list={notifications} />
           {/* On desktop the person is at the foot of the side menu */}
@@ -87,13 +91,14 @@ export function TopNav({
 
 /** Phones: the main page of each role is a blue circle in the middle; the others are icons that fill in when active */
 export function BottomNav({ area, unread }: { area: Area; unread: number }) {
+  const t = useT();
   const pathname = usePathname();
   const center = NAV[area].find((item) => item.center)!;
   const items = NAV[area].filter((item) => item.mobile && !item.center);
   items.splice(Math.floor(items.length / 2), 0, center);
   return (
     <nav
-      aria-label="Glavni meni"
+      aria-label={t("Glavni meni")}
       className="fixed inset-x-0 bottom-0 z-20 grid border-t border-navy-100 bg-card px-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] lg:hidden"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
     >
@@ -118,7 +123,7 @@ export function BottomNav({ area, unread }: { area: Area; unread: number }) {
               )}
             </span>
           )}
-          <span className="max-w-full truncate px-1">{item.short ?? item.label}</span>
+          <span className="max-w-full truncate px-1">{t(item.short ?? item.label)}</span>
         </Link>
       ))}
     </nav>

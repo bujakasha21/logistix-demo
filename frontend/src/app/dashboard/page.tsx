@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarCheck, Clock, FileText, Handshake, MapPinned, MessagesSquare, Star, Truck, Users } from "lucide-react";
+import { useT } from "#i18n";
 import { ButtonLink } from "@/components/ui";
 import { CarrierList, Empty, RequestList, Section, Stat } from "@/components/dashboard/Lists";
 import { getCarrierProfile } from "@/lib/carrier";
@@ -24,12 +24,12 @@ import {
   type DueReview,
 } from "@/lib/dashboard";
 import { OFFER_STATUS } from "@/lib/offers";
-import { STATUS, formatDate, formatRange } from "@/lib/requests";
-import { formatNumber, plural } from "@/lib/format";
+import { STATUS } from "@/lib/requests";
+import { getT, pageTitle } from "@/lib/i18n/server";
 import { requireProfile } from "@/lib/profile";
 import { standing, totalXp } from "@/lib/xp";
 
-export const metadata: Metadata = { title: "Pregled" };
+export const generateMetadata = pageTitle("Pregled");
 
 const more = "text-sm font-medium text-navy-500 hover:text-navy-950";
 
@@ -39,6 +39,7 @@ const point = (lat: string | number | null | undefined, lng: string | number | n
   lat != null && lng != null ? [Number(lat), Number(lng)] : null;
 
 export default async function Page() {
+  const t = await getT();
   const { user, profile } = await requireProfile();
   // Where sign-in leads; an admin has their own overview
   if (profile.is_admin) redirect("/dashboard/admin");
@@ -74,6 +75,7 @@ export default async function Page() {
     const to = point(r.dropoff_lat, r.dropoff_lng);
     if (!from || !to) return [];
     const offer = "my_offer_status" in r ? r.my_offer_status : null;
+    const status = carrierView ? (offer && offer !== "withdrawn" ? OFFER_STATUS[offer] : null) : STATUS[r.status];
     const item: TourItem = {
       id: r.id,
       from,
@@ -83,9 +85,9 @@ export default async function Page() {
       pickup: r.pickup_city,
       dropoff: r.dropoff_city,
       category: r.category,
-      date: formatRange(r.transport_date, r.transport_date_to),
-      note: "distance_km" in r ? `${r.distance_km} km od tebe` : null,
-      status: carrierView ? (offer && offer !== "withdrawn" ? OFFER_STATUS[offer] : null) : STATUS[r.status],
+      date: t.range(r.transport_date, r.transport_date_to),
+      note: "distance_km" in r ? t("{n} km od tebe", { n: r.distance_km }) : null,
+      status: status && { ...status, label: t(status.label) },
     };
     return [item];
   });
@@ -95,49 +97,49 @@ export default async function Page() {
   if (due.length)
     alerts.push({
       icon: Star,
-      title: `${due.length} ${plural(due.length, "posao čeka", "posla čekaju", "poslova čeka")} ocjenu`,
-      text: `${due[0].offer.request.pickup_city} → ${due[0].offer.request.dropoff_city}: da li je prevoz obavljen?`,
+      title: `${due.length} ${t.n(due.length, "posao čeka ocjenu", "posla čekaju ocjenu", "poslova čeka ocjenu")}`,
+      text: t("{route}: da li je prevoz obavljen?", { route: `${due[0].offer.request.pickup_city} → ${due[0].offer.request.dropoff_city}` }),
       href: "/dashboard/ocjene",
     });
   if (unread.count)
-    alerts.push({ icon: MessagesSquare, title: `${unread.count} ${plural(unread.count, "nova poruka", "nove poruke", "novih poruka")}`, text: "Odgovori dok je dogovor svjež.", href: "/dashboard/poruke" });
+    alerts.push({ icon: MessagesSquare, title: `${unread.count} ${t.n(unread.count, "nova poruka", "nove poruke", "novih poruka")}`, text: t("Odgovori dok je dogovor svjež."), href: "/dashboard/poruke" });
   if (carrierView && newToday)
-    alerts.push({ icon: MapPinned, title: `${newToday} ${plural(newToday, "nova tura", "nove ture", "novih tura")} danas`, text: "U tvom krugu, još bez tvoje ponude.", href: "/dashboard/ture" });
+    alerts.push({ icon: MapPinned, title: `${newToday} ${t.n(newToday, "nova tura danas", "nove ture danas", "novih tura danas")}`, text: t("U tvom krugu, još bez tvoje ponude."), href: "/dashboard/ture" });
   if (!carrierView && waiting)
-    alerts.push({ icon: Clock, title: `${waiting} ${plural(waiting, "ponuda čeka", "ponude čekaju", "ponuda čeka")} tvoj odgovor`, text: "Uporedi cijene i dogovori se u razgovoru.", href: "/dashboard/ponude" });
+    alerts.push({ icon: Clock, title: `${waiting} ${t.n(waiting, "ponuda čeka tvoj odgovor", "ponude čekaju tvoj odgovor", "ponuda čeka tvoj odgovor")}`, text: t("Uporedi cijene i dogovori se u razgovoru."), href: "/dashboard/ponude" });
   if (nextJob)
-    alerts.push({ icon: CalendarCheck, title: `Sljedeći prevoz ${formatDate(nextJob)}`, text: "Dogovoreno sa drugom stranom.", href: carrierView ? "/dashboard/ture?prikaz=dogovoreno" : "/dashboard/zahtjevi" });
+    alerts.push({ icon: CalendarCheck, title: t("Sljedeći prevoz {date}", { date: t.date(nextJob) }), text: t("Dogovoreno sa drugom stranom."), href: carrierView ? "/dashboard/ture?prikaz=dogovoreno" : "/dashboard/zahtjevi" });
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-navy-950 sm:text-3xl">Zdravo, {firstName}</h1>
+          <h1 className="text-2xl font-bold text-navy-950 sm:text-3xl">{t("Zdravo, {name}", { name: firstName })}</h1>
           <p className="mt-1 text-navy-500">
-            {carrierView ? "Ture u tvom krugu i tvoje poslovanje na jednom mjestu." : "Tvoji zahtjevi i ponude prevoznika na jednom mjestu."}
+            {t(carrierView ? "Ture u tvom krugu i tvoje poslovanje na jednom mjestu." : "Tvoji zahtjevi i ponude prevoznika na jednom mjestu.")}
           </p>
           {xp.total > 0 && (
-            <p className="mt-3 flex items-center gap-3 text-sm text-navy-600 tabular-nums" title={`Još ${xp.missing} XP do nivoa ${xp.level + 1}`}>
-              <strong className="text-navy-950">Nivo {xp.level}</strong>
+            <p className="mt-3 flex items-center gap-3 text-sm text-navy-600 tabular-nums" title={t("Još {xp} XP do nivoa {level}", { xp: xp.missing, level: xp.level + 1 })}>
+              <strong className="text-navy-950">{t("Nivo {n}", { n: xp.level })}</strong>
               <span className="h-2 w-32 overflow-hidden rounded-full bg-navy-100" aria-hidden>
                 <span className="block h-full rounded-full bg-hot" style={{ width: `${xp.progress * 100}%` }} />
               </span>
-              {formatNumber(xp.total)} XP
+              {t.number(xp.total)} XP
             </p>
           )}
         </div>
         {!carrierView && (
           <ButtonLink href="/dashboard/zahtjevi/novi" className="h-11 px-5">
-            Objavi zahtjev
+            {t("Objavi zahtjev")}
           </ButtonLink>
         )}
       </div>
 
       {unfinished && (
         <div className="rounded-2xl shadow-card flex flex-col gap-4 on-brand bg-brand p-6 text-white sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-lg font-semibold">Završi profil prevoznika da bi dobijao ture.</p>
+          <p className="text-lg font-semibold">{t("Završi profil prevoznika da bi dobijao ture.")}</p>
           <ButtonLink href="/pocetak/prevoznik" className="shrink-0">
-            Nastavi
+            {t("Nastavi")}
           </ButtonLink>
         </div>
       )}
@@ -148,35 +150,35 @@ export default async function Page() {
             <Stat
               featured
               icon={MapPinned}
-              label="Nove ture u tvom krugu"
+              label={t("Nove ture u tvom krugu")}
               value={fresh.length}
-              note={newToday ? `${newToday} ${plural(newToday, "nova", "nove", "novih")} danas` : null}
+              note={newToday ? `${newToday} ${t.n(newToday, "nova danas", "nove danas", "novih danas")}` : null}
               href="/dashboard/ture"
             />
-            <Stat icon={Clock} label="Ponude čekaju odgovor" value={waiting} note={offers.length ? `od ${offers.length} poslatih` : null} href="/dashboard/ture?prikaz=ponude" />
-            <Stat icon={Handshake} label="Dogovoreni poslovi" value={agreedOffers.length} note={nextJob ? `sljedeći ${formatDate(nextJob)}` : null} href="/dashboard/ture?prikaz=dogovoreno" />
-            <Stat icon={Truck} label="Vozila" value={stats.vehicles} note={carrier?.base_city ? `baza ${carrier.base_city}` : null} href="/dashboard/vozila" />
+            <Stat icon={Clock} label={t("Ponude čekaju odgovor")} value={waiting} note={offers.length ? t("od {n} poslatih", { n: offers.length }) : null} href="/dashboard/ture?prikaz=ponude" />
+            <Stat icon={Handshake} label={t("Dogovoreni poslovi")} value={agreedOffers.length} note={nextJob ? t("sljedeći {date}", { date: t.date(nextJob) }) : null} href="/dashboard/ture?prikaz=dogovoreno" />
+            <Stat icon={Truck} label={t("Vozila")} value={stats.vehicles} note={carrier?.base_city ? t("baza {city}", { city: carrier.base_city }) : null} href="/dashboard/vozila" />
           </>
         ) : (
           <>
-            <Stat featured icon={Clock} label="Ponude čekaju tvoj odgovor" value={waiting} note={withOffers ? `na ${withOffers} ${plural(withOffers, "zahtjev", "zahtjeva", "zahtjeva")}` : null} href="/dashboard/ponude" />
-            <Stat icon={FileText} label="Aktivni zahtjevi" value={stats.requests_open} href="/dashboard/zahtjevi" />
-            <Stat icon={Handshake} label="Dogovoreni prevozi" value={agreedOffers.length} note={nextJob ? `sljedeći ${formatDate(nextJob)}` : null} href="/dashboard/zahtjevi" />
-            <Stat icon={Users} label="Prevoznici na LogistiX-u" value={carriers.length} />
+            <Stat featured icon={Clock} label={t("Ponude čekaju tvoj odgovor")} value={waiting} note={withOffers ? t("na {n} {requests}", { n: withOffers, requests: t.n(withOffers, "zahtjev", "zahtjeva", "zahtjeva") }) : null} href="/dashboard/ponude" />
+            <Stat icon={FileText} label={t("Aktivni zahtjevi")} value={stats.requests_open} href="/dashboard/zahtjevi" />
+            <Stat icon={Handshake} label={t("Dogovoreni prevozi")} value={agreedOffers.length} note={nextJob ? t("sljedeći {date}", { date: t.date(nextJob) }) : null} href="/dashboard/zahtjevi" />
+            <Stat icon={Users} label={t("Prevoznici na LogistiX-u")} value={carriers.length} />
           </>
         )}
       </div>
 
       {mapped.length ? (
         <ToursCard
-          title={carrierView ? "Ture u tvom krugu" : "Tvoji otvoreni zahtjevi"}
+          title={t(carrierView ? "Ture u tvom krugu" : "Tvoji otvoreni zahtjevi")}
           items={mapped}
           base={carrierView ? point(carrier?.base_lat, carrier?.base_lng) : null}
           radiusKm={carrierView ? carrier?.radius_km : null}
-          more={carrierView ? { href: "/dashboard/ture", label: "Sve ture" } : { href: "/dashboard/zahtjevi", label: "Svi zahtjevi" }}
+          more={carrierView ? { href: "/dashboard/ture", label: t("Sve ture") } : { href: "/dashboard/zahtjevi", label: t("Svi zahtjevi") }}
         />
       ) : (
-        <Empty>{carrierView ? "Trenutno nema tura u tvom krugu." : "Nemaš otvorenih zahtjeva. Objavi zahtjev i prevoznici će ti poslati cijene."}</Empty>
+        <Empty>{t(carrierView ? "Trenutno nema tura u tvom krugu." : "Nemaš otvorenih zahtjeva. Objavi zahtjev i prevoznici će ti poslati cijene.")}</Empty>
       )}
       <Alerts items={alerts} />
 
@@ -184,12 +186,12 @@ export default async function Page() {
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Section
-          title="Oglasi"
+          title={t("Oglasi")}
           count={requests.length}
           action={
             !carrierView && (
               <Link href="/dashboard/zahtjevi" className={more}>
-                Moji zahtjevi
+                {t("Moji zahtjevi")}
               </Link>
             )
           }
@@ -197,11 +199,11 @@ export default async function Page() {
           {requests.length ? (
             <RequestList requests={requests} href={carrierView ? (id) => `/dashboard/ture/${id}` : undefined} />
           ) : (
-            <Empty>Trenutno nema otvorenih oglasa.</Empty>
+            <Empty>{t("Trenutno nema otvorenih oglasa.")}</Empty>
           )}
         </Section>
-        <Section title="Prevoznici" count={carriers.length}>
-          {carriers.length ? <CarrierList carriers={carriers} /> : <Empty>Još nema prevoznika sa završenim profilom.</Empty>}
+        <Section title={t("Prevoznici")} count={carriers.length}>
+          {carriers.length ? <CarrierList carriers={carriers} /> : <Empty>{t("Još nema prevoznika sa završenim profilom.")}</Empty>}
         </Section>
       </div>
     </div>
@@ -220,46 +222,47 @@ function Figure({ label, value, note }: { label: string; value: string; note?: s
 
 /** Earnings, jobs and offers of a carrier, from their own offers on LogistiX */
 function Business({ stats, fuel }: { stats: CarrierStats; fuel: React.ReactNode }) {
+  const t = useT();
   const answered = stats.offers_accepted + stats.offers_rejected;
   return (
     <section className="flex flex-col gap-6" aria-labelledby="poslovanje">
       <div className="card flex flex-col gap-5 p-5 sm:p-6">
         <div className="flex flex-col gap-1">
           <h2 id="poslovanje" className="text-lg font-semibold text-navy-950">
-            Tvoje poslovanje
+            {t("Tvoje poslovanje")}
           </h2>
-          <p className="text-sm text-navy-500">Posao se računa kao odrađen kad prođe dan prevoza. Iznosi su cijene iz prihvaćenih ponuda.</p>
+          <p className="text-sm text-navy-500">{t("Posao se računa kao odrađen kad prođe dan prevoza. Iznosi su cijene iz prihvaćenih ponuda.")}</p>
         </div>
         <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Figure
-            label="Zarađeno"
-            value={`${formatNumber(stats.earned_km)} KM`}
-            note={stats.upcoming_km ? `+ ${formatNumber(stats.upcoming_km)} KM dogovoreno unaprijed` : undefined}
+            label={t("Zarađeno")}
+            value={t.km(stats.earned_km)}
+            note={stats.upcoming_km ? t("+ {price} dogovoreno unaprijed", { price: t.km(stats.upcoming_km) }) : undefined}
           />
           <Figure
-            label="Odrađeno poslova"
-            value={formatNumber(stats.jobs_done)}
-            note={stats.jobs_upcoming ? `${stats.jobs_upcoming} ${plural(stats.jobs_upcoming, "posao", "posla", "poslova")} u najavi` : undefined}
+            label={t("Odrađeno poslova")}
+            value={t.number(stats.jobs_done)}
+            note={stats.jobs_upcoming ? `${stats.jobs_upcoming} ${t.n(stats.jobs_upcoming, "posao u najavi", "posla u najavi", "poslova u najavi")}` : undefined}
           />
           <Figure
-            label="Poslano ponuda"
-            value={formatNumber(stats.offers_sent)}
-            note={stats.offers_pending ? `${stats.offers_pending} čeka odgovor` : undefined}
+            label={t("Poslano ponuda")}
+            value={t.number(stats.offers_sent)}
+            note={stats.offers_pending ? t("{n} čeka odgovor", { n: stats.offers_pending }) : undefined}
           />
           <Figure
-            label="Prihvaćeno"
+            label={t("Prihvaćeno")}
             value={stats.acceptance_rate === null ? "—" : `${stats.acceptance_rate} %`}
-            note={answered ? `${stats.offers_accepted} od ${answered} odgovorenih ponuda` : "Još nema odgovora na ponude"}
+            note={answered ? t("{n} od {total} odgovorenih ponuda", { n: stats.offers_accepted, total: answered }) : t("Još nema odgovora na ponude")}
           />
         </dl>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="card flex flex-col gap-5 p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="font-semibold text-navy-950">Posljednji mjeseci</h3>
+            <h3 className="font-semibold text-navy-950">{t("Posljednji mjeseci")}</h3>
             {stats.avg_job_km !== null && (
               <p className="text-sm text-navy-500">
-                Prosječan posao: <span className="font-semibold text-navy-950 tabular-nums">{formatNumber(stats.avg_job_km)} KM</span>
+                {t("Prosječan posao:")} <span className="font-semibold text-navy-950 tabular-nums">{t.km(stats.avg_job_km)}</span>
               </p>
             )}
           </div>

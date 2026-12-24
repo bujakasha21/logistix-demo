@@ -17,6 +17,7 @@ from app.auth import AuthUser
 from app.chat import system_message
 from app.ratings import rating_stats
 from app.db import get_db
+from app.i18n import T
 from app.models import CarrierProfile, Message, Offer, OfferStatus, Profile, RequestStatus, Role, TransportRequest, Vehicle
 from app.matching import distance_km
 from app.routers.requests import OPEN, expire_overdue
@@ -51,15 +52,15 @@ def check_auction(request: TransportRequest, price_km: int) -> None:
     if datetime.now(UTC) >= request.auction_ends_at:
         raise HTTPException(status.HTTP_409_CONFLICT, "Licitacija je završena.")
     if request.budget_km and price_km >= request.budget_km:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Ponuda mora biti ispod početne cijene od {request.budget_km} KM.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, T("Ponuda mora biti ispod početne cijene od {price} KM.", price=request.budget_km))
 
 
 def tell_outbid(db: Session, request: TransportRequest, before: Offer | None, price_km: int, by: str) -> None:
     """The carrier who had the lowest price hears that someone went under it."""
     if before is None or before.carrier_id == by or price_km >= before.price_km:
         return
-    notify(db, before.carrier_id, "outbid", f"Neko je ponudio manje: {price_km} KM", f"/dashboard/ture/{request.id}",
-           f"{request.pickup_city} → {request.dropoff_city}. Licitacija traje još, možeš spustiti svoju cijenu.")
+    notify(db, before.carrier_id, "outbid", T("Neko je ponudio manje: {price} KM", price=price_km), f"/dashboard/ture/{request.id}",
+           T("{route}. Licitacija traje još, možeš spustiti svoju cijenu.", route=f"{request.pickup_city} → {request.dropoff_city}"))
 
 
 def refresh_request_status(db: Session, request: TransportRequest) -> None:
@@ -249,12 +250,12 @@ def send_offer(request_id: int, data: OfferIn, user: AuthUser, db: Session = Dep
     refresh_request_status(db, request)
     db.flush()
     # The offer opens the conversation; its note is the carrier's first message
-    system_message(db, offer.id, f"Ponuda poslata: {data.price_km} KM.", user.id)
+    system_message(db, offer.id, T("Ponuda poslata: {price} KM.", price=data.price_km), user.id)
     if note:
         db.add(Message(offer_id=offer.id, sender_id=user.id, body=note))
     name = carrier.display_name or auth_users(db, [user.id])[user.id].name or "Prevoznik"
-    notify(db, request.customer_id, "offer_new", f"Nova ponuda: {data.price_km} KM", f"/dashboard/zahtjevi/{request.id}",
-           f"{name} za {request.pickup_city} → {request.dropoff_city}.",
+    notify(db, request.customer_id, "offer_new", T("Nova ponuda: {price} KM", price=data.price_km), f"/dashboard/zahtjevi/{request.id}",
+           T("{name} za {route}.", name=name, route=f"{request.pickup_city} → {request.dropoff_city}"),
            Mail(route=(request.pickup_city, request.dropoff_city), facts=[("Cijena", f"{data.price_km} KM"), ("Prevoznik", name)],
                 text="Pogledaj ponudu, pa se u razgovoru dogovori o cijeni i danu ili je odbij."))
     tell_outbid(db, request, before, data.price_km, user.id)
@@ -283,7 +284,7 @@ def reject_offer(offer_id: int, user: AuthUser, db: Session = Depends(get_db)):
     refresh_request_status(db, offer.request)
     system_message(db, offer.id, "Korisnik je odbio ponudu.", user.id)
     notify(db, offer.carrier_id, "offer_rejected", "Ponuda je odbijena", f"/dashboard/ture/{offer.request_id}",
-           f"Korisnik je odbio tvoju ponudu za {offer.request.pickup_city} → {offer.request.dropoff_city}.")
+           T("Korisnik je odbio tvoju ponudu za {route}.", route=f"{offer.request.pickup_city} → {offer.request.dropoff_city}"))
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]
 
@@ -300,13 +301,13 @@ def lower_offer(offer_id: int, data: LowerIn, user: AuthUser, db: Session = Depe
     if offer.status != OfferStatus.PENDING or not is_still_open(request):
         raise HTTPException(status.HTTP_409_CONFLICT, "Ova ponuda se više ne može mijenjati.")
     if data.price_km >= offer.price_km:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Nova cijena mora biti niža od tvojih {offer.price_km} KM.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, T("Nova cijena mora biti niža od tvojih {price} KM.", price=offer.price_km))
     check_auction(request, data.price_km)
     before = lowest_price(db, request.id, besides=user.id)
     offer.price_km = data.price_km
-    system_message(db, offer.id, f"Ponuda spuštena na {data.price_km} KM.", user.id)
-    notify(db, request.customer_id, "offer_new", f"Niža ponuda: {data.price_km} KM", f"/dashboard/zahtjevi/{request.id}",
-           f"Prevoznik je spustio cijenu za {request.pickup_city} → {request.dropoff_city}.")
+    system_message(db, offer.id, T("Ponuda spuštena na {price} KM.", price=data.price_km), user.id)
+    notify(db, request.customer_id, "offer_new", T("Niža ponuda: {price} KM", price=data.price_km), f"/dashboard/zahtjevi/{request.id}",
+           T("Prevoznik je spustio cijenu za {route}.", route=f"{request.pickup_city} → {request.dropoff_city}"))
     tell_outbid(db, request, before, data.price_km, user.id)
     db.commit()
     return offers_out(db, [get_offer(db, offer.id)], user.id)[0]

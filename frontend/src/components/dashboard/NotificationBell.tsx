@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, CalendarCheck, CalendarClock, Flag, Gavel, Handshake, Lock, MessageSquareText, Navigation, Star, TriangleAlert, Truck, X, XCircle, type LucideIcon } from "lucide-react";
+import { useT } from "#i18n";
 import { readAllNotifications } from "@/app/dashboard/notification-actions";
 import { startProgress } from "@/components/loading/ProgressLine";
 import { timeAgo, type Notification, type NotificationKind, type NotificationList } from "@/lib/notifications";
@@ -27,6 +28,7 @@ const ICONS: Record<NotificationKind, LucideIcon> = {
 
 /** The bell in the top bar: unread count, and the newest notifications in a panel */
 export function NotificationBell({ list }: { list: NotificationList }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [, start] = useTransition();
   // Opening the bell reads everything: the count goes out at once, the server hears about it in the background
@@ -68,7 +70,7 @@ export function NotificationBell({ list }: { list: NotificationList }) {
     router.push(n.link);
   };
 
-  const label = count ? `Obavještenja, ${count} nepročitanih` : "Obavještenja";
+  const label = count ? t("Obavještenja, {n} nepročitanih", { n: count }) : t("Obavještenja");
   return (
     <div ref={panel} className="sm:relative">
       <button
@@ -91,8 +93,8 @@ export function NotificationBell({ list }: { list: NotificationList }) {
         // On a phone the whole screen under the top bar (placed against the sticky header); from sm a panel under the bell
         <div className="absolute inset-x-0 top-full z-40 flex h-[calc(100dvh-4.5rem-1px)] flex-col bg-card sm:right-0 sm:left-auto sm:mt-2 sm:h-auto sm:max-h-[min(32rem,80vh)] sm:w-96 sm:overflow-hidden sm:rounded-2xl sm:border sm:border-navy-100 sm:shadow-xl sm:shadow-navy-950/10">
           <div className="flex items-center justify-between border-b border-navy-100 py-1 pr-2 pl-5 sm:py-3 sm:pl-4">
-            <p className="text-lg font-semibold text-navy-950 sm:text-base">Obavještenja</p>
-            <button type="button" onClick={() => setOpen(false)} aria-label="Zatvori obavještenja" className="grid size-11 place-items-center text-navy-500 hover:text-navy-950 sm:hidden">
+            <p className="text-lg font-semibold text-navy-950 sm:text-base">{t("Obavještenja")}</p>
+            <button type="button" onClick={() => setOpen(false)} aria-label={t("Zatvori obavještenja")} className="grid size-11 place-items-center text-navy-500 hover:text-navy-950 sm:hidden">
               <X className="size-5" strokeWidth={1.75} aria-hidden />
             </button>
           </div>
@@ -112,16 +114,16 @@ export function NotificationBell({ list }: { list: NotificationList }) {
                       <span className="min-w-0 flex-1">
                         <span className={`block text-sm ${unread ? "font-semibold text-navy-950" : "font-medium text-navy-700"}`}>{n.title}</span>
                         {n.body && <span className="block text-sm text-navy-500">{n.body}</span>}
-                        <span className="mt-0.5 block text-xs text-navy-400">{timeAgo(n.created_at)}</span>
+                        <span className="mt-0.5 block text-xs text-navy-400">{timeAgo(t, n.created_at)}</span>
                       </span>
-                      {unread && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-hot" aria-label="novo" />}
+                      {unread && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-hot" aria-label={t("novo")} />}
                     </button>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="px-4 py-8 text-center text-sm text-navy-500">Još nema obavještenja. Ovdje stižu nove ture, ponude, prijedlozi, dogovori i ocjene.</p>
+            <p className="px-4 py-8 text-center text-sm text-navy-500">{t("Još nema obavještenja. Ovdje stižu nove ture, ponude, prijedlozi, dogovori i ocjene.")}</p>
           )}
         </div>
       )}

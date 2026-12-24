@@ -6,11 +6,13 @@ Change both together.
 
 from html import escape
 
+from app.i18n import tr
+
 FONT = "font-family:Manrope,'Segoe UI',Helvetica,Arial,sans-serif"
 
 
 def render(*, greeting: str, title: str, text: str | None, button: tuple[str, str], route: tuple[str, str] | None = None,
-           facts: list[tuple[str, str]] = [], note: str | None = None) -> str:  # noqa: B006
+           facts: list[tuple[str, str]] = [], note: str | None = None, lang: str = "sr") -> str:  # noqa: B006
     """`route` is the big "from → to" line and `facts` the label/value pairs under it; everything is escaped here."""
     card = ""
     if route or facts:
@@ -37,7 +39,7 @@ def render(*, greeting: str, title: str, text: str | None, button: tuple[str, st
     small = f'<tr><td style="{FONT};padding:0 32px 28px;font-size:13px;line-height:20px;color:#5c6670">{escape(note)}</td></tr>' if note else ""
     label, url = button
     return f"""<!DOCTYPE html>
-<html lang="sr-Latn">
+<html lang="{"en" if lang == "en" else "sr-Latn"}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>{escape(title)}</title></head>
 <body style="margin:0;padding:0;background:#f4f6f9">
 <div style="display:none;max-height:0;overflow:hidden">{escape(text or title)}</div>
@@ -50,6 +52,6 @@ def render(*, greeting: str, title: str, text: str | None, button: tuple[str, st
 <tr><td style="padding:0 32px 32px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:#11468f"><a href="{escape(url)}" style="{FONT};display:inline-block;padding:15px 30px;font-size:16px;font-weight:700;color:#ffffff;text-decoration:none">{escape(label)}</a></td></tr></table></td></tr>
 {small}
 </table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="{FONT};padding:20px 32px;font-size:12px;line-height:19px;color:#5c6670">LogistiX, prevoz po Bosni i Hercegovini.<br>Dugme ne radi? Otvori: <a href="{escape(url)}" style="color:#11468f;word-break:break-all">{escape(url)}</a></td></tr></table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px"><tr><td style="{FONT};padding:20px 32px;font-size:12px;line-height:19px;color:#5c6670">{tr("LogistiX, prevoz po Bosni i Hercegovini.", lang)}<br>{tr("Dugme ne radi? Otvori:", lang)} <a href="{escape(url)}" style="color:#11468f;word-break:break-all">{escape(url)}</a></td></tr></table>
 </td></tr></table>
 </body></html>"""

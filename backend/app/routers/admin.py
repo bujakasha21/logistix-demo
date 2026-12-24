@@ -11,6 +11,7 @@ from app.auth import AuthUser, CurrentUser
 from app.chat import system_message
 from app.config import settings
 from app.db import get_db
+from app.i18n import T
 from app.models import CarrierProfile, Offer, OfferStatus, Profile, Report, ReportStatus, RequestStatus, Review, Role, TransportRequest
 from app.notify import notify
 from app.routers.analytics import job_day, month_keys
@@ -118,7 +119,7 @@ def block(user_id: str, data: BlockIn, admin: Admin, db: Session = Depends(get_d
             offer.status = OfferStatus.REJECTED
             system_message(db, offer.id, "Zahtjev je zatvoren.")
             notify(db, offer.carrier_id, "offer_rejected", "Zahtjev je otkazan", f"/dashboard/ture/{request.id}",
-                   f"{request.pickup_city} → {request.dropoff_city} više nije aktivan.")
+                   T("{route} više nije aktivan.", route=f"{request.pickup_city} → {request.dropoff_city}"))
     for offer in db.scalars(select(Offer).where(Offer.carrier_id == user_id, Offer.status == OfferStatus.PENDING)):
         offer.status = OfferStatus.WITHDRAWN
         system_message(db, offer.id, "Ponuda je povučena.")
